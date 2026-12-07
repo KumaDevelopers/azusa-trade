@@ -1,13 +1,13 @@
 {
   "title": "Audit deskriptif snapshot asli — Golden Moment",
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T15:28:33.317Z",
+  "generatedAt": "2026-12-07T15:55:45.388Z",
   "engineVersion": "3.0.0",
   "reproduction": {
     "command": "npm run audit:golden",
-    "node": "v24.22.3",
-    "engineSha256": "10c4ae98eb68dd4bc672571f5bd2e321b0c7dd169186ab729504fd1091ebdba9",
-    "displayHelperSha256": "6b2e8f8d4738655ccaf8bad5408bcb1f1bec9026f276763dfcad2432671d71e0",
+    "node": "v22.16.0",
+    "engineSha256": "b78a79751ac0d5663755d2fcd6087c994e4c9110c84502e1c70170c57f7b60d9",
+    "displayHelperSha256": "579fe847eea0233d861c1fea6cead153ddfa560345b51b26c6b9b650edcaa6ad",
     "auditScriptSha256": "22cda6f0519a80efa9ad14be9da2f046bb378230b1b064535f6e096f91c887ce"
   },
   "protocol": {
@@ -63,9 +63,9 @@
         12.68070366,
         57.63065682
       ],
-      "netR": -0.99932933,
-      "expectancyR": -0.07687149,
-      "profitFactor": 0.8889634,
+      "netR": -0.99933007,
+      "expectancyR": -0.07687154,
+      "profitFactor": 0.88896332,
       "profitFactorUnbounded": false,
       "maxDrawdownR": 7.00000186,
       "ambiguousBars": 0,
@@ -293,7 +293,7 @@
         "mode": "technical-replay",
         "signals": [
           {
-            "id": "gm3:BTCUSDT:1h:1794582000:sell:trend-pullback",
+            "id": "gm3-sim:BTCUSDT:1h:1794582000:sell:trend-pullback",
             "setupKey": "1h:trend-pullback:-1:1794574800",
             "version": "3.0.0",
             "market": "BTCUSDT",
@@ -366,7 +366,7 @@
             "resolution": "Limit tidak tersentuh sebelum kedaluwarsa."
           },
           {
-            "id": "gm3:BTCUSDT:4h:1794729600:sell:break-retest",
+            "id": "gm3-sim:BTCUSDT:4h:1794729600:sell:break-retest",
             "setupKey": "4h:break-retest:-1:1794686400",
             "version": "3.0.0",
             "market": "BTCUSDT",
@@ -441,7 +441,7 @@
             "resolution": "TP tetap tersentuh setelah entry."
           },
           {
-            "id": "gm3:BTCUSDT:4h:1795233600:sell:break-retest",
+            "id": "gm3-sim:BTCUSDT:4h:1795233600:sell:break-retest",
             "setupKey": "4h:break-retest:-1:1795190400",
             "version": "3.0.0",
             "market": "BTCUSDT",
@@ -516,7 +516,7 @@
             "resolution": "SL tetap tersentuh; gap/slippage dihitung."
           },
           {
-            "id": "gm3:BTCUSDT:1h:1795240800:sell:break-retest",
+            "id": "gm3-sim:BTCUSDT:1h:1795240800:sell:break-retest",
             "setupKey": "1h:break-retest:-1:1795233600",
             "version": "3.0.0",
             "market": "BTCUSDT",
@@ -591,7 +591,7 @@
             "resolution": "SL tetap tersentuh; gap/slippage dihitung."
           },
           {
-            "id": "gm3:BTCUSDT:1h:1795276800:sell:liquidity-sweep",
+            "id": "gm3-sim:BTCUSDT:1h:1795276800:sell:liquidity-sweep",
             "setupKey": "1h:liquidity-sweep:-1:1795269600",
             "version": "3.0.0",
             "market": "BTCUSDT",
@@ -668,7 +668,7 @@
         ],
         "candidates": [
           {
-            "id": "gm3:BTCUSDT:5m:1795446300:buy:liquidity-sweep",
+            "id": "gm3-sim:BTCUSDT:5m:1795446300:buy:liquidity-sweep",
             "setupKey": "5m:liquidity-sweep:1:1795445400",
             "version": "3.0.0",
             "market": "BTCUSDT",
@@ -744,7 +744,7 @@
             ]
           },
           {
-            "id": "gm3:BTCUSDT:5m:1795446300:buy:trend-pullback",
+            "id": "gm3-sim:BTCUSDT:5m:1795446300:buy:trend-pullback",
             "setupKey": "5m:trend-pullback:1:1795445700",
             "version": "3.0.0",
             "market": "BTCUSDT",
@@ -820,7 +820,7 @@
             ]
           },
           {
-            "id": "gm3:BTCUSDT:5m:1795448100:sell:liquidity-sweep",
+            "id": "gm3-sim:BTCUSDT:5m:1795448100:sell:liquidity-sweep",
             "setupKey": "5m:liquidity-sweep:-1:1795447500",
             "version": "3.0.0",
             "market": "BTCUSDT",
@@ -898,7 +898,7 @@
             ]
           },
           {
-            "id": "gm3:BTCUSDT:4h:1795320000:sell:trend-pullback",
+            "id": "gm3-sim:BTCUSDT:4h:1795320000:sell:trend-pullback",
             "setupKey": "4h:trend-pullback:-1:1795291200",
             "version": "3.0.0",
             "market": "BTCUSDT",
@@ -973,7 +973,7 @@
             ]
           },
           {
-            "id": "gm3:BTCUSDT:1d:1795392000:buy:liquidity-sweep",
+            "id": "gm3-sim:BTCUSDT:1d:1795392000:buy:liquidity-sweep",
             "setupKey": "1d:liquidity-sweep:1:1795219200",
             "version": "3.0.0",
             "market": "BTCUSDT",
@@ -1542,7 +1542,7 @@
         "mode": "technical-replay",
         "signals": [
           {
-            "id": "gm3:ETHUSDT:4h:1794729600:sell:break-retest",
+            "id": "gm3-sim:ETHUSDT:4h:1794729600:sell:break-retest",
             "setupKey": "4h:break-retest:-1:1794686400",
             "version": "3.0.0",
             "market": "ETHUSDT",
@@ -1619,7 +1619,7 @@
         ],
         "candidates": [
           {
-            "id": "gm3:ETHUSDT:15m:1795439700:buy:liquidity-sweep",
+            "id": "gm3-sim:ETHUSDT:15m:1795439700:buy:liquidity-sweep",
             "setupKey": "15m:liquidity-sweep:1:1795437900",
             "version": "3.0.0",
             "market": "ETHUSDT",
@@ -1697,7 +1697,7 @@
             ]
           },
           {
-            "id": "gm3:ETHUSDT:15m:1795440600:buy:liquidity-sweep",
+            "id": "gm3-sim:ETHUSDT:15m:1795440600:buy:liquidity-sweep",
             "setupKey": "15m:liquidity-sweep:1:1795437900",
             "version": "3.0.0",
             "market": "ETHUSDT",
@@ -1775,7 +1775,7 @@
             ]
           },
           {
-            "id": "gm3:ETHUSDT:1d:1795392000:buy:liquidity-sweep",
+            "id": "gm3-sim:ETHUSDT:1d:1795392000:buy:liquidity-sweep",
             "setupKey": "1d:liquidity-sweep:1:1795219200",
             "version": "3.0.0",
             "market": "ETHUSDT",
@@ -2329,7 +2329,7 @@
         "mode": "technical-replay",
         "signals": [
           {
-            "id": "gm3:SOLUSDT:4h:1794326400:sell:break-retest",
+            "id": "gm3-sim:SOLUSDT:4h:1794326400:sell:break-retest",
             "setupKey": "4h:break-retest:-1:1794297600",
             "version": "3.0.0",
             "market": "SOLUSDT",
@@ -2404,7 +2404,7 @@
             "resolution": "TP tetap tersentuh setelah entry."
           },
           {
-            "id": "gm3:SOLUSDT:1h:1794718800:sell:trend-pullback",
+            "id": "gm3-sim:SOLUSDT:1h:1794718800:sell:trend-pullback",
             "setupKey": "1h:trend-pullback:-1:1794711600",
             "version": "3.0.0",
             "market": "SOLUSDT",
@@ -2479,7 +2479,7 @@
             "resolution": "SL tetap tersentuh; gap/slippage dihitung."
           },
           {
-            "id": "gm3:SOLUSDT:4h:1794729600:sell:break-retest",
+            "id": "gm3-sim:SOLUSDT:4h:1794729600:sell:break-retest",
             "setupKey": "4h:break-retest:-1:1794686400",
             "version": "3.0.0",
             "market": "SOLUSDT",
@@ -2554,7 +2554,7 @@
             "resolution": "SL tetap tersentuh; gap/slippage dihitung."
           },
           {
-            "id": "gm3:SOLUSDT:15m:1795326300:sell:break-retest",
+            "id": "gm3-sim:SOLUSDT:15m:1795326300:sell:break-retest",
             "setupKey": "15m:break-retest:-1:1795324500",
             "version": "3.0.0",
             "market": "SOLUSDT",
@@ -2629,7 +2629,7 @@
             "resolution": "SL tetap tersentuh; gap/slippage dihitung."
           },
           {
-            "id": "gm3:SOLUSDT:15m:1795414500:buy:break-retest",
+            "id": "gm3-sim:SOLUSDT:15m:1795414500:buy:break-retest",
             "setupKey": "15m:break-retest:1:1795411800",
             "version": "3.0.0",
             "market": "SOLUSDT",
@@ -2706,7 +2706,7 @@
         ],
         "candidates": [
           {
-            "id": "gm3:SOLUSDT:5m:1795447500:buy:liquidity-sweep",
+            "id": "gm3-sim:SOLUSDT:5m:1795447500:buy:liquidity-sweep",
             "setupKey": "5m:liquidity-sweep:1:1795446900",
             "version": "3.0.0",
             "market": "SOLUSDT",
@@ -2782,7 +2782,7 @@
             ]
           },
           {
-            "id": "gm3:SOLUSDT:15m:1795439700:buy:liquidity-sweep",
+            "id": "gm3-sim:SOLUSDT:15m:1795439700:buy:liquidity-sweep",
             "setupKey": "15m:liquidity-sweep:1:1795437900",
             "version": "3.0.0",
             "market": "SOLUSDT",
@@ -2859,7 +2859,7 @@
             ]
           },
           {
-            "id": "gm3:SOLUSDT:15m:1795440600:buy:liquidity-sweep",
+            "id": "gm3-sim:SOLUSDT:15m:1795440600:buy:liquidity-sweep",
             "setupKey": "15m:liquidity-sweep:1:1795437900",
             "version": "3.0.0",
             "market": "SOLUSDT",
@@ -2936,7 +2936,7 @@
             ]
           },
           {
-            "id": "gm3:SOLUSDT:1h:1795406400:buy:trend-pullback",
+            "id": "gm3-sim:SOLUSDT:1h:1795406400:buy:trend-pullback",
             "setupKey": "1h:trend-pullback:1:1795399200",
             "version": "3.0.0",
             "market": "SOLUSDT",
@@ -3013,7 +3013,7 @@
             ]
           },
           {
-            "id": "gm3:SOLUSDT:4h:1795276800:buy:liquidity-sweep",
+            "id": "gm3-sim:SOLUSDT:4h:1795276800:buy:liquidity-sweep",
             "setupKey": "4h:liquidity-sweep:1:1795233600",
             "version": "3.0.0",
             "market": "SOLUSDT",
@@ -3090,7 +3090,7 @@
             ]
           },
           {
-            "id": "gm3:SOLUSDT:1d:1794960000:buy:liquidity-sweep",
+            "id": "gm3-sim:SOLUSDT:1d:1794960000:buy:liquidity-sweep",
             "setupKey": "1d:liquidity-sweep:1:1794700800",
             "version": "3.0.0",
             "market": "SOLUSDT",
@@ -3674,7 +3674,7 @@
         "mode": "technical-replay",
         "signals": [
           {
-            "id": "gm3:BNBUSDT:1h:1794582000:sell:liquidity-sweep",
+            "id": "gm3-sim:BNBUSDT:1h:1794582000:sell:liquidity-sweep",
             "setupKey": "1h:liquidity-sweep:-1:1794574800",
             "version": "3.0.0",
             "market": "BNBUSDT",
@@ -3747,7 +3747,7 @@
             "resolution": "Limit tidak tersentuh sebelum kedaluwarsa."
           },
           {
-            "id": "gm3:BNBUSDT:4h:1794585600:sell:break-retest",
+            "id": "gm3-sim:BNBUSDT:4h:1794585600:sell:break-retest",
             "setupKey": "4h:break-retest:-1:1794528000",
             "version": "3.0.0",
             "market": "BNBUSDT",
@@ -3822,7 +3822,7 @@
         ],
         "candidates": [
           {
-            "id": "gm3:BNBUSDT:15m:1795438800:buy:liquidity-sweep",
+            "id": "gm3-sim:BNBUSDT:15m:1795438800:buy:liquidity-sweep",
             "setupKey": "15m:liquidity-sweep:1:1795437900",
             "version": "3.0.0",
             "market": "BNBUSDT",
@@ -3900,7 +3900,7 @@
             ]
           },
           {
-            "id": "gm3:BNBUSDT:4h:1795276800:buy:liquidity-sweep",
+            "id": "gm3-sim:BNBUSDT:4h:1795276800:buy:liquidity-sweep",
             "setupKey": "4h:liquidity-sweep:1:1795233600",
             "version": "3.0.0",
             "market": "BNBUSDT",
@@ -3976,7 +3976,7 @@
             ]
           },
           {
-            "id": "gm3:BNBUSDT:1d:1795392000:buy:liquidity-sweep",
+            "id": "gm3-sim:BNBUSDT:1d:1795392000:buy:liquidity-sweep",
             "setupKey": "1d:liquidity-sweep:1:1795219200",
             "version": "3.0.0",
             "market": "BNBUSDT",
@@ -4527,7 +4527,7 @@
         "mode": "technical-replay",
         "signals": [
           {
-            "id": "gm3:XRPUSDT:4h:1794643200:sell:break-retest",
+            "id": "gm3-sim:XRPUSDT:4h:1794643200:sell:break-retest",
             "setupKey": "4h:break-retest:-1:1794614400",
             "version": "3.0.0",
             "market": "XRPUSDT",
@@ -4550,10 +4550,10 @@
             "sl": 1.0206,
             "tp": 0.9399,
             "risk": 0.0246,
-            "riskWithCosts": 0.02695822,
+            "riskWithCosts": 0.02695823,
             "netRR": 2.00096538,
             "atr": 0.02463409,
-            "tick": 0.0001,
+            "tick": 0.00009999999999999999,
             "costs": {
               "spread": 0.00015052499999999999,
               "commission": 0.002007,
@@ -4595,14 +4595,14 @@
             "filledAt": 1794657600,
             "resolvedAt": 1794700800,
             "exit": 0.9399,
-            "r": 2.00096575,
+            "r": 2.00096501,
             "ambiguous": false,
             "fillObservedAt": 1794672000,
             "fillPrice": 0.996,
             "resolution": "TP tetap tersentuh setelah entry."
           },
           {
-            "id": "gm3:XRPUSDT:1h:1794682800:sell:break-retest",
+            "id": "gm3-sim:XRPUSDT:1h:1794682800:sell:break-retest",
             "setupKey": "1h:break-retest:-1:1794672000",
             "version": "3.0.0",
             "market": "XRPUSDT",
@@ -4628,7 +4628,7 @@
             "riskWithCosts": 0.01575822,
             "netRR": 2.00165152,
             "atr": 0.0133754,
-            "tick": 0.0001,
+            "tick": 0.00009999999999999999,
             "costs": {
               "spread": 0.00015052499999999999,
               "commission": 0.002007,
@@ -4675,7 +4675,7 @@
             "resolution": "Limit tidak tersentuh sebelum kedaluwarsa."
           },
           {
-            "id": "gm3:XRPUSDT:4h:1794729600:sell:break-retest",
+            "id": "gm3-sim:XRPUSDT:4h:1794729600:sell:break-retest",
             "setupKey": "4h:break-retest:-1:1794672000",
             "version": "3.0.0",
             "market": "XRPUSDT",
@@ -4701,7 +4701,7 @@
             "riskWithCosts": 0.03255823,
             "netRR": 2.00079934,
             "atr": 0.03023122,
-            "tick": 0.0001,
+            "tick": 0.00009999999999999999,
             "costs": {
               "spread": 0.00015052499999999999,
               "commission": 0.002007,
@@ -4750,7 +4750,7 @@
             "resolution": "SL tetap tersentuh; gap/slippage dihitung."
           },
           {
-            "id": "gm3:XRPUSDT:1h:1795208400:sell:break-retest",
+            "id": "gm3-sim:XRPUSDT:1h:1795208400:sell:break-retest",
             "setupKey": "1h:break-retest:-1:1795201200",
             "version": "3.0.0",
             "market": "XRPUSDT",
@@ -4776,7 +4776,7 @@
             "riskWithCosts": 0.01675823,
             "netRR": 2.00155297,
             "atr": 0.01440861,
-            "tick": 0.0001,
+            "tick": 0.00009999999999999999,
             "costs": {
               "spread": 0.00015052499999999999,
               "commission": 0.002007,
@@ -4827,7 +4827,7 @@
         ],
         "candidates": [
           {
-            "id": "gm3:XRPUSDT:5m:1795448100:sell:liquidity-sweep",
+            "id": "gm3-sim:XRPUSDT:5m:1795448100:sell:liquidity-sweep",
             "setupKey": "5m:liquidity-sweep:-1:1795447500",
             "version": "3.0.0",
             "market": "XRPUSDT",
@@ -4850,10 +4850,10 @@
             "sl": 1.0144,
             "tp": 0.9841,
             "risk": 0.0108,
-            "riskWithCosts": 0.01315822,
+            "riskWithCosts": 0.01315823,
             "netRR": 1.31799502,
             "atr": 0.00800343,
-            "tick": 0.0001,
+            "tick": 0.00009999999999999999,
             "costs": {
               "spread": 0.00015052499999999999,
               "commission": 0.002007,
@@ -4905,7 +4905,7 @@
             ]
           },
           {
-            "id": "gm3:XRPUSDT:15m:1795438800:buy:liquidity-sweep",
+            "id": "gm3-sim:XRPUSDT:15m:1795438800:buy:liquidity-sweep",
             "setupKey": "15m:liquidity-sweep:1:1795437900",
             "version": "3.0.0",
             "market": "XRPUSDT",
@@ -4931,7 +4931,7 @@
             "riskWithCosts": 0.01315823,
             "netRR": 0.00322802,
             "atr": 0.00315727,
-            "tick": 0.0001,
+            "tick": 0.00009999999999999999,
             "costs": {
               "spread": 0.00015052499999999999,
               "commission": 0.002007,
@@ -4982,7 +4982,7 @@
             ]
           },
           {
-            "id": "gm3:XRPUSDT:15m:1795439700:buy:liquidity-sweep",
+            "id": "gm3-sim:XRPUSDT:15m:1795439700:buy:liquidity-sweep",
             "setupKey": "15m:liquidity-sweep:1:1795437900",
             "version": "3.0.0",
             "market": "XRPUSDT",
@@ -5008,7 +5008,7 @@
             "riskWithCosts": 0.01315823,
             "netRR": -0.08036988,
             "atr": 0.00328175,
-            "tick": 0.0001,
+            "tick": 0.00009999999999999999,
             "costs": {
               "spread": 0.00015052499999999999,
               "commission": 0.002007,
@@ -5058,7 +5058,7 @@
             ]
           },
           {
-            "id": "gm3:XRPUSDT:15m:1795439700:buy:trend-pullback",
+            "id": "gm3-sim:XRPUSDT:15m:1795439700:buy:trend-pullback",
             "setupKey": "15m:trend-pullback:1:1795437900",
             "version": "3.0.0",
             "market": "XRPUSDT",
@@ -5084,7 +5084,7 @@
             "riskWithCosts": 0.01315823,
             "netRR": -0.04997065,
             "atr": 0.00328175,
-            "tick": 0.0001,
+            "tick": 0.00009999999999999999,
             "costs": {
               "spread": 0.00015052499999999999,
               "commission": 0.002007,
@@ -5134,7 +5134,7 @@
             ]
           },
           {
-            "id": "gm3:XRPUSDT:1h:1795420800:sell:liquidity-sweep",
+            "id": "gm3-sim:XRPUSDT:1h:1795420800:sell:liquidity-sweep",
             "setupKey": "1h:liquidity-sweep:-1:1795413600",
             "version": "3.0.0",
             "market": "XRPUSDT",
@@ -5160,7 +5160,7 @@
             "riskWithCosts": 0.01315823,
             "netRR": 0.79360818,
             "atr": 0.00871424,
-            "tick": 0.0001,
+            "tick": 0.00009999999999999999,
             "costs": {
               "spread": 0.00015052499999999999,
               "commission": 0.002007,
@@ -5211,7 +5211,7 @@
             ]
           },
           {
-            "id": "gm3:XRPUSDT:1h:1795424400:buy:break-retest",
+            "id": "gm3-sim:XRPUSDT:1h:1795424400:buy:break-retest",
             "setupKey": "1h:break-retest:1:1795410000",
             "version": "3.0.0",
             "market": "XRPUSDT",
@@ -5237,7 +5237,7 @@
             "riskWithCosts": 0.01315823,
             "netRR": 0.40601791,
             "atr": 0.00861322,
-            "tick": 0.0001,
+            "tick": 0.00009999999999999999,
             "costs": {
               "spread": 0.00015052499999999999,
               "commission": 0.002007,
@@ -5288,7 +5288,7 @@
             ]
           },
           {
-            "id": "gm3:XRPUSDT:1h:1795435200:buy:break-retest",
+            "id": "gm3-sim:XRPUSDT:1h:1795435200:buy:break-retest",
             "setupKey": "1h:break-retest:1:1795410000",
             "version": "3.0.0",
             "market": "XRPUSDT",
@@ -5314,7 +5314,7 @@
             "riskWithCosts": 0.01315823,
             "netRR": 0.40601791,
             "atr": 0.00811714,
-            "tick": 0.0001,
+            "tick": 0.00009999999999999999,
             "costs": {
               "spread": 0.00015052499999999999,
               "commission": 0.002007,
@@ -5365,7 +5365,7 @@
             ]
           },
           {
-            "id": "gm3:XRPUSDT:4h:1795276800:buy:liquidity-sweep",
+            "id": "gm3-sim:XRPUSDT:4h:1795276800:buy:liquidity-sweep",
             "setupKey": "4h:liquidity-sweep:1:1795233600",
             "version": "3.0.0",
             "market": "XRPUSDT",
@@ -5391,7 +5391,7 @@
             "riskWithCosts": 0.05765823,
             "netRR": 1.02400785,
             "atr": 0.02747488,
-            "tick": 0.0001,
+            "tick": 0.00009999999999999999,
             "costs": {
               "spread": 0.00015052499999999999,
               "commission": 0.002007,
@@ -5442,7 +5442,7 @@
             ]
           },
           {
-            "id": "gm3:XRPUSDT:1d:1795046400:sell:break-retest",
+            "id": "gm3-sim:XRPUSDT:1d:1795046400:sell:break-retest",
             "setupKey": "1d:break-retest:-1:1794614400",
             "version": "3.0.0",
             "market": "XRPUSDT",
@@ -5465,10 +5465,10 @@
             "sl": 1.0534,
             "tp": 0.9001,
             "risk": 0.0595,
-            "riskWithCosts": 0.06185823,
+            "riskWithCosts": 0.06185822,
             "netRR": 1.48149215,
             "atr": 0.05950782,
-            "tick": 0.0001,
+            "tick": 0.00009999999999999999,
             "costs": {
               "spread": 0.00015052499999999999,
               "commission": 0.002007,
@@ -5655,9 +5655,9 @@
             6.14919447,
             79.23403992
           ],
-          "netR": 0.0009662,
-          "expectancyR": 0.00032207,
-          "profitFactor": 1.0004831,
+          "netR": 0.00096546,
+          "expectancyR": 0.00032182,
+          "profitFactor": 1.00048273,
           "profitFactorUnbounded": false,
           "maxDrawdownR": 1.99999955,
           "ambiguousBars": 0,

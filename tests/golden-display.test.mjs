@@ -33,3 +33,9 @@ test("retired GoldGuard methods are detected without muting unrelated custom Pin
   assert.equal(isLegacyGoldGuard({ language: "pine", source: "indicator('My EMA')\nplot(ta.ema(close,20))" }), false);
   assert.equal(isLegacyGoldGuard({ language: "pine", source: "// GOLDEN_MOMENT_V3\nindicator('GoldGuard Golden Moment v3')" }), false);
 });
+
+test('technical replay is clearly labelled SIM, not an observed live TP/SL', () => {
+  const visual = signalVisuals([{...signal, id: 'gm3-sim:fixture', mode: 'technical-replay'}], {bars, period: 300});
+  assert.match(visual.labels[0].text, /^SIM · M5 B/);
+  assert.equal(visual.labels[0].color, '#8493ae');
+});

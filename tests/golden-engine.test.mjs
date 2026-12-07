@@ -276,3 +276,12 @@ test("failed required HTF fetch cannot approve a candidate using cached confirma
   assert.equal(optional.signals[0].htf.find(context => context.timeframe === "15m").status, "confirmed");
   assert.equal(optional.signals[0].htf.find(context => context.timeframe === "1h").status, "unavailable");
 });
+
+test('technical replay and live plans cannot share an ID or enter each other ledger', () => {
+  const live = evaluate().signals[0];
+  const replay = evaluate({mode: 'technical-replay'}).signals.find(s => s.sourceClosedAt === live.sourceClosedAt);
+  assert.ok(replay);
+  assert.notEqual(replay.id, live.id);
+  assert.equal(replay.mode, 'technical-replay');
+  assert.equal(evaluate({previousSignals: [replay]}).signals[0].mode, 'live');
+});

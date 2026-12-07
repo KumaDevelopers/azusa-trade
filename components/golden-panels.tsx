@@ -25,13 +25,14 @@ export function GoldenStatus({ state, onOpen }: { state: EngineState; onOpen: ()
   </button>;
 }
 
-export function GoldenPanel({ state, market, timezone, selectedId, onSelect, enabled, onToggle, costs, onCosts }: {
+export function GoldenPanel({ state, market, timezone, selectedId, onSelect, enabled, onToggle, costs, onCosts, showReplay, onToggleReplay }: {
   state: EngineState; market: Market; timezone: string; selectedId: string; onSelect: (id: string) => void;
-  enabled: boolean; onToggle: () => void; costs: GoldenCosts | null; onCosts: (costs: GoldenCosts) => void;
+  enabled: boolean; onToggle: () => void; showReplay: boolean; onToggleReplay: () => void; costs: GoldenCosts | null; onCosts: (costs: GoldenCosts) => void;
 }) {
   const [filter, setFilter] = useState("open");
   const [shown, setShown] = useState(30);
-  const visible = useMemo(() => [...state.signals].reverse().filter(signal => filter === "all" || (filter === "open" ? ["pending", "active"].includes(signal.status) : ["tp", "sl", "unresolved"].includes(signal.status))), [state.signals, filter]);
+  const replay = state.replayReport?.signals ?? [];
+  const visible = useMemo(() => filter === "sim" ? [...replay].reverse().filter(s => s.status === "tp" || s.status === "sl") : [...state.signals].reverse().filter(signal => filter === "all" || (filter === "open" ? ["pending", "active"].includes(signal.status) : ["tp", "sl", "unresolved"].includes(signal.status))), [state.signals, filter, replay]);
   const wr = metric(state, "winRate"), closed = metric(state, "closed") ?? 0;
   const ci = state.report?.metrics?.winRateCI95 as number[] | null | undefined;
   const exportLedger = () => download("Golden-Moment-" + market.id + "-ledger.json", JSON.stringify({ version: "golden-v3.0", market: market.id, source: state.source, startedAt: state.ledgerStartedAt,
@@ -58,13 +59,19 @@ export function GoldenPanel({ state, market, timezone, selectedId, onSelect, ena
       const error = state.frames[frame]?.error;
       return <span key={frame} className={!error && coverage?.status === "ready" ? "ready" : "waiting"} title={error || `${coverage?.bars ?? 0}/${market.category === "Crypto" ? 400 : 180} candle · ${coverage?.status ?? "memuat"}`}>{tfNames[frame]}<i/></span>;
     })}</div>
-    <div className="golden-list-toolbar"><div className="golden-filters">{[["open", "Aktif"], ["closed", "Hasil"], ["all", "Semua"]].map(([id, title]) => <button key={id} className={filter === id ? "selected" : ""} onClick={() => { setFilter(id); setShown(30); }}>{title}</button>)}</div><button className="icon-btn tiny" title="Unduh ledger lengkap" onClick={exportLedger} disabled={!state.report}><Download size={15}/></button></div>
+    <div className="golden-list-toolbar"><div className="golden-filters">{[["open", "Aktif"], ["closed", "Hasil"], ["all", "Semua"], ["sim", "Simulasi"]].map(([id, title]) => <button key={id} className={filter === id ? "selected" : ""} onClick={() => { setFilter(id); setShown(30); }}>{title}</button>)}</div><button className="icon-btn tiny" title="Unduh ledger lengkap" onClick={exportLedger} disabled={!state.report}><Download size={15}/></button></div>
+    <div className="golden-replay-note"><label><input type="checkbox" checked={showReplay} onChange={onToggleReplay}/> Tampilkan riwayat SIM di chart</label><p>SIM = replay teknikal, bukan sinyal live atau hasil fundamental. {replay.filter(s => s.status === "tp" || s.status === "sl").length} hasil tertutup dalam window candle. Statistik live tetap terpisah.</p></div>
     <div className="golden-signal-list">
       {visible.slice(0, shown).map(signal => <SignalCard key={signal.id} signal={signal} selected={signal.id === selectedId} market={market} timezone={timezone} onClick={() => onSelect(signal.id)}/>)}
       {!visible.length && <div className="golden-empty"><Clock3 size={22}/><strong>{state.loading ? "Memeriksa tujuh timeframe" : filter === "open" ? "Belum ada setup Golden aktif" : "Belum ada hasil pada filter ini"}</strong><p>{filter === "open" ? "Sinyal terbit setelah struktur, arah TF atas, biaya, ruang target, dan news lolos. Tidak ada pembalikan arah otomatis." : "Pending, kedaluwarsa, dan data hasil yang belum lengkap tidak dihitung sebagai win."}</p></div>}
       {visible.length > shown && <button className="subtle-button golden-more" onClick={() => setShown(count => count + 30)}>Tampilkan {Math.min(30, visible.length - shown)} lainnya<ChevronDown size={14}/></button>}
     </div>
-    <details className="golden-details"><summary>Alasan setup ditahan</summary>
+    <details className="golden-details"><summary>Kandidat teknikal terbaru (belum menjadi sinyal)</summary>
+      {(state.report?.candidates ?? []).slice(0, 12).map((row, i) => <div key={String(row.id ?? i)} className="golden-replay-note"><strong>{tfNames[String(row.timeframe)] ?? String(row.timeframe)} · {String(row.side).toUpperCase()} · {methodNames[String(row.method)] ?? String(row.method)} · {number(value(row.score), 0)}/100</strong><p>{Array.isArray(row.rejectionReasons) ? row.rejectionReasons.join(" · ") : "Belum terkonfirmasi"}</p></div>)}
+      {!state.report?.candidates?.length && <p>Belum ada pola teknikal pada candle terakhir yang memenuhi pemicu awal.</p>}
+    </details>
+    <details className="golden-details" open={!state.signals.length}><summary>Alasan setup ditahan</summary>
+      {Object.entries(state.report?.coverage ?? {}).map(([tf, raw]) => { const c = raw as { bars?: number; status?: string; reason?: string }; return <p key={tf}>{tfNames[tf]}: {c.bars ?? 0} candle tertutup · {c.status}{c.reason ? ` · ${c.reason}` : ""}</p>; })}
       {(state.report?.rejections ?? []).length ? <ul>{(state.report?.rejections ?? []).map((row, i) => <li key={i}><strong>{tfNames[String(row.timeframe)] || String(row.timeframe)}</strong> {String(row.reason ?? "Menunggu konfirmasi")}</li>)}</ul> : <p>Belum ada pola terkonfirmasi pada candle terbaru. Tidak ada kuota sinyal harian.</p>}
       {state.report?.warnings?.map((warning, i) => <p key={i}>{warning}</p>)}
     </details>
@@ -83,7 +90,7 @@ export function GoldenPanel({ state, market, timezone, selectedId, onSelect, ena
 function SignalCard({ signal, market, selected, timezone, onClick }: { signal: GoldenSignal; market: Market; selected: boolean; timezone: string; onClick: () => void }) {
   const buy = signal.side === "buy";
   return <button className={"golden-card " + (selected ? "selected " : "") + signal.side} onClick={onClick} aria-pressed={selected}>
-    <div className="golden-card-top"><strong>{buy ? <ArrowUpRight size={16}/> : <ArrowDownRight size={16}/>} {buy ? "BUY LIMIT" : "SELL LIMIT"}<span>{tfNames[signal.timeframe]}</span></strong><small className={"golden-trade-status status-" + signal.status}>{statuses[signal.status] || signal.status}</small></div>
+    <div className="golden-card-top"><strong>{buy ? <ArrowUpRight size={16}/> : <ArrowDownRight size={16}/>} {buy ? "BUY LIMIT" : "SELL LIMIT"}<span>{signal.mode === "technical-replay" ? "SIM · " : ""}{tfNames[signal.timeframe]}</span></strong><small className={"golden-trade-status status-" + signal.status}>{statuses[signal.status] || signal.status}</small></div>
     <div className="golden-card-title">{methodNames[signal.method] || signal.method}<span>{number(signal.score, 0)}/100</span></div>
     {signal.status === "pending" && signal.validFrom != null && <p className="golden-card-activation">Limit mulai {time(signal.validFrom, timezone)}</p>}
     <div className="golden-card-levels"><div><small>Entry</small><b>{number(signal.entry, market.precision)}</b></div><div><small>TP</small><b>{number(signal.tp, market.precision)}</b></div><div><small>SL</small><b>{number(signal.sl, market.precision)}</b></div></div>
@@ -104,11 +111,11 @@ export function NewsPredictionPanel({ state, market, timezone }: { state: Engine
     {items.map((item: { id: string; title: string; scheduledAt: number; timePrecision: string; status: string; forecast: string | null; previous: string | null; projection: string | null; actual: string | null; source: string; sourceUrl?: string | null; providerUrl?: string | null; scenarios: { condition: string; interpretation: string }[] }) => <article className="golden-news-card" key={item.id}>
       <div className="golden-news-heading"><span className="golden-news-currency">USD</span><small>{item.status === "released" ? <><CheckCircle2 size={12}/>Dirilis</> : item.status === "awaiting_release" ? "Menunggu actual" : "Akan datang"}</small></div>
       <h4>{item.title}</h4><time>{time(item.scheduledAt, timezone)}{item.timePrecision !== "exact" ? " · jam estimasi" : ""}</time>
-      <dl className="golden-news-values"><div><dt>Previous</dt><dd>{item.previous ?? "—"}</dd></div><div><dt>Consensus</dt><dd>{item.forecast ?? "—"}</dd></div><div><dt>Proyeksi TE</dt><dd>{item.projection ?? "—"}</dd></div><div><dt>Actual</dt><dd>{item.actual ?? "Belum tersedia"}</dd></div></dl>
+      <dl className="golden-news-values"><div><dt>Previous</dt><dd>{item.previous ?? "—"}</dd></div><div><dt>Consensus</dt><dd>{item.forecast ?? "—"}</dd></div><div><dt>Proyeksi</dt><dd>{item.projection ?? "—"}</dd></div><div><dt>Actual</dt><dd>{item.actual ?? "Belum tersedia"}</dd></div></dl>
       <details className="golden-news-scenarios" open={item.status !== "released"}><summary>Skenario dampak</summary>{item.scenarios.map((scenario, i) => <div key={i}><strong>{scenario.condition}</strong><p>{scenario.interpretation}</p></div>)}</details>
       {(item.sourceUrl || item.providerUrl) && <a href={item.sourceUrl || item.providerUrl || undefined} target="_blank" rel="noreferrer">{item.source}<ExternalLink size={11}/></a>}
     </article>)}
     <div className="golden-policy"><strong>Filter rilis besar</strong><p>30 menit sebelum hingga minimal 20 menit sesudah rilis: tidak ada sinyal baru. Limit yang belum terisi dibatalkan saat blackout. Sesudahnya tetap perlu actual, consensus, serta konfirmasi struktur harga; rilis yang saling bertentangan menahan sinyal.</p></div>
-    {state.snapshot?.status !== "live" && <p className="golden-setup-note">Koneksi actual / consensus memerlukan konfigurasi penyedia di server. Buka panduan konfigurasi dalam paket aplikasi.</p>}
+    {state.snapshot?.status !== "live" && <p className="golden-setup-note">Feed biquote gratis belum tersedia; tidak diperlukan API key. Periksa /api/fundamentals untuk status koneksi.</p>}
   </section>;
 }

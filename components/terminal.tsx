@@ -77,6 +77,7 @@ export default function Terminal() {
   const [goldenEnabled, setGoldenEnabled, goldenReady] = usePersisted("golden-moment-enabled-v3", true);
   const [goldenCosts, setGoldenCosts, costsReady] = usePersisted<Record<string, GoldenCosts>>("golden-moment-costs-v3", {});
   const [selectedGolden, setSelectedGolden] = useState("");
+  const [showGoldenReplay, setShowGoldenReplay] = useState(true);
   const [goldenTab, setGoldenTab] = useState<"signals" | "prediction">("signals");
   const [showDrawingsManager, setShowDrawingsManager] = useState(false);
   const [focusIndicator, setFocusIndicator] = useState("");
@@ -104,7 +105,7 @@ export default function Terminal() {
   const supportedFrames = availableFrames(market);
   const frame = supportedFrames.includes(prefs.frame) ? prefs.frame : supportedFrames[0];
   // Preserve editable legacy sources without reactivating their retired methods.
-  const indicators = useMemo(() => savedIndicators.filter(config => !isLegacyGoldGuard(scripts.find(item => item.id === config.kind))), [savedIndicators, scripts]);
+  const indicators = useMemo(() => savedIndicators.filter(config => !isLegacyGoldGuard(scripts.find(item => item.id === config.kind)) && !(goldenEnabled && /GOLDEN_MOMENT_V3/.test(scripts.find(item => item.id === config.kind)?.source || ""))), [savedIndicators, scripts, goldenEnabled]);
   const activeCount = indicators.filter(config => config.visible).length;
   const marketTabs = useMemo(() => normalizeMarketTabs(prefs.marketTabs, { symbol: market.id, frame }, availableFrames), [prefs.marketTabs, market.id, frame]);
   const { store: marketFeedStore, state: marketState } = useMarketTabsFeed({ symbol: market.id, frame }, prefs.provider);
@@ -119,13 +120,14 @@ export default function Terminal() {
     if (costsReady && last && !validateCosts(goldenCosts[market.id])) setGoldenCosts(previousCosts => ({ ...previousCosts, [market.id]: initialGoldenCosts(market, last.close) }));
   }, [costsReady, last, market, goldenCosts, setGoldenCosts]);
   const golden = useGoldenSignals(market, prefs.provider, marketState.source, ready && goldenReady && costsReady && goldenEnabled, selectedCosts);
-  const focusedGolden = golden.signals.some(signal => signal.id === selectedGolden) ? selectedGolden
+  const chartGoldenSignals = useMemo(() => [...golden.signals, ...(showGoldenReplay ? (golden.replayReport?.signals ?? []).filter(s => (s.status === "tp" || s.status === "sl") && !golden.signals.some(live => live.sourceClosedAt === s.sourceClosedAt && live.timeframe === s.timeframe && live.side === s.side && live.method === s.method)) : [])], [golden.signals, golden.replayReport, showGoldenReplay]);
+  const focusedGolden = chartGoldenSignals.some(signal => signal.id === selectedGolden) ? selectedGolden
     : golden.signals.filter(signal => ["pending", "active"].includes(signal.status)).at(-1)?.id || golden.signals.at(-1)?.id || "";
   const goldenRendered = useMemo<RenderedIndicator>(() => ({
     config: { uid: "golden-moment-v3", kind: "golden-moment-v3", length: 1, multiplier: 1, color: "#dfba74", width: 1, opacity: 100, visible: goldenEnabled, frame: "" },
     bars: marketState.bars, overlay: true, plots: [],
-    visuals: signalVisuals(golden.signals, { bars: marketState.bars, period: frames[frame as keyof typeof frames], selectedId: focusedGolden, enabled: goldenEnabled }),
-  }), [golden.signals, marketState.bars, frame, focusedGolden, goldenEnabled]);
+    visuals: signalVisuals(chartGoldenSignals, { bars: marketState.bars, period: frames[frame as keyof typeof frames], selectedId: focusedGolden, enabled: goldenEnabled }),
+  }), [chartGoldenSignals, marketState.bars, frame, focusedGolden, goldenEnabled]);
   const chartIndicators = useMemo(() => goldenEnabled ? [...indicatorState.rendered, goldenRendered] : indicatorState.rendered, [goldenEnabled, indicatorState.rendered, goldenRendered]);
   const previous = marketState.bars.at(-2);
   const observed = hover ?? last;
@@ -478,7 +480,7 @@ export default function Terminal() {
           <button className={right === "calendar" ? "selected" : ""} onClick={() => setRight("calendar")}><Globe2 size={16}/>Kalender</button>
         </div>
         <div className="sidebar-content">
-          {right === "signals" && <GoldenPanel state={golden} market={market} timezone={prefs.tz} selectedId={focusedGolden} onSelect={setSelectedGolden} enabled={goldenEnabled} onToggle={() => setGoldenEnabled(value => !value)} costs={selectedCosts} onCosts={costs => setGoldenCosts(value => ({ ...value, [market.id]: costs }))}/>}
+          {right === "signals" && <GoldenPanel state={golden} market={market} timezone={prefs.tz} selectedId={focusedGolden} onSelect={setSelectedGolden} enabled={goldenEnabled} onToggle={() => setGoldenEnabled(value => !value)} showReplay={showGoldenReplay} onToggleReplay={() => setShowGoldenReplay(v => !v)} costs={selectedCosts} onCosts={costs => setGoldenCosts(value => ({ ...value, [market.id]: costs }))}/>}
           {right === "prediction" && <NewsPredictionPanel state={golden} market={market} timezone={prefs.tz}/>}
           {right === "watchlist" && <><Watchlist selected={market.id} favorites={favorites} lastPrice={last?.close} quotes={quotes} onMarket={selectMarket}/>
             <div className="news-preview-head"><span><Newspaper size={16}/>Berita pasar</span><button onClick={() => setRight("news")}>Lihat semua</button></div><NewsPanel timezone={prefs.tz} condensed/>
@@ -515,7 +517,7 @@ export default function Terminal() {
         {dialog === "news" && <><div className="category-filters mobile-news-tabs"><button className={mobileEditorial === "news" ? "selected" : ""} onClick={() => setMobileEditorial("news")}>Berita</button><button className={mobileEditorial === "calendar" ? "selected" : ""} onClick={() => setMobileEditorial("calendar")}>Kalender ekonomi</button></div>{mobileEditorial === "news" ? <NewsPanel timezone={prefs.tz}/> : <CalendarPanel timezone={prefs.tz}/>}</>}
         {dialog === "data" && <MarketDataSetup market={usesBiquote ? market : byId.XAUUSD} frame={usesBiquote ? frame : "15m"}/>}
         {dialog === "admin" && <AdminPanel admin={admin}/>}
-        {dialog === "golden" && <><div className="category-filters"><button className={goldenTab === "signals" ? "selected" : ""} onClick={() => setGoldenTab("signals")}>Sinyal semua timeframe</button><button className={goldenTab === "prediction" ? "selected" : ""} onClick={() => setGoldenTab("prediction")}>Prediksi news</button></div>{goldenTab === "signals" ? <GoldenPanel state={golden} market={market} timezone={prefs.tz} selectedId={focusedGolden} onSelect={setSelectedGolden} enabled={goldenEnabled} onToggle={() => setGoldenEnabled(value => !value)} costs={selectedCosts} onCosts={costs => setGoldenCosts(value => ({ ...value, [market.id]: costs }))}/> : <NewsPredictionPanel state={golden} market={market} timezone={prefs.tz}/>}</>}
+        {dialog === "golden" && <><div className="category-filters"><button className={goldenTab === "signals" ? "selected" : ""} onClick={() => setGoldenTab("signals")}>Sinyal semua timeframe</button><button className={goldenTab === "prediction" ? "selected" : ""} onClick={() => setGoldenTab("prediction")}>Prediksi news</button></div>{goldenTab === "signals" ? <GoldenPanel state={golden} market={market} timezone={prefs.tz} selectedId={focusedGolden} onSelect={setSelectedGolden} enabled={goldenEnabled} onToggle={() => setGoldenEnabled(value => !value)} showReplay={showGoldenReplay} onToggleReplay={() => setShowGoldenReplay(v => !v)} costs={selectedCosts} onCosts={costs => setGoldenCosts(value => ({ ...value, [market.id]: costs }))}/> : <NewsPredictionPanel state={golden} market={market} timezone={prefs.tz}/>}</>}
         {dialog === "settings" && <div className="settings">
           <div className="settings-actions admin-settings-action">
             <button className="subtle-button" onClick={() => setDialog("admin")}><UserRound size={15}/>Akun admin</button>

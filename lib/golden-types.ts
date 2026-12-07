@@ -33,7 +33,7 @@ export type FundamentalSnapshot = {
 export type GoldenFrameState = { bars: Bar[]; source: string; checkedAt: number; nextCheckAt: number; error?: string };
 export type GoldenState = {
   key: string; market: Market; source: string; loading: boolean; refreshing: boolean;
-  report: GoldenReport | null; snapshot: FundamentalSnapshot | null;
+  report: GoldenReport | null; replayReport?: GoldenReport | null; snapshot: FundamentalSnapshot | null;
   frames: Record<string, GoldenFrameState>; observations: FundamentalSnapshot[];
   error: string; storageError: string; updatedAt: number; signals: GoldenSignal[];
   ledgerStartedAt: number; costKey: string; reviewRequired?: boolean; recoveryRaw?: string;

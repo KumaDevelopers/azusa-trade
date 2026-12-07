@@ -220,3 +220,8 @@ test("empty, malformed, foreign and truncated calendars fail closed", async () =
     const data=await service.getSnapshot({now:NOW}); assert.equal(data.status,"unavailable"); assert.equal(data.code,"incomplete_calendar"); assert.equal(buildMacroContext(data,NOW).allowNewSignals,false);
   }
 });
+
+test('a completed nonnumeric announcement does not wait twelve hours for a nonexistent actual number', () => {
+  const result = buildMacroContext(snapshot([raw({Event: 'Treasury announcement', Category: 'Other', Actual: '', Forecast: ''})]), NOW);
+  assert.equal(result.status, 'ready');
+});

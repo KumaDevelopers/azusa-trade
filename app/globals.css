@@ -621,3 +621,7 @@ label input, label select, label textarea { width: 100%; }
 @media (prefers-reduced-motion: reduce) { .golden-spin { animation: none; } }
 @media (max-width: 600px) { .golden-status { padding: 3px 6px; gap: 4px; } .golden-status strong { font-size: .59rem; } .golden-status span { font-size: .55rem; } .golden-panel { font-size: .8rem; } }
 .golden-card-activation { margin: 7px 0 0; color: #c0b08d; font-size: .61rem; line-height: 1.6; }
+
+.golden-replay-note { margin: 10px 0; color: var(--muted); font-size: .68rem; line-height: 1.5; }
+.golden-replay-note label { display:flex; gap: 6px; align-items:center; }
+.golden-replay-note p { margin: 4px 0; }
