@@ -8,3 +8,6 @@ export function initialGoldenCosts(market: Market, lastPrice?: number): GoldenCo
 export function validateCosts(costs: unknown): costs is GoldenCosts;
 export function signalVisuals(signals: GoldenSignal[], options: { bars: Bar[]; period: number; selectedId?: string; enabled?: boolean }): PineVisuals;
 export function readGoldenLedger(raw: unknown, identity: { market: string; source: string }): { signals: GoldenSignal[]; startedAt: number; updatedAt: number } | null;
+
+export function goldenWatchVisuals(candidates: Record<string, unknown>[], bars: Bar[], period: number): PineVisuals["labels"];
+export function pineGoldenDiagnostics(visuals: PineVisuals): string;

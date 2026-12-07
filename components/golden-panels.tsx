@@ -21,7 +21,7 @@ const time = (seconds: number, timezone: string) => stamp(seconds * 1000, timezo
 export function GoldenStatus({ state, onOpen }: { state: EngineState; onOpen: () => void }) {
   const active = state.signals.filter(signal => ["pending", "active"].includes(signal.status)).length;
   return <button className={"golden-status " + (!state.enabled ? "is-off" : state.context.blocked ? "is-waiting" : "is-ready")} onClick={onOpen}>
-    <Sparkles size={13}/><strong>Golden Moment</strong><span>{!state.enabled ? "Jeda" : state.loading ? "Memeriksa" : active ? active + " setup" : state.context.blocked ? "Menunggu data / news" : "Mencari setup"}</span>
+    <Sparkles size={13}/><strong>Golden Moment</strong><span>{!state.enabled ? "Jeda" : state.loading ? "Memeriksa" : active ? active + " live" : `${state.replayReport?.signals.length ?? 0} SIM · ${state.context.blocked ? "news ditahan" : "0 live aktif"}`}</span>
   </button>;
 }
 
@@ -29,10 +29,10 @@ export function GoldenPanel({ state, market, timezone, selectedId, onSelect, ena
   state: EngineState; market: Market; timezone: string; selectedId: string; onSelect: (id: string) => void;
   enabled: boolean; onToggle: () => void; showReplay: boolean; onToggleReplay: () => void; costs: GoldenCosts | null; onCosts: (costs: GoldenCosts) => void;
 }) {
-  const [filter, setFilter] = useState("open");
+  const [filter, setFilter] = useState("sim");
   const [shown, setShown] = useState(30);
   const replay = state.replayReport?.signals ?? [];
-  const visible = useMemo(() => filter === "sim" ? [...replay].reverse().filter(s => ["pending", "active", "tp", "sl"].includes(s.status)) : [...state.signals].reverse().filter(signal => filter === "all" || (filter === "open" ? ["pending", "active"].includes(signal.status) : ["tp", "sl", "unresolved"].includes(signal.status))), [state.signals, filter, replay]);
+  const visible = useMemo(() => filter === "sim" ? [...replay].reverse() : [...state.signals].reverse().filter(signal => filter === "all" || (filter === "open" ? ["pending", "active"].includes(signal.status) : ["tp", "sl", "unresolved"].includes(signal.status))), [state.signals, filter, replay]);
   const wr = metric(state, "winRate"), closed = metric(state, "closed") ?? 0;
   const ci = state.report?.metrics?.winRateCI95 as number[] | null | undefined;
   const exportLedger = () => download("Golden-Moment-" + market.id + "-ledger.json", JSON.stringify({ version: "golden-v3.0", market: market.id, source: state.source, startedAt: state.ledgerStartedAt,
@@ -70,8 +70,11 @@ export function GoldenPanel({ state, market, timezone, selectedId, onSelect, ena
       {(state.report?.candidates ?? []).slice(0, 12).map((row, i) => <div key={String(row.id ?? i)} className="golden-replay-note"><strong>{tfNames[String(row.timeframe)] ?? String(row.timeframe)} · {String(row.side).toUpperCase()} · {methodNames[String(row.method)] ?? String(row.method)} · {number(value(row.score), 0)}/100</strong><p>{Array.isArray(row.rejectionReasons) ? row.rejectionReasons.join(" · ") : "Belum terkonfirmasi"}</p></div>)}
       {!state.report?.candidates?.length && <p>Belum ada pola teknikal pada candle terakhir yang memenuhi pemicu awal.</p>}
     </details>
-    <details className="golden-details" open={!state.signals.length}><summary>Alasan setup ditahan</summary>
+    <details className="golden-details" open={!state.signals.length}><summary>Diagnostik scan &amp; alasan setup ditahan</summary>
+      <p>WATCH di chart adalah kandidat yang ditolak, bukan order atau hasil trade.</p>
+      {Object.entries((state.replayReport?.diagnostics ?? {}) as Record<string, { evaluated: number; patterns: number; rejected: number; published: number }>).map(([tf, d]) => <p key={tf + "-scan"}>{tfNames[tf]} SIM: {d.evaluated} candle diperiksa · {d.patterns} pola · {d.rejected} ditolak · {d.published} terbit</p>)}
       {Object.entries(state.report?.coverage ?? {}).map(([tf, raw]) => { const c = raw as { bars?: number; status?: string; reason?: string }; return <p key={tf}>{tfNames[tf]}: {c.bars ?? 0} candle tertutup · {c.status}{c.reason ? ` · ${c.reason}` : ""}</p>; })}
+      {(state.replayReport?.rejections ?? []).length > 0 && <p>SIM: {(state.replayReport?.rejections ?? []).slice().sort((a,b) => Number(b.count) - Number(a.count)).slice(0, 4).map(r => `${String(r.reason)} (${String(r.count)})`).join(" · ")}</p>}
       {(state.report?.rejections ?? []).length ? <ul>{(state.report?.rejections ?? []).map((row, i) => <li key={i}><strong>{tfNames[String(row.timeframe)] || String(row.timeframe)}</strong> {String(row.reason ?? "Menunggu konfirmasi")}</li>)}</ul> : <p>Belum ada pola terkonfirmasi pada candle terbaru. Tidak ada kuota sinyal harian.</p>}
       {state.report?.warnings?.map((warning, i) => <p key={i}>{warning}</p>)}
     </details>

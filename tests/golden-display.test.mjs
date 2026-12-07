@@ -39,3 +39,51 @@ test('technical replay is clearly labelled SIM, not an observed live TP/SL', () 
   assert.match(visual.labels[0].text, /^SIM · M5 B/);
   assert.equal(visual.labels[0].color, '#8493ae');
 });
+
+test('WATCH only draws actual rejected proposals, never trade lines or outcome', async () => {
+  const { goldenWatchVisuals } = await import('../lib/golden-display.mjs');
+  const candidate = {...signal, status:'watch', sourceClosedAt:900, rejectionReasons:['HTF not aligned']};
+  const result = goldenWatchVisuals([candidate, {...candidate,id:'new',sourceClosedAt:950}, signal, {...candidate,timeframe:'1h',entry:null}], bars, 1800);
+  assert.equal(result.length, 1);
+  assert.equal(result[0].text,'WATCH M5');
+  assert.match(result[0].tooltip,/BUKAN SINYAL/);
+  assert.equal(result[0].x,950000);
+  assert.equal(goldenWatchVisuals([],bars,1800).length,0);
+});
+
+test('Pine diagnostics expose actual table counts, no inferred values', async () => {
+  const { pineGoldenDiagnostics } = await import('../lib/golden-display.mjs');
+  assert.equal(pineGoldenDiagnostics({tables:[{cells:[[{text:'Chart / HTF siap'},{text:'169 / 0 (240)'}],[{text:'Plan valid / terbit'},{text:'0 / 0'}]]}]}), 'Chart / HTF siap: 169 / 0 (240) | Plan valid / terbit: 0 / 0');
+  assert.equal(pineGoldenDiagnostics({tables:[]}), '');
+});
+
+test('expired simulation is shown as EXPIRED, not a loss or win', () => {
+  const visual = signalVisuals([{...signal, status:'expired', mode:'technical-replay'}], {bars, period:300});
+  assert.match(visual.labels[0].text,/^SIM .*EXP$/);
+});
+
+test('native replay to actual chart adapter: original snapshots create real markers and fixed lines', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { evaluateGoldenSignals } = await import('../lib/golden-engine.mjs');
+  const { initialGoldenCosts } = await import('../lib/golden-display.mjs');
+  const { byId } = await import('../lib/instruments.mjs');
+  let labels = 0, published = 0;
+  for (const symbol of ['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT']) {
+    const inputs = ['5m','15m','1h','4h','1d'].map(tf => [tf,JSON.parse(readFileSync(new URL(`../public/snapshots/${symbol}-${tf}.json`,import.meta.url),'utf8'))]);
+    const frames = Object.fromEntries(inputs.map(([tf,p])=>[tf,p.bars]));
+    const asOf = Math.max(...inputs.map(([,p])=>p.updated/1000));
+    const costs = initialGoldenCosts(byId[symbol],frames['5m'].filter(b=>b.closed && b.end<=asOf).at(-1).close);
+    const report = evaluateGoldenSignals({market:symbol,frames,asOf,mode:'technical-replay',costs});
+    published += report.signals.length;
+    for (const s of report.signals) {
+      const chart = frames[s.timeframe];
+      const period = chart[0].end-chart[0].time;
+      const v = signalVisuals(report.signals,{bars:chart,period,selectedId:s.id});
+      assert.ok(v.labels.some(l=>l.id===s.id && l.text.startsWith('SIM')));
+      assert.deepEqual(v.lines.map(l=>l.y1),[s.entry,s.sl,s.tp]);
+      labels++;
+    }
+  }
+  assert.ok(published>0);
+  assert.equal(labels,published);
+});

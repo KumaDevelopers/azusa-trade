@@ -1,13 +1,13 @@
 {
   "title": "Audit deskriptif snapshot asli — Golden Moment",
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T15:55:45.388Z",
+  "generatedAt": "2026-12-07T16:35:41.337Z",
   "engineVersion": "3.0.0",
   "reproduction": {
     "command": "npm run audit:golden",
     "node": "v22.16.0",
-    "engineSha256": "b78a79751ac0d5663755d2fcd6087c994e4c9110c84502e1c70170c57f7b60d9",
-    "displayHelperSha256": "579fe847eea0233d861c1fea6cead153ddfa560345b51b26c6b9b650edcaa6ad",
+    "engineSha256": "c16d9f614daf06eabc10a62d9d812b8d34292f3f871197c5d54ebadff83460e3",
+    "displayHelperSha256": "5563286955c6b8128e8fb298ba9f4e7191438bd5cffaf6c7f2046c090802a07b",
     "auditScriptSha256": "22cda6f0519a80efa9ad14be9da2f046bb378230b1b064535f6e096f91c887ce"
   },
   "protocol": {
@@ -1289,6 +1289,50 @@
             "checkedAt": null
           }
         },
+        "diagnostics": {
+          "5m": {
+            "evaluated": 245,
+            "patterns": 23,
+            "rejected": 23,
+            "published": 0
+          },
+          "15m": {
+            "evaluated": 245,
+            "patterns": 17,
+            "rejected": 17,
+            "published": 0
+          },
+          "30m": {
+            "evaluated": 0,
+            "patterns": 0,
+            "rejected": 0,
+            "published": 0
+          },
+          "1h": {
+            "evaluated": 245,
+            "patterns": 19,
+            "rejected": 16,
+            "published": 3
+          },
+          "4h": {
+            "evaluated": 245,
+            "patterns": 23,
+            "rejected": 20,
+            "published": 2
+          },
+          "1d": {
+            "evaluated": 245,
+            "patterns": 19,
+            "rejected": 19,
+            "published": 0
+          },
+          "1w": {
+            "evaluated": 0,
+            "patterns": 0,
+            "rejected": 0,
+            "published": 0
+          }
+        },
         "limits": {
           "perTimeframe": 400,
           "crypto": 400,
@@ -2074,6 +2118,50 @@
             "status": "insufficient",
             "reason": null,
             "checkedAt": null
+          }
+        },
+        "diagnostics": {
+          "5m": {
+            "evaluated": 245,
+            "patterns": 22,
+            "rejected": 22,
+            "published": 0
+          },
+          "15m": {
+            "evaluated": 245,
+            "patterns": 9,
+            "rejected": 9,
+            "published": 0
+          },
+          "30m": {
+            "evaluated": 0,
+            "patterns": 0,
+            "rejected": 0,
+            "published": 0
+          },
+          "1h": {
+            "evaluated": 245,
+            "patterns": 12,
+            "rejected": 12,
+            "published": 0
+          },
+          "4h": {
+            "evaluated": 245,
+            "patterns": 15,
+            "rejected": 14,
+            "published": 1
+          },
+          "1d": {
+            "evaluated": 245,
+            "patterns": 19,
+            "rejected": 19,
+            "published": 0
+          },
+          "1w": {
+            "evaluated": 0,
+            "patterns": 0,
+            "rejected": 0,
+            "published": 0
           }
         },
         "limits": {
@@ -3421,6 +3509,50 @@
             "checkedAt": null
           }
         },
+        "diagnostics": {
+          "5m": {
+            "evaluated": 245,
+            "patterns": 29,
+            "rejected": 29,
+            "published": 0
+          },
+          "15m": {
+            "evaluated": 245,
+            "patterns": 23,
+            "rejected": 21,
+            "published": 2
+          },
+          "30m": {
+            "evaluated": 0,
+            "patterns": 0,
+            "rejected": 0,
+            "published": 0
+          },
+          "1h": {
+            "evaluated": 245,
+            "patterns": 20,
+            "rejected": 19,
+            "published": 1
+          },
+          "4h": {
+            "evaluated": 245,
+            "patterns": 22,
+            "rejected": 19,
+            "published": 2
+          },
+          "1d": {
+            "evaluated": 245,
+            "patterns": 16,
+            "rejected": 16,
+            "published": 0
+          },
+          "1w": {
+            "evaluated": 0,
+            "patterns": 0,
+            "rejected": 0,
+            "published": 0
+          }
+        },
         "limits": {
           "perTimeframe": 400,
           "crypto": 400,
@@ -4272,6 +4404,50 @@
             "status": "insufficient",
             "reason": null,
             "checkedAt": null
+          }
+        },
+        "diagnostics": {
+          "5m": {
+            "evaluated": 245,
+            "patterns": 24,
+            "rejected": 24,
+            "published": 0
+          },
+          "15m": {
+            "evaluated": 245,
+            "patterns": 19,
+            "rejected": 19,
+            "published": 0
+          },
+          "30m": {
+            "evaluated": 0,
+            "patterns": 0,
+            "rejected": 0,
+            "published": 0
+          },
+          "1h": {
+            "evaluated": 245,
+            "patterns": 14,
+            "rejected": 12,
+            "published": 1
+          },
+          "4h": {
+            "evaluated": 245,
+            "patterns": 29,
+            "rejected": 28,
+            "published": 1
+          },
+          "1d": {
+            "evaluated": 245,
+            "patterns": 18,
+            "rejected": 18,
+            "published": 0
+          },
+          "1w": {
+            "evaluated": 0,
+            "patterns": 0,
+            "rejected": 0,
+            "published": 0
           }
         },
         "limits": {
@@ -5741,6 +5917,50 @@
             "status": "insufficient",
             "reason": null,
             "checkedAt": null
+          }
+        },
+        "diagnostics": {
+          "5m": {
+            "evaluated": 245,
+            "patterns": 24,
+            "rejected": 24,
+            "published": 0
+          },
+          "15m": {
+            "evaluated": 245,
+            "patterns": 19,
+            "rejected": 19,
+            "published": 0
+          },
+          "30m": {
+            "evaluated": 0,
+            "patterns": 0,
+            "rejected": 0,
+            "published": 0
+          },
+          "1h": {
+            "evaluated": 245,
+            "patterns": 13,
+            "rejected": 11,
+            "published": 2
+          },
+          "4h": {
+            "evaluated": 245,
+            "patterns": 20,
+            "rejected": 17,
+            "published": 2
+          },
+          "1d": {
+            "evaluated": 245,
+            "patterns": 23,
+            "rejected": 23,
+            "published": 0
+          },
+          "1w": {
+            "evaluated": 0,
+            "patterns": 0,
+            "rejected": 0,
+            "published": 0
           }
         },
         "limits": {

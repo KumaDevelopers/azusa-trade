@@ -132,7 +132,9 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
           }])), asOf, macroAt, previousSignals: current.signals, costs: activeCosts, mode: "live" }) as unknown as GoldenReport;
         current.report = result;
         // Replay is a separate technical-only report; never passed into the live ledger.
-        current.replayReport = evaluateGoldenSignals({ market, frames: Object.fromEntries(GOLDEN_FRAMES.map(frame => [frame, current.frames[frame]?.bars ?? []])), asOf, costs: activeCosts, mode: "technical-replay", frameAvailability: Object.fromEntries(GOLDEN_FRAMES.map(frame => [frame, { available: Boolean(current.frames[frame] && !current.frames[frame]?.error) }])) });
+        // Already accepted real, same-feed historical bars remain valid for SIM if a later refresh fails.
+        // Live eligibility above still requires a fresh response.
+        current.replayReport = evaluateGoldenSignals({ market, frames: Object.fromEntries(GOLDEN_FRAMES.map(frame => [frame, current.frames[frame]?.bars ?? []])), asOf, costs: activeCosts, mode: "technical-replay", frameAvailability: Object.fromEntries(GOLDEN_FRAMES.map(frame => [frame, { available: Boolean(current.frames[frame]?.bars.length), reason: current.frames[frame]?.error ?? null }])) });
         current.signals = result.signals;
         current.error = "";
         current.updatedAt = asOf;

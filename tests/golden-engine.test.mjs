@@ -285,3 +285,12 @@ test('technical replay and live plans cannot share an ID or enter each other led
   assert.equal(replay.mode, 'technical-replay');
   assert.equal(evaluate({previousSignals: [replay]}).signals[0].mode, 'live');
 });
+
+test('native scan stage counters identify real patterns and publications on XAU fixture', () => {
+  const result = evaluate({market:'XAUUSD', mode:'technical-replay'});
+  assert.ok(result.signals.length > 0);
+  assert.equal(result.diagnostics['5m'].published, result.signals.filter(s=>s.timeframe==='5m').length);
+  assert.ok(result.diagnostics['5m'].patterns >= result.diagnostics['5m'].published);
+  assert.equal(result.coverage['5m'].cap,180);
+  assert.ok(result.signals.every(s=>s.mode==='technical-replay'));
+});
