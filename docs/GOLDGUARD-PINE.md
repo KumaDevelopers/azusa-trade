@@ -26,7 +26,7 @@ Window yang singkat bukan bukti keandalan statistik. Reload pada window baru dap
 
 ## Fundamental dan news pada Pine
 
-Mode awal adalah **Fundamental manual**. Tidak ada rencana terbit sebelum pengguna mengisi bias aset, waktu informasi diketahui, masa berlaku, dan konfirmasi bahwa fundamental serta kalender sudah diperiksa. Waktu berlaku yang kosong/kedaluwarsa memblokir setup. Bias yang diisi adalah bias aset yang sedang dilihat, bukan arah USD.
+Mode awal v3.4 adalah **Uji teknikal saja** (SIM, bukan sinyal live). Jika memilih **Fundamental manual**, tidak ada rencana terbit sebelum pengguna mengisi bias aset, waktu informasi diketahui, masa berlaku, dan konfirmasi bahwa fundamental serta kalender sudah diperiksa. Waktu berlaku yang kosong/kedaluwarsa memblokir setup. Bias yang diisi adalah bias aset yang sedang dilihat, bukan arah USD.
 
 Tiga slot kalender manual tersedia. Jeda minimal 30 menit sebelum dan 20 menit setelah rilis. Pending limit dibatalkan saat candle beririsan dengan jendela news atau informasi manual tidak lagi valid. Posisi simulasi yang sudah aktif tetap menggunakan SL/TP awal. Kalender manual harus diisi lengkap oleh pengguna; Pine tidak mengetahui berita yang tidak dimasukkan.
 

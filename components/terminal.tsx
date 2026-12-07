@@ -126,9 +126,9 @@ export default function Terminal() {
     if (costsReady && last && !validateCosts(goldenCosts[market.id])) setGoldenCosts(previousCosts => ({ ...previousCosts, [market.id]: initialGoldenCosts(market, last.close) }));
   }, [costsReady, last, market, goldenCosts, setGoldenCosts]);
   const golden = useGoldenSignals(market, prefs.provider, marketState.source, ready && goldenReady && costsReady && goldenEnabled, selectedCosts);
-  const chartGoldenSignals = useMemo(() => [...golden.signals, ...(showGoldenReplay ? (golden.replayReport?.signals ?? []).filter(s => (s.status === "tp" || s.status === "sl") && !golden.signals.some(live => live.sourceClosedAt === s.sourceClosedAt && live.timeframe === s.timeframe && live.side === s.side && live.method === s.method)) : [])], [golden.signals, golden.replayReport, showGoldenReplay]);
+  const chartGoldenSignals = useMemo(() => [...golden.signals, ...(showGoldenReplay ? (golden.replayReport?.signals ?? []).filter(s => ["pending", "active", "tp", "sl"].includes(s.status) && !golden.signals.some(live => live.sourceClosedAt === s.sourceClosedAt && live.timeframe === s.timeframe && live.side === s.side && live.method === s.method)) : [])], [golden.signals, golden.replayReport, showGoldenReplay]);
   const focusedGolden = chartGoldenSignals.some(signal => signal.id === selectedGolden) ? selectedGolden
-    : golden.signals.filter(signal => ["pending", "active"].includes(signal.status)).at(-1)?.id || golden.signals.at(-1)?.id || "";
+    : golden.signals.filter(signal => ["pending", "active"].includes(signal.status)).at(-1)?.id || golden.signals.at(-1)?.id || chartGoldenSignals.filter(signal => signal.createdAt >= (marketState.bars[0]?.time ?? Infinity)).at(-1)?.id || "";
   const goldenRendered = useMemo<RenderedIndicator>(() => ({
     config: { uid: "golden-moment-v3", kind: "golden-moment-v3", length: 1, multiplier: 1, color: "#dfba74", width: 1, opacity: 100, visible: goldenEnabled, frame: "" },
     bars: marketState.bars, overlay: true, plots: [],

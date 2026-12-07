@@ -17,7 +17,8 @@ const fixture = () => {
   input[121] = { ...input[121], open: 3046, high: 3047, low: 3043.8, close: 3046.5 };
   return input;
 };
-const technicalSource = source.replace('input.string("Fundamental manual", "Mode"', 'input.string("Uji teknikal saja", "Mode"').replace('costInput = input.float(-1,', 'costInput = input.float(0.01,');
+const manualSource = source.replace('input.string("Uji teknikal saja", "Mode"', 'input.string("Fundamental manual", "Mode"');
+const technicalSource = source.replace('costInput = input.float(-1,', 'costInput = input.float(0.01,');
 async function execute(text, input = fixture()) {
   return runAdvancedPine(text, input, {
     market: 'XAUUSD', frame: '15m',
@@ -32,7 +33,7 @@ async function execute(text, input = fixture()) {
 const audit = (output, field) => output.raw.plots[field]?.data.map(row => row.value) ?? [];
 
 test('Actual PineTS runtime: unknown manual macro suppresses all trading plans', async () => {
-  const result = await execute(source);
+  const result = await execute(manualSource);
   assert.deepEqual(result.warnings, []);
   assert.ok(audit(result, 'GG_ENTRY').every(value => !Number.isFinite(value)));
   assert.equal(result.visuals.shapes.length, 0);
@@ -52,6 +53,8 @@ test('Actual PineTS runtime: confirmed structural plan fills only later and free
     assert.equal(new Set(values).size, 1, name + ' changed after publication.');
   }
   assert.equal(result.visuals.shapes.length, 1);
+  assert.ok(result.visuals.labels.some(label => /SIM.*BUY LIMIT/.test(label.text)), "Resolved plans must remain visible.");
+  assert.ok(result.visuals.lines.length >= 3, "Resolved plans retain three fixed-price levels.");
   assert.match(JSON.stringify(result.visuals.tables), /UJI TEKNIKAL/);
 });
 

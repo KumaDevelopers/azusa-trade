@@ -31,4 +31,4 @@ const fetchImpl = async address => {
 const started = performance.now();
 const result = await runAdvancedPine(source, input.map(bar => ({ ...bar, end: bar.end ?? bar.time + frameSeconds(frame), closed: true })), { market: symbol, frame, fetchImpl });
 console.log(`PineTS companion ${symbol} ${frame}: ${input.length}/${limit} bars, ${Math.round(performance.now() - started)}ms, ${result.warnings.length} warnings.`);
-console.log('Default fundamental manual blocks signals until verified. This is runtime validation only, not an 80% winrate or TradingView parity claim.');
+console.log('Default v3.4 is a technical SIM; manual fundamental mode blocks signals until verified. This is runtime validation only, not an 80% winrate or TradingView parity claim.');
