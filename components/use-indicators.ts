@@ -11,7 +11,7 @@ const definitions = byIndicator as Record<string, { overlay: boolean }>;
 const makeWorker = () => new Worker(new URL("../lib/indicator.worker.mjs", import.meta.url));
 const bank = new Map<string, { bars: Bar[]; at: number }>();
 
-export function useIndicators(configs: Indicator[], scripts: Script[], bars: Bar[], market: Market, frame: string, source: string, enabled: boolean, runnerKey: string) {
+export function useIndicators(configs: Indicator[], scripts: Script[], bars: Bar[], market: Market, frame: string, source: string, enabled: boolean, runnerKey: string, runRevision = 0) {
   const workers = useRef(new Map<string, Worker>());
   const [results, setResults] = useState<Record<string, RenderedIndicator>>({});
   const [stats, setStats] = useState<Record<string, Execution>>({});
@@ -146,7 +146,7 @@ export function useIndicators(configs: Indicator[], scripts: Script[], bars: Bar
     };
     // The signature tracks settings and edits. Current bars are read from a ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signature, dataKey, enabled, runnerKey]);
+  }, [signature, dataKey, enabled, runnerKey, runRevision]);
 
   useEffect(() => { trigger.current(); }, [first, activeBar, ready, confirmed]);
   const rendered = useMemo(() => outputKey === dataKey ? configs.map(config => results[config.uid]).filter(Boolean) : [], [outputKey, dataKey, configs, results]);

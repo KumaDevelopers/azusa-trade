@@ -113,6 +113,7 @@ export function IndicatorManager({ configs, scripts, stats, onChange, onRemove, 
           <button className="icon-btn tiny" title="Pengaturan" aria-label={"Pengaturan " + config.kind} onClick={() => setExpanded(expanded === config.uid ? "" : config.uid)}><Settings2 size={16}/></button>
           <button className="icon-btn tiny danger" title="Hapus" aria-label={"Hapus " + config.kind} onClick={() => onRemove(config.uid)}><Trash2 size={15}/></button>
         </div>
+        {script?.language === "pine" && /GOLDEN_MOMENT_V3/.test(script.source) && <p className="runtime-error">Pine manual · hasil terpisah dari Golden otomatis (news live). Jika belum ada sinyal, periksa status HTF dan input fundamental di tabel Pine.</p>}
         {stat?.error && <p className="runtime-error"><CircleAlert size={14}/>{stat.error}</p>}
         {stat?.log && <p className="runtime-error">{stat.log}</p>}
         {expanded === config.uid && <div className="indicator-settings">

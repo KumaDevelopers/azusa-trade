@@ -1,6 +1,6 @@
 # Golden Moment v3.2 — signal visibility and diagnosis
 
-- Azusa native Golden engine is authoritative for automatic fundamental + MTF signals. The standalone Pine companion is still available in the editor but hidden from chart while native Golden is enabled. Its manual fundamental input and HTF limitation have NOT been replaced with live news in Pine.
+- Azusa native Golden engine is authoritative for automatic fundamental + MTF signals. The standalone Pine companion is still available in the editor but hidden from chart while native Golden is enabled. Its manual fundamental input and HTF limitation have NOT been replaced with live news in Pine. **Superseded in v3.3:** Pine is no longer hidden; see FIX-GOLDEN-v3.3.md.
 - Neutral fundamental uses the normal score floor (82), not the old 86. Every hard structural, HTF, risk, fee, news and data check remains.
 - Nonnumeric announcements no longer wait for a nonexistent numeric actual after their blackout. Actual/consensus for measurable releases still required by existing policy.
 - Technical replay is explicitly SIM, separate from live ledger and statistics, available on chart by default and in Golden > Simulasi. The toggle can hide SIM. It uses the current capped window and native source timeframe execution, not historic fundamental or broker fills. Results may change with the sliding data window.

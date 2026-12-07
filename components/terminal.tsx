@@ -15,7 +15,8 @@ import type { MarketTab } from "./market-tabs";
 import { useIndicators } from "./use-indicators";
 import { useGoldenSignals } from "./use-golden-signals";
 import { GoldenPanel, GoldenStatus, NewsPredictionPanel } from "./golden-panels";
-import { initialGoldenCosts, isLegacyGoldGuard, signalVisuals, validateCosts } from "../lib/golden-display.mjs";
+import { initialGoldenCosts, signalVisuals, validateCosts } from "../lib/golden-display.mjs";
+import { activateScriptConfig, normalizeGoldenConfigs } from "../lib/indicator-activation.mjs";
 import type { GoldenCosts } from "../lib/golden-types";
 import { download, usePersisted, useScripts } from "./use-persisted";
 import { catalog, byIndicator, DEFAULT_INDICATORS, MAX_ACTIVE, PALETTE } from "../lib/indicators.mjs";
@@ -93,6 +94,7 @@ export default function Terminal() {
   const [hover, setHover] = useState<Bar | null>(null);
   const [toast, setToast] = useState("");
   const [runnerKey, setRunnerKey] = useState("");
+  const [runRevision, setRunRevision] = useState(0);
   const [logs, setLogs] = useState<EditorLog[]>([]);
   const [wide, setWide] = useState(false);
   const [layoutName, setLayoutName] = useState("");
@@ -104,8 +106,12 @@ export default function Terminal() {
   const usesBiquote = market.category !== "Crypto" && market.id !== "US10Y";
   const supportedFrames = availableFrames(market);
   const frame = supportedFrames.includes(prefs.frame) ? prefs.frame : supportedFrames[0];
-  // Preserve editable legacy sources without reactivating their retired methods.
-  const indicators = useMemo(() => savedIndicators.filter(config => !isLegacyGoldGuard(scripts.find(item => item.id === config.kind)) && !(goldenEnabled && /GOLDEN_MOMENT_V3/.test(scripts.find(item => item.id === config.kind)?.source || ""))), [savedIndicators, scripts, goldenEnabled]);
+  // Custom scripts and the automatic Golden engine have independent visibility.
+  // Recover duplicate registrations created when older versions hid these scripts.
+  const indicators = useMemo(() => normalizeGoldenConfigs(savedIndicators, scripts), [savedIndicators, scripts]);
+  useEffect(() => {
+    if (ready && scriptsReady && indicators !== savedIndicators) setIndicators(indicators);
+  }, [ready, scriptsReady, indicators, savedIndicators, setIndicators]);
   const activeCount = indicators.filter(config => config.visible).length;
   const marketTabs = useMemo(() => normalizeMarketTabs(prefs.marketTabs, { symbol: market.id, frame }, availableFrames), [prefs.marketTabs, market.id, frame]);
   const { store: marketFeedStore, state: marketState } = useMarketTabsFeed({ symbol: market.id, frame }, prefs.provider);
@@ -113,7 +119,7 @@ export default function Terminal() {
   const quotes = prefs.provider === "okx" || marketState.source === "OKX Spot"
     ? Object.fromEntries(Object.entries(rawQuotes).filter(([symbol]) => byId[symbol]?.category !== "Crypto"))
     : rawQuotes;
-  const indicatorState = useIndicators(indicators, scripts, marketState.bars, market, frame, marketState.source, ready && scriptsReady, runnerKey);
+  const indicatorState = useIndicators(indicators, scripts, marketState.bars, market, frame, marketState.source, ready && scriptsReady, runnerKey, runRevision);
   const last = marketState.bars.at(-1);
   const selectedCosts = validateCosts(goldenCosts[market.id]) ? goldenCosts[market.id] : null;
   useEffect(() => {
@@ -206,8 +212,10 @@ export default function Terminal() {
   const favorite = (id: string) => setFavorites(values => values.includes(id) ? values.filter(value => value !== id) : [...values, id]);
   const toggleLower = (value: Lower) => setLower(current => current === value ? null : value);
   const addIndicator = (kind: string) => {
+    const custom = scripts.find(item => item.id === kind);
+    if (custom && !custom.builtin) { runScript(custom); return; }
     if (activeCount >= MAX_ACTIVE) { tell("Gunakan maksimal 10 slot indikator per chart."); return; }
-    if (!byIndicator[kind] && !scripts.some(item => item.id === kind)) return;
+    if (!byIndicator[kind]) return;
     const next = { uid: crypto.randomUUID(), kind, length: byIndicator[kind]?.length ?? 20, multiplier: 2, width: 1, opacity: 100, visible: true, color: PALETTE[indicators.length % PALETTE.length], frame: "" };
     setIndicators(values => values.filter(config => config.visible).length < MAX_ACTIVE ? [...values, next] : values);
     setHideAllIndicators(false);
@@ -223,18 +231,19 @@ export default function Terminal() {
     setLower("editor");
   };
   const saveScript = (script: Script) => setScripts(values => values.some(value => value.id === script.id) ? values.map(value => value.id === script.id ? script : value) : [...values, script]);
-  const runScript = (script: Script) => {
-    const existing = indicators.find(item => item.kind === script.id);
-    if (existing?.visible) { tell("Script dijalankan pada chart."); return; }
-    if (activeCount >= MAX_ACTIVE) { tell("Gunakan maksimal 10 slot indikator per chart."); return; }
-    setIndicators(values => {
-      if (values.filter(config => config.visible).length >= MAX_ACTIVE) return values;
-      if (existing) return values.map(item => item.uid === existing.uid ? { ...item, visible: true } : item);
-      return [...values, { uid: crypto.randomUUID(), kind: script.id, length: 20, multiplier: 2, color: PALETTE[values.length % PALETTE.length], visible: true, width: 2, opacity: 100, frame: "" }];
-    });
+  function runScript(script: Script) {
+    const next: Indicator = { uid: crypto.randomUUID(), kind: script.id, length: 20, multiplier: 2, color: PALETTE[indicators.length % PALETTE.length], visible: true, width: 2, opacity: 100, frame: "" };
+    const preview = activateScriptConfig(indicators, next, MAX_ACTIVE);
+    if (!preview.accepted) { tell("Gunakan maksimal 10 slot indikator per chart."); return; }
+    setIndicators(values => activateScriptConfig(normalizeGoldenConfigs(values, [...scripts, script]), next, MAX_ACTIVE).configs);
     setHideAllIndicators(false);
-    tell("Script dijalankan pada chart.");
-  };
+    // Run again even if the script was already visible and previously timed out.
+    setRunRevision(value => value + 1);
+    setFocusIndicator(preview.uid);
+    setDialog(null);
+    setLower("manager");
+    tell("Script aktif. Menunggu hasil perhitungan indikator.");
+  }
   const addDrawing = useCallback((drawing: Drawing) => {
     setDrawings(values => ({ ...values, [market.id]: [...(values[market.id] ?? []), drawing] }));
     setHideAllDrawings(false);
