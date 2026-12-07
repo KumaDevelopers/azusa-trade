@@ -1,0 +1,170 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { evaluateGoldenSignals, GOLDEN_FRAMES, candleLimit } from "../lib/golden-engine.mjs";
+import { buildMacroContext } from "../lib/fundamentals.mjs";
+import { GOLDEN_VERSION, readGoldenLedger, validateCosts } from "../lib/golden-display.mjs";
+import { frames as durations } from "../lib/instruments.mjs";
+import type { Market } from "../lib/types";
+import type { FundamentalSnapshot, GoldenCosts, GoldenReport, GoldenState } from "../lib/golden-types";
+import { fetchHistory } from "./use-market";
+
+// One ledger per instrument + feed. The chart timeframe is intentionally absent.
+const sessions = new Map<string, GoldenState>();
+const frameSeconds = durations as Record<string, number>;
+const empty = (key: string, market: Market, source: string): GoldenState => ({
+  key, market, source, loading: true, refreshing: false, report: null, snapshot: null,
+  frames: {}, observations: [], error: "", storageError: "", updatedAt: 0, signals: [], ledgerStartedAt: 0, costKey: "",
+});
+const storageKey = (key: string) => "azusa:" + GOLDEN_VERSION + ":ledger:" + key;
+
+export function useGoldenSignals(market: Market, provider: string, source: string, enabled: boolean, costs: GoldenCosts | null) {
+  const selectedProvider = market.category === "Crypto" ? source === "OKX Spot" || provider === "okx" ? "okx" : "binance" : "auto";
+  const expectedSource = market.category === "Crypto" ? selectedProvider === "okx" ? "OKX Spot" : "Binance Spot" : "biquote MT5";
+  const supported = market.category === "Crypto" || market.category === "Metals" || market.category === "Forex";
+  const key = market.id + ":" + expectedSource;
+  const [state, setState] = useState<GoldenState>(() => empty(key, market, expectedSource));
+  const [refreshIndex, setRefreshIndex] = useState(0);
+  const currentCosts = useRef(costs);
+  currentCosts.current = costs;
+  const costSignature = JSON.stringify(costs);
+
+  useEffect(() => {
+    if (!enabled || !supported) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    let session = sessions.get(key);
+    if (!session) {
+      session = empty(key, market, expectedSource);
+      try {
+        const rawText = localStorage.getItem(storageKey(key));
+        session.recoveryRaw = rawText || undefined;
+        const raw = JSON.parse(rawText || "null");
+        const saved = readGoldenLedger(raw, { market: market.id, source: expectedSource });
+        if (saved) {
+          session.signals = saved.signals;
+          session.ledgerStartedAt = Number(saved.startedAt) || 0;
+          session.recoveryRaw = undefined;
+        } else if (rawText !== null) {
+          session.reviewRequired = true;
+          session.storageError = "Riwayat lokal tidak cocok atau rusak. Sinyal baru ditahan agar hasil lama tidak hilang; unduh riwayat untuk dipulihkan.";
+        }
+      } catch { session.reviewRequired = true; session.storageError = "Riwayat lokal tidak dapat dibaca. Sinyal baru ditahan dan catatan asli tidak ditimpa."; }
+      sessions.set(key, session);
+    }
+    const current = session;
+    current.loading = !current.updatedAt;
+    let busy = false;
+    let nextNewsAt = 0;
+    const publish = () => { if (!signal.aborted) setState({ ...current, frames: { ...current.frames } }); };
+    publish();
+
+    async function tick() {
+      if (busy || signal.aborted) return;
+      busy = true;
+      current.refreshing = true;
+      publish();
+      const now = Date.now() / 1000;
+      const dueFrames = GOLDEN_FRAMES.filter((frame: string) => !current.frames[frame] || current.frames[frame].nextCheckAt <= now);
+      const tasks: Promise<void>[] = dueFrames.map(async (frame: string) => {
+        try {
+          const history = await fetchHistory(market, frame, selectedProvider, undefined, signal, candleLimit(market));
+          if (signal.aborted) return;
+          if (history.stale || history.source !== expectedSource || history.observation) throw new Error("Feed timeframe tidak segar atau sumber tidak cocok.");
+          const bars = history.bars.slice(-candleLimit(market));
+          const last = bars.at(-1);
+          if (!last) throw new Error("Candle belum tersedia.");
+          const observedAt = Date.now() / 1000;
+          const latestEnd = last.end ?? last.time + frameSeconds[frame];
+          const stale = latestEnd < observedAt - frameSeconds[frame] * 1.5 - 90;
+          current.frames[frame] = {
+            bars, source: history.source, checkedAt: observedAt,
+            nextCheckAt: stale ? observedAt + 60 : Math.max(observedAt + 15, Math.min(latestEnd + 2, observedAt + frameSeconds[frame])),
+            error: stale ? "Data belum mencapai periode terbaru; sinyal baru ditahan." : undefined,
+          };
+        } catch (error) {
+          if (!signal.aborted) current.frames[frame] = { bars: current.frames[frame]?.bars ?? [], source: expectedSource, checkedAt: now, nextCheckAt: now + 45,
+            error: error instanceof Error ? error.message : "Timeframe tidak tersedia." };
+        }
+      });
+      if (now >= nextNewsAt) tasks.push((async () => {
+        nextNewsAt = now + 30;
+        try {
+          const response = await fetch("/api/fundamentals", { cache: "no-store", signal: AbortSignal.any([signal, AbortSignal.timeout(14000)]) });
+          const payload = await response.json();
+          if (!response.ok || !Array.isArray(payload.events) || !Number.isFinite(payload.observedAt)) throw new Error("Fundamental belum tersedia.");
+          if (signal.aborted) return;
+          const snapshot = payload as FundamentalSnapshot;
+          current.snapshot = snapshot;
+          const index = current.observations.findIndex(item => item.observedAt === snapshot.observedAt);
+          if (index < 0) current.observations.push(snapshot);
+          else current.observations[index] = snapshot;
+          current.observations = current.observations.sort((a, b) => a.observedAt - b.observedAt).slice(-256);
+        } catch {
+          if (!signal.aborted) {
+            const failedAt = Date.now() / 1000;
+            current.snapshot = {
+              provider: "unavailable", status: "unavailable", observedAt: failedAt, expiresAt: failedAt,
+              events: current.snapshot?.events ?? [], reason: "Koneksi fundamental gagal. Sinyal baru ditahan sampai data pulih.",
+              coverage: { from: failedAt, to: failedAt, complete: false },
+            };
+            current.observations.push(current.snapshot);
+            current.observations = current.observations.slice(-256);
+          }
+        }
+      })());
+      // Each promise handles its own failure, so a missing W1 never hides M5 coverage.
+      await Promise.allSettled(tasks);
+      if (signal.aborted) { busy = false; return; }
+      try {
+        const asOf = Date.now() / 1000;
+        const activeCosts = currentCosts.current;
+        if (!validateCosts(activeCosts)) throw new Error("Isi asumsi biaya sebelum mengaktifkan sinyal.");
+        const macroAt = (at: number, instrument: Market | string) => {
+          const snapshot = [...current.observations].reverse().find(item => item.observedAt <= at);
+          const context = buildMacroContext(snapshot ?? null, at, instrument);
+          return current.reviewRequired ? { ...context, allowNewSignals: false, blocked: true, reason: current.storageError } : context;
+        };
+        const result = evaluateGoldenSignals({ market, frames: Object.fromEntries(GOLDEN_FRAMES.map((frame: string) => [frame, current.frames[frame]?.bars ?? []])),
+          frameAvailability: Object.fromEntries(GOLDEN_FRAMES.map((frame: string) => [frame, {
+            available: Boolean(current.frames[frame] && !current.frames[frame].error),
+            reason: current.frames[frame]?.error ?? null, checkedAt: current.frames[frame]?.checkedAt ?? 0,
+          }])), asOf, macroAt, previousSignals: current.signals, costs: activeCosts, mode: "live" }) as unknown as GoldenReport;
+        current.report = result;
+        current.signals = result.signals;
+        current.error = "";
+        current.updatedAt = asOf;
+        current.costKey = JSON.stringify(activeCosts);
+        if (!current.ledgerStartedAt) current.ledgerStartedAt = asOf;
+        if (!current.reviewRequired) try {
+          localStorage.setItem(storageKey(key), JSON.stringify({ version: GOLDEN_VERSION, market: market.id, source: expectedSource,
+            startedAt: current.ledgerStartedAt, updatedAt: asOf, signals: current.signals }));
+          current.storageError = "";
+        } catch { current.storageError = "Ledger belum tersimpan di browser. Unduh ledger untuk menyimpan hasil sesi ini."; }
+      } catch (error) {
+        current.error = error instanceof Error ? error.message : "Mesin sinyal belum dapat dievaluasi.";
+      }
+      current.loading = false;
+      current.refreshing = false;
+      busy = false;
+      publish();
+    }
+    void tick();
+    const timer = setInterval(() => void tick(), 15000);
+    return () => { controller.abort(); clearInterval(timer); };
+    // Frame selection is intentionally not an effect dependency.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, enabled, supported, selectedProvider, refreshIndex, costSignature]);
+
+  const refresh = useCallback(() => {
+    const entry = sessions.get(key);
+    if (entry) for (const value of Object.values(entry.frames)) value.nextCheckAt = 0;
+    setRefreshIndex(value => value + 1);
+  }, [key]);
+  const current = state.key === key ? state : sessions.get(key) ?? empty(key, market, expectedSource);
+  const context = useMemo(() => {
+    const macro = buildMacroContext(current.snapshot, Date.now() / 1000, market);
+    return current.reviewRequired ? { ...macro, allowNewSignals: false, blocked: true, reason: current.storageError } : macro;
+  }, [current.snapshot, current.updatedAt, current.reviewRequired, current.storageError, market]);
+  return { ...current, enabled, supported, context, refresh };
+}

@@ -1,25 +1,21 @@
-// Static source-integrity check; NOT a PineTS runtime validation.
+// Compatibility command retained; verifies the new 180/400 contract, not legacy parity.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-const original = readFileSync(new URL('../indicators/GoldGuard-Original-12000.pine', import.meta.url), 'utf8');
-const optimized = readFileSync(new URL('../indicators/GoldGuard.pine', import.meta.url), 'utf8');
-
-const substitutions = [
-  ['calc_bars_count = 12000, dynamic_requests = true', 'calc_bars_count = 180, dynamic_requests = true', 1],
-  ['nativeHistoryBars = input.int(6000, "Hist native (bar/TF)", minval = 600, maxval = 12000, step = 100, group = G12)', 'int nativeHistoryBars = 180 // Batas data native tetap; formula trading tidak diubah.', 1],
-  ['calc_bars_count = 700', 'calc_bars_count = 180', 2],
-  ['calc_bars_count = 400', 'calc_bars_count = 180', 4],
-  ['calc_bars_count = 300', 'calc_bars_count = 180', 2],
-];
-
-let expected=original;
-for (const [before, after, count] of substitutions) {
-  assert.equal(expected.split(before).length - 1, count, `Batas asli berubah: ${before}`);
-  expected=expected.replaceAll(before,after);
+const source = readFileSync(new URL('../indicators/GoldGuard.pine', import.meta.url), 'utf8');
+const companion = readFileSync(new URL('../indicators/GoldGuard-Golden-Moment.pine', import.meta.url), 'utf8');
+assert.equal(source, companion, 'Default Pine and exported companion must be identical.');
+assert.match(source, /GOLDEN_MOMENT_V3/);
+assert.match(source, /int historyBars = isCrypto \? 400 : 180/);
+const requests = source.split('\n').filter(line => line.includes('request.security('));
+assert.equal(requests.length, 3);
+for (const line of requests) {
+  assert.match(line, /calc_bars_count = historyBars/);
+  assert.match(line, /close\[1\]/, 'HTF values must be confirmed before publication.');
+  assert.match(line, /barmerge.lookahead_on/);
 }
-assert.equal(optimized,expected,'Perubahan di luar budget histori terdeteksi: jangan pakai versi ini.');
-const requestBudgets=[...optimized.matchAll(/calc_bars_count\s*=\s*(\d+)/g)].map(match=>Number(match[1]));
-assert.ok(requestBudgets.length===9);
-assert.ok(requestBudgets.every(n=>n===180));
-console.log(`[OK] GoldGuard: seluruh ${requestBudgets.length} batas histori = 180; rumus entry, exit, reverse signal dan visual tidak berubah.`);
-console.log('[CATATAN] Ini hanya verifikasi perubahan kode, BUKAN bukti hasil sinyal maupun kompatibilitas PineTS.');
+assert.doesNotMatch(source, /reverseOutput|request\.security_lower_tf|ta\.ema\(close, 200\)/);
+assert.match(source, /if barstate\.isconfirmed and inWindow/);
+assert.match(source, /state == 1 and bar_index > born/);
+assert.match(source, /BELUM TERVERIFIKASI/);
+console.log('[OK] Golden Moment: gold/forex 180, crypto 400; 3 confirmed HTF requests; next-bar limit fills; frozen levels.');
+console.log('[CATATAN] Static integrity only. Pine companion uses manual macro; app supplies live fundamental and canonical MTF. No winrate guarantee.');

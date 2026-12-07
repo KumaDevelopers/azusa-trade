@@ -1,3 +1,4 @@
+import { getFundamentalSnapshot } from "./fundamentals.mjs";
 import { aggregateBars, binanceFrames, bucketTime, byId, frames, parseBinanceRows, validBar, yieldFrames } from "../lib/instruments.mjs";
 
 const mem = new Map();
@@ -212,15 +213,11 @@ export function parseBls(ics) {
 }
 
 async function calendar(env) {
-  if (env.TRADING_ECONOMICS_API_KEY) {
-    const now = new Date(), end = new Date(+now + 7 * 86400000);
-    const start = new Date(+now - 3 * 86400000);
-    const url = new URL("https://api.tradingeconomics.com/calendar/country/All/" + start.toISOString().slice(0,10) + "/" + end.toISOString().slice(0,10));
-    url.searchParams.set("c", env.TRADING_ECONOMICS_API_KEY);
-    const data = await upstream(url);
-    if (!Array.isArray(data)) throw new Error("Kalender Trading Economics tidak tersedia.");
-    return data.map(row => ({ id: row.CalendarId, title: row.Event, date: Date.parse(row.Date + (/Z$|[+-]\d{2}:\d{2}$/.test(row.Date) ? "" : "Z")), source: "Trading Economics", country: row.Country, impact: Number(row.Importance), previous: row.Previous || null, forecast: row.Forecast || null, actual: row.Actual || null, url: link(row.SourceURL) })).filter(row => row.title && Number.isFinite(row.date)).sort((a,b) => a.date - b.date).slice(0, 200);
+  const snapshot = await getFundamentalSnapshot();
+  if (snapshot.status === "live") {
+    return snapshot.events.map(row => ({ id: row.id, title: row.title, date: row.scheduledAt * 1000, source: row.source, country: "US", impact: row.importance, actual: row.actual, forecast: row.forecast, previous: row.previous, url: row.sourceUrl || row.providerUrl })).slice(0, 200);
   }
+  // Do not present stale values as current in the public calendar panel.
   const outcomes = await Promise.allSettled([upstream(BLS, "text"), upstream("https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm", "text")]);
   const data = outcomes[0].status === "fulfilled" ? parseBls(outcomes[0].value) : [];
   if (outcomes[1].status === "fulfilled") {
@@ -241,20 +238,6 @@ async function calendar(env) {
   return data.filter(row => row.date >= Date.now() - 7 * 86400000).sort((a,b) => a.date - b.date).slice(0, 60);
 }
 
-async function tradingEconomicsNews(key) {
-  const url = new URL("https://api.tradingeconomics.com/news");
-  url.searchParams.set("c", key);
-  const rows = await upstream(url);
-  if (!Array.isArray(rows)) throw new Error("Feed Trading Economics tidak tersedia.");
-  return rows.flatMap(row => {
-    const date = Date.parse(String(row.Date) + (/Z$|[+-]\d{2}:\d{2}$/.test(row.Date) ? "" : "Z"));
-    if (!row.Title || !row.Url || !Number.isFinite(date)) return [];
-    let article;
-    try { article = link(new URL(row.Url, "https://tradingeconomics.com").href); } catch { return []; }
-    return article ? [{ id: article + ":" + date, title: row.Title, url: article, date, source: "Trading Economics", category: category(row.Title) }] : [];
-  });
-}
-
 export async function apiFetch(request, env = {}) {
   const url = new URL(request.url);
   if (!url.pathname.startsWith("/api/")) return null;
@@ -262,7 +245,7 @@ export async function apiFetch(request, env = {}) {
   try {
     if (url.pathname === "/api/config") return json({
       forex: true, forexStream: "https://biquote.io/hubs/tick", forexProvider: "biquote",
-      economicCalendar: env.TRADING_ECONOMICS_API_KEY ? "Trading Economics" : "BLS / Federal Reserve",
+      economicCalendar: "biquote / BLS / Federal Reserve",
     });
     if (url.pathname === "/api/history") {
       const symbol = url.searchParams.get("symbol");
@@ -329,9 +312,6 @@ export async function apiFetch(request, env = {}) {
           return articles;
         });
       });
-      if (env.TRADING_ECONOMICS_API_KEY) {
-        feedsRequested.push(cached("news:Trading Economics", 45000, () => tradingEconomicsNews(env.TRADING_ECONOMICS_API_KEY)));
-      }
       const settled = await Promise.allSettled(feedsRequested);
       const feeds = settled.filter(result => result.status === "fulfilled").map(result => result.value);
       if (!feeds.length) throw new Error("Semua feed berita sedang tidak dapat dihubungi.");

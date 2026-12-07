@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createHash } from 'node:crypto';
 import { makeMarketProvider, nativeFrame, runAdvancedPine, toPineBars } from '../lib/pine-advanced.mjs';
 
 const candles = [
@@ -43,9 +42,10 @@ test('secondary provider rejects stale and missing data rather than fabricating 
   await assert.rejects(provider.getMarketData('US10Y', '60'), /tidak tersedia/);
 });
 
-test('GoldGuard 180 Candle source SHA matches verified build', () => {
-  const data=readFileSync(new URL('../indicators/GoldGuard.pine',import.meta.url));
-  assert.equal(createHash('sha256').update(data).digest('hex'),'1573c7fc8f1ea718a9e6bff9e71dc6b1135355eafdaedba3eae0466e7b5108e8');
+test('Default GoldGuard source is the explicit Golden Moment manual companion', () => {
+  const data = readFileSync(new URL('../indicators/GoldGuard.pine', import.meta.url), 'utf8');
+  assert.match(data, /GOLDEN_MOMENT_V3/);
+  assert.equal(data, readFileSync(new URL('../indicators/GoldGuard-Golden-Moment.pine', import.meta.url), 'utf8'));
 });
 
 test('Pine timeframe defaults use actual chart frame and native hourly/daily frames normalize', async () => {
@@ -95,7 +95,7 @@ test('PineTS numeric index crash includes available history and suppresses fake 
 });
 
 
-test('GoldGuard 180 adapter caps primary and secondary input to 180 candles', async () => {
+test('Golden Moment gold adapter caps primary input to 180 candles', async () => {
   const source = readFileSync(new URL('../indicators/GoldGuard.pine',import.meta.url),'utf8');
   const bars = Array.from({length:220},(_,i)=>({time:(i+1)*14400,end:(i+2)*14400,open:10,high:11,low:9,close:10,volume:1}));
   class PineTS {

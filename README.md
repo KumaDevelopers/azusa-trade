@@ -1,8 +1,6 @@
-## GoldGuard long-history upgrade (24 Nov 2026)
-
-**Mode 180 candle:** Tidak perlu Dukascopy. Jalankan `npm run check:goldguard:180`, `npm test`, `npm run typecheck`, `npm run build` dan lihat `BACA-INI-GOLDGUARD-180.txt`. Hanya budget histori yang diubah; **GoldGuard tetap belum terbukti kompatibel penuh dengan PineTS dan belum dinyatakan identik hasilnya dengan TradingView.**
-
 # AzusaTrade
+
+Golden Moment v3 merombak metode sinyal menjadi setup struktural dengan limit entry, level tetap, dan filter fundamental. Batas input tetap 180 candle gold/forex dan 400 crypto. Panel aplikasi menyediakan ledger semua timeframe serta prediksi news bersyarat. Target winrate 80% belum merupakan hasil yang terverifikasi.
 
 Terminal analisis pasar dengan Next.js, TypeScript, Tailwind CSS, dan Lightweight Charts. Workspace mendukung chart utama, chart pembanding kripto, analisis lintas timeframe, indikator, gambar chart, berita, kalender, paper trading, dan backtest EMA/SMA.
 
@@ -33,7 +31,7 @@ npx vercel --prod
 | Tanpa API key | Histori dan streaming spot kripto Binance/OKX, berita RSS Federal Reserve, BEA dan CoinDesk, jadwal resmi BLS/Fed, serta observasi FRED US10Y. |
 | **Tanpa API key** | Forex dan Metals menggunakan biquote MT5 (REST OHLC + SignalR WebSocket). Harga bergantung sumber broker biquote, bukan harga referensi universal. |
 | Streaming Forex | SignalR langsung dari browser ke `https://biquote.io/hubs/tick`. Tidak diperlukan relay, WebSocket server Vercel, atau key. |
-| `TRADING_ECONOMICS_API_KEY` | Berita pasar dan kalender berlisensi. Kolom actual, forecast, previous, dan impact mengikuti data penyedia. Refresh berita dan kalender berlangsung berkala. |
+| Economic calendar | biquote public API, no key; BLS schedule fallback. |
 | `DATABASE_URL` | Pasang Neon untuk proyek ini melalui Vercel Marketplace. Jalankan `db/schema.sql` di Neon untuk mengaktifkan backup dan sinkronisasi admin. |
 | `AZUSA_ADMIN_PASSWORD_HASH` | Hash password untuk akun `admin`. Buat dengan `node scripts/admin-password.mjs`, lalu simpan sebagai variabel rahasia di Vercel dan redeploy. |
 | `JUDGE0_URL`, `JUDGE0_AUTH_TOKEN`, `JUDGE0_C_LANGUAGE_ID`, `JUDGE0_JAVA_LANGUAGE_ID`, `RUNNER_ACCESS_KEY` | Compiler C dan Java opsional. Gunakan URL HTTPS, token API, dan ID bahasa dari instans Judge0 terisolasi. |
@@ -57,26 +55,22 @@ Dokumentasi resmi: https://biquote.io/docs/ . Pastikan hak penggunaan/redistribu
 
 - Maksimal 10 indikator aktif pada chart utama. Indikator dapat dibuka pada timeframe berbeda. Dasbor editor menampilkan hasil compile dan runtime serta menyediakan impor dan ekspor kode sumber.
 - JavaScript/TypeScript dapat memakai `function calculate(candles)` dengan hasil array plot `{ name, values, color?, type? }`. Satu nilai angka atau `null` per candle. Opsional gunakan `const title` dan `const overlay`. QuickJS/Wasm berjalan di Web Worker dengan batas waktu dan memori. Formula deklaratif `plot()` yang sudah disimpan tetap didukung.
-- Pine v6 **baru subset deklaratif** (mis. EMA, SMA, ATR, perubahan, deviasi standar, plot). Sintaks di luar subset diberi diagnostik. Ini bukan interpreter TradingView penuh.
+- Pine v6 sederhana memakai interpreter deklaratif; script lanjutan dirutekan ke PineTS 0.13.1 di Web Worker. Companion Golden v3 sudah diuji pada runtime lokal dengan batas 180/400, tetapi kesetaraan dengan TradingView belum dinyatakan. Panel Golden Moment aplikasi memakai mesin kanonik tersendiri agar ledger tetap sama saat berpindah timeframe.
 - C dan Java memiliki mode formula lokal dan opsi compiler Judge0. Opsi compiler menjalankan program dari editor pada instans Judge0. Contoh input stdin dan format output tersedia sebagai template. Setiap baris stdin berisi `time,open,high,low,close,volume`, setiap baris stdout berisi satu angka atau `null`. Operator memasukkan `RUNNER_ACCESS_KEY` di editor. Runner harus mengaktifkan mode sinkron `wait=true`, menolak jaringan dari program, dan menjalankan sandbox proses sesuai konfigurasi Judge0. Script native diperbarui pada candle baru atau terkonfirmasi, dengan jeda minimal antareksekusi.
 - Price alert dan indicator alert berjalan pada pasar dan timeframe chart aktif saat workspace terbuka. Indicator alert memakai nilai candle terkonfirmasi. Paper trading adalah simulasi berdasarkan harga stream chart aktif. Backtest menggunakan candle tertutup dan fill pada pembukaan berikutnya.
 
-## GoldGuard
+## Golden Moment dan companion Pine
 
-GoldGuard 180 candle tersedia sebagai **AzusaTrade — Advanced Indicator**. File `indicators/GoldGuard.pine` memiliki SHA-256:
+Mesin utama di aplikasi menghitung setup memakai candle terkonfirmasi, menunggu limit terisi, dan menjaga entry/SL/TP yang sudah diterbitkan. Fundamental yang tidak tersedia, kedaluwarsa, atau belum diketahui pada waktu keputusan menahan sinyal baru. Kalender dan skenario news tidak diperlakukan sebagai ramalan actual atau kepastian arah pasar.
 
-```
-1573c7fc8f1ea718a9e6bff9e71dc6b1135355eafdaedba3eae0466e7b5108e8
-```
+`indicators/GoldGuard.pine` dan `indicators/GoldGuard-Golden-Moment.pine` adalah companion Pine v6 yang identik. Companion menggunakan input fundamental manual dan timeframe chart; ia tidak mengambil API fundamental server dan tidak menggantikan ledger semua timeframe aplikasi. Lihat [panduan Pine](docs/GOLDGUARD-PINE.md) untuk aturan, asumsi biaya, dan batasannya. Sumber dapat dimuat dari editor pada deployment jika `GOLDGUARD_SOURCE_PUBLIC=1` diatur.
 
-Editor dapat memuat versi 180 candle dan menampilkan diagnostik saat pengembangan. Cadangan asli tersedia sebagai `indicators/GoldGuard-Original-12000.pine`. Pada deployment, sumber dapat diunduh dari editor jika operator mengaktifkan `GOLDGUARD_SOURCE_PUBLIC=1`. Eksekusi GoldGuard belum kompatibel dengan engine saat ini. Pengaturan API market dan visibilitas sumber tidak mengaktifkan runtime Pine. Uji PineTS 0.13.1 pada data OHLCV lokal berhasil menjalankan EMA v6, sedangkan belum ada bukti script GoldGuard 180 candle sepenuhnya kompatibel; error transpiler PineTS tetap mungkin terjadi.
-
-Untuk menjalankan GoldGuard dengan hasil yang bisa diverifikasi, runtime atau port harus mempertahankan state persisten, custom types, request MTF, lower-timeframe arrays, objek visual, dan perilaku intrabar. Sertakan konteks DXY dan yield yang sama saat filter makro digunakan. Pertahankan metode, reverse signal, entry, SL/TP, break-even, trailing stop, dan cut loss.
-
-Setelah ada runtime yang bisa menghasilkan ledger, ekspor OHLC dan kolom audit `GG_*` TradingView dengan simbol, sumber, rentang, dan pengaturan yang sama. Bandingkan keduanya melalui:
+Metode lama tidak lagi menjadi default. Sumber legacy disimpan hanya sebagai referensi di `indicators/archive/GoldGuard-legacy.pine`. Perintah parity lama berlaku untuk ekspor legacy yang memiliki kolom audit lama; jangan memakainya untuk mengklaim v3 identik dengan strategi v2.
 
 ```bash
-node scripts/goldguard-parity.mjs tradingview.csv candidate.csv
+npm run check:goldguard:180
+node --test tests/golden-pine.test.mjs tests/pine-advanced.test.mjs
+npm run test:goldguard:historical -- BTCUSDT 15m
 ```
 
-Uji mencocokkan OHLC per timestamp, metode, sisi, entry, TP, SL, skor dan exit. Pengujian intrabar juga memerlukan rangkaian tick atau lower-timeframe yang identik untuk kedua eksekusi.
+Nama perintah `check:goldguard:180` dipertahankan untuk kompatibilitas, tetapi sekarang memverifikasi kontrak 180/400 dan perilaku baru. Tes sintetis membuktikan aspek implementasi seperti urutan fill dan level tetap; tes tersebut tidak membuktikan profitabilitas. Pengukuran winrate memerlukan observasi forward atau pengujian di luar sampel dengan biaya dan rekaman fundamental sesuai waktu aslinya.

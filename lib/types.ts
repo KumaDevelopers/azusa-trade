@@ -7,7 +7,7 @@ export type Script = { id: string; name: string; language: string; source: strin
 export type Plot = { name: string; values: (number | null)[]; color?: string; type: "line" | "histogram"; directionColor?: boolean; offset?: number };
 export type PineVisuals = {
   barIndexOffset?: number;
-  labels: { id: string; x: number; y: number; xloc?: string; yloc?: string; text: string; color?: string; textcolor?: string; style?: string; size?: string }[];
+  labels: { id: string; x: number; y: number; xloc?: string; yloc?: string; text: string; color?: string; textcolor?: string; style?: string; size?: string; tooltip?: string }[];
   boxes: { id: string; left: number; right: number; top: number; bottom: number; xloc?: string; extend?: string; border_color?: string; border_style?: string; border_width?: number; bgcolor?: string; text?: string }[];
   lines: { id: string; x1: number; y1: number; x2: number; y2: number; xloc?: string; extend?: string; color?: string; style?: string; width?: number }[];
   tables: { id: string; position: string; cells: ({ text: string; bgcolor?: string; text_color?: string; text_halign?: string } | null)[][] }[];

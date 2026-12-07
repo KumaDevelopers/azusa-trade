@@ -1,0 +1,10 @@
+import type { Bar, Market, PineVisuals, Script } from "./types";
+import type { GoldenCosts, GoldenSignal } from "./golden-types";
+export const GOLDEN_VERSION: string;
+export const GOLDEN_LABELS: Record<string, string>;
+export const GOLDEN_STATUS: Record<string, string>;
+export function isLegacyGoldGuard(script?: Script): boolean;
+export function initialGoldenCosts(market: Market, lastPrice?: number): GoldenCosts;
+export function validateCosts(costs: unknown): costs is GoldenCosts;
+export function signalVisuals(signals: GoldenSignal[], options: { bars: Bar[]; period: number; selectedId?: string; enabled?: boolean }): PineVisuals;
+export function readGoldenLedger(raw: unknown, identity: { market: string; source: string }): { signals: GoldenSignal[]; startedAt: number; updatedAt: number } | null;

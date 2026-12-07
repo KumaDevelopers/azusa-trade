@@ -79,6 +79,8 @@ function Layer({ chart, series, bars, indicators, width, height }: Props) {
   for (const indicator of visible) {
     const v = indicator.visuals!;
     const key = indicator.config.uid;
+    const golden = key === "golden-moment-v3";
+    const occupied: { left: number; top: number; width: number; height: number }[] = [];
     for (const [idx, box] of v.boxes.entries()) {
       let x1 = resolveX(box.left, box.xloc, v);
       let x2 = resolveX(box.right, box.xloc, v);
@@ -128,9 +130,26 @@ function Layer({ chart, series, bars, indicators, width, height }: Props) {
       const boxWidth = Math.min(255, Math.max(35, ...lines.map(l => l.length * (fontSize * .57) + 14)));
       const boxHeight = Math.max(18, lines.length * (fontSize + 3) + 7);
       const isDown = /down/.test(label.style || "");
-      const top = isDown ? y - boxHeight - 6 : y + 6;
+      let top = isDown ? y - boxHeight - 6 : y + 6;
+      const anchorTop = top;
+      if (golden) {
+        // Only presentation changes: level coordinates stay anchored to price.
+        // Compact markers are staggered instead of piling full E/TP/SL boxes.
+        if (x < -boxWidth || x > width + boxWidth || y < -50 || y > height + 50) continue;
+        const left = x - boxWidth / 2;
+        for (let attempt = 0; attempt < 16; attempt++) {
+          const offset = Math.ceil(attempt / 2) * (boxHeight + 3) * (attempt % 2 ? -1 : 1);
+          const candidate = Math.max(4, Math.min(height - boxHeight - 25, anchorTop + offset));
+          const overlaps = occupied.some(rect => left < rect.left + rect.width + 3 && left + boxWidth + 3 > rect.left && candidate < rect.top + rect.height + 2 && candidate + boxHeight + 2 > rect.top);
+          top = candidate;
+          if (!overlaps) break;
+        }
+        occupied.push({ left, top, width: boxWidth, height: boxHeight });
+      }
       const fill = cssColor(label.color, "#283e59");
       drawings.push(<g key={`${key}-label-${label.id}-${idx}`}>
+        {label.tooltip && <title>{label.tooltip}</title>}
+        {golden && Math.abs(top - anchorTop) > 3 && <line x1={x} y1={y} x2={x} y2={top + boxHeight / 2} stroke={fill} strokeOpacity={.4} strokeWidth={.8}/>}
         <rect x={x - boxWidth / 2} y={top} width={boxWidth} height={boxHeight} rx={5}
           fill={fill} fillOpacity={0.94} stroke={cssColor(label.textcolor, "#ffffff")} strokeOpacity={.20}/>
         {lines.map((text, lineIndex) => <text key={lineIndex} x={x} y={top + 5 + fontSize + lineIndex * (fontSize + 3)}

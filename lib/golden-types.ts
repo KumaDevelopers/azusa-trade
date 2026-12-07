@@ -1,0 +1,40 @@
+import type { Bar, Market } from "./types";
+
+export type GoldenCosts = { spread: number; commission: number; slippage: number };
+export type GoldenSignal = {
+  id: string; version?: string; market?: string; timeframe: string; side: "buy" | "sell";
+  method: string; createdAt: number; issuedAt?: number; sourceClosedAt?: number; expiresAt: number; validFrom?: number; executionTimeframe?: string;
+  entry: number; entryLow: number; entryHigh: number; sl: number; tp: number;
+  netRR: number; score: number; status: string; filledAt?: number | null;
+  resolvedAt?: number | null; exit?: number | null; r?: number | null;
+  reason?: string; reasons?: string[]; ambiguity?: string; mode?: string;
+  [key: string]: unknown;
+};
+export type GoldenReport = {
+  version: string; market: string; evaluatedAt: number; signals: GoldenSignal[];
+  candidates: Record<string, unknown>[]; rejections: Record<string, unknown>[];
+  metrics: Record<string, unknown>; coverage: Record<string, unknown>;
+  limits: Record<string, unknown>; warnings: string[];
+  [key: string]: unknown;
+};
+export type FundamentalEvent = {
+  id: string; title: string; kind: string; currency: string; scheduledAt: number;
+  observedAt: number; timePrecision: string; importance: number;
+  actual: string | null; forecast: string | null; previous: string | null; projection: string | null;
+  actualValue?: number | null; forecastValue?: number | null; previousValue?: number | null;
+  source: string; sourceUrl?: string;
+  [key: string]: unknown;
+};
+export type FundamentalSnapshot = {
+  provider: string; status: string; observedAt: number; expiresAt: number;
+  events: FundamentalEvent[]; reason: string; coverage: { from: number; to: number; complete: boolean };
+  [key: string]: unknown;
+};
+export type GoldenFrameState = { bars: Bar[]; source: string; checkedAt: number; nextCheckAt: number; error?: string };
+export type GoldenState = {
+  key: string; market: Market; source: string; loading: boolean; refreshing: boolean;
+  report: GoldenReport | null; snapshot: FundamentalSnapshot | null;
+  frames: Record<string, GoldenFrameState>; observations: FundamentalSnapshot[];
+  error: string; storageError: string; updatedAt: number; signals: GoldenSignal[];
+  ledgerStartedAt: number; costKey: string; reviewRequired?: boolean; recoveryRaw?: string;
+};

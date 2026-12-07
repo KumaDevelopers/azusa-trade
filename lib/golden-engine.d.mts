@@ -1,0 +1,16 @@
+import type { Bar, Market } from "./types";
+import type { GoldenCosts, GoldenReport, GoldenSignal } from "./golden-types";
+import type { MacroContext } from "./fundamentals.mjs";
+export const GOLDEN_VERSION: string;
+export const GOLDEN_FRAMES: readonly string[];
+export function candleLimit(market: Market | string): 180 | 400;
+export function defaultCosts(market: Market | string, referencePrice?: number): GoldenCosts & { assumed: boolean; description: string };
+export function advanceGoldenSignal(signal: GoldenSignal, bar: Bar): GoldenSignal;
+export function summarizeGoldenSignals(signals: GoldenSignal[], mode?: string): Record<string, unknown>;
+export function evaluateGoldenSignals(options: {
+  market: Market | string; frames?: Record<string, Bar[]>; asOf?: number;
+  fundamental?: MacroContext | null; macroAt?: (at: number, market: Market | string) => MacroContext;
+  mode?: "live" | "technical-replay"; costs?: GoldenCosts | null; previousSignals?: GoldenSignal[];
+  frameAvailability?: Record<string, { available: boolean; reason?: string | null; checkedAt?: number }>;
+  options?: { minScore?: number; minRR?: number };
+}): GoldenReport;

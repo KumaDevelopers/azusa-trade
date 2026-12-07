@@ -1,3 +1,5 @@
+> **Arsip versi sebelum Golden Moment v3.** Dokumen ini mencatat implementasi/pengukuran lama. Metode lama kini telah diganti; klaim mempertahankan reverse, checksum, batas lama, atau parity di bawah tidak berlaku untuk v3. Gunakan [panduan v3](docs/GOLDGUARD-PINE.md) dan hasil tes paket saat ini.
+
 # AzusaTrade — biquote Forex / Metals + Pine subset
 
 ## Implementasi

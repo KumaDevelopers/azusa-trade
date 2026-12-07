@@ -1,4 +1,4 @@
-> Catatan 24-11-2026: dokumen ini mencatat versi sebelumnya. Pada paket **GoldGuard 180 Candle**, parameter histori telah dipendekkan; rumus metode trading dan reverse signal tetap sama. Lihat `BACA-INI-GOLDGUARD-180.txt`.
+> **Arsip versi sebelum Golden Moment v3.** Dokumen ini mencatat implementasi/pengukuran lama. Metode lama kini telah diganti; klaim mempertahankan reverse, checksum, batas lama, atau parity di bawah tidak berlaku untuk v3. Gunakan [panduan v3](docs/GOLDGUARD-PINE.md) dan hasil tes paket saat ini.
 
 # Pine Engine Upgrade — status dan batasan
 

@@ -1,25 +1,24 @@
-GOLDGUARD PINE RUNTIME DIAGNOSIS (NOT A COMPATIBILITY FIX)
+DIAGNOSIS GOLDEN MOMENT V3
 
-This package intentionally does not change indicators/GoldGuard.pine or the
-trading method, reverse signal method, and live biquote quote handling.
+Kode saat ini mengganti metode GoldGuard lama. Lihat docs/GOLDGUARD-PINE.md
+untuk perbedaan mesin aplikasi dan companion Pine manual.
 
-1. Extract the ZIP to a new folder.
-2. From CMD, enter its azusatrade directory.
-3. Run DIAGNOSE-GOLDGUARD.cmd
-4. Send back goldguard-diagnosis.txt from the same directory.
+Pengujian lokal:
+  npm ci
+  npm run check:goldguard:180
+  node --test tests/golden-pine.test.mjs tests/pine-advanced.test.mjs
+  npm run test:goldguard:historical -- BTCUSDT 15m
 
-The script obtains up to 180 real XAUUSD 4h candles from the public AzusaTrade
-/api/history API. It runs the real installed pinets runtime instead of a mock,
-records all first-party MTF API failures, and exposes underlying error.cause
-and stack traces. It does NOT add fake candles and it does NOT push to GitHub.
+Diagnosis API publik opsional:
+  npm run diagnose:goldguard -- https://azusa-trade.vercel.app 4h
 
-If the deployed API is a different URL, call:
-  DIAGNOSE-GOLDGUARD.cmd https://your-azusatrade-host.example 4h
+Perintah diagnosis mengambil maksimal 180 candle XAUUSD asli dan menjalankan
+companion Pine dengan default fundamental manual tertutup. Ganti origin dengan
+alamat deployment Anda bila berbeda. Hasil disimpan di goldguard-diagnosis.txt.
 
-The report could reveal one or multiple separate problems: unavailable MTF
-series, dynamic request/UDT support in PineTS, or insufficient history.
-180 XAUUSD 4h candles cannot warm EMA200 fully and 180 lower-timeframe
-candles do not cover all the time range of 180 higher-timeframe candles.
+Tidak ada order broker, perubahan deployment, atau data OHLC buatan dalam
+perintah diagnosis. Tes unit menggunakan fixture sintetis khusus untuk menguji
+urutan eksekusi dan batas input; fixture tidak dipakai untuk klaim winrate.
 
-This diagnostic does not claim GoldGuard works. The production worker will
-continue to reject PineTS failure to avoid fabricated trading signals.
+Runtime PineTS yang berhasil bukan bukti kesetaraan dengan TradingView,
+kelengkapan feed fundamental, atau keberhasilan mencapai winrate 80%.

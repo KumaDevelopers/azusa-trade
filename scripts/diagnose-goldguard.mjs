@@ -1,5 +1,5 @@
 /**
- * Runs the user's unchanged GoldGuard through the installed PineTS runtime.
+ * Runs the Golden Moment manual Pine companion through the installed PineTS runtime.
  * Fetches *real* bars from the user's published AzusaTrade API.
  * No source rewriting, synthetic OHLC, trading orders, or automatic uploads.
  * Diagnostic output is intentionally a text file with the original cause stack.
@@ -68,12 +68,12 @@ const realFetch = async (relative, init) => {
 
 try {
   const source = await readFile(resolve(project, 'indicators/GoldGuard.pine'), 'utf8');
-  record('AzusaTrade GoldGuard PineTS diagnostic, no change to trading source.');
+  record('AzusaTrade Golden Moment manual companion diagnostic.');
   record(`Date (UTC): ${new Date().toISOString()}`);
   record(`API: ${base}`);
   record(`Chart: XAUUSD ${frame}`);
   record(`GoldGuard SHA256: ${digest(source)}`);
-  record(`GoldGuard calc_bars_count: ${source.match(/\bcalc_bars_count\s*=\s*(\d+)/)?.[1] || 'not found'}`);
+  record(`Pine numeric declaration (adapter caps XAUUSD at 180): ${source.match(/\bcalc_bars_count\s*=\s*(\d+)/)?.[1] || 'not found'}`);
   let pinetsVersion = 'unknown';
   try {
     const installed = JSON.parse(await readFile(resolve(project, 'node_modules/pinets/package.json'), 'utf8'));

@@ -1,7 +1,7 @@
 {
   "name": "azusatrade",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "next dev --webpack",
@@ -12,7 +12,9 @@
     "benchmark": "node scripts/benchmark.mjs",
     "check:goldguard:180": "node scripts/check-goldguard-180.mjs",
     "test:goldguard:historical": "node scripts/test-goldguard.mjs",
-    "diagnose:goldguard": "node --max-old-space-size=4096 scripts/diagnose-goldguard.mjs"
+    "diagnose:goldguard": "node --max-old-space-size=4096 scripts/diagnose-goldguard.mjs",
+    "audit:golden": "node scripts/audit-golden.mjs",
+    "test:golden": "node --test tests/golden-*.test.mjs tests/fundamentals.test.mjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",

@@ -29,20 +29,22 @@ async function fetchJSON(url: string, signal?: AbortSignal) {
   throw new Error("Feed tidak dapat dihubungi.");
 }
 
-export async function fetchHistory(market: Market, frame: string, provider = "auto", before?: number, signal?: AbortSignal): Promise<History> {
+export async function fetchHistory(market: Market, frame: string, provider = "auto", before?: number, signal?: AbortSignal, maximum = 420): Promise<History> {
   const symbol = market.id;
-  const query = new URLSearchParams({ symbol, frame, provider, limit: "420", ...(before ? { before: String(before) } : {}) });
+  const limit = Math.max(10, Math.min(1000, Math.floor(maximum)));
+  const query = new URLSearchParams({ symbol, frame, provider, limit: String(limit), ...(before ? { before: String(before) } : {}) });
   try {
-    return await fetchJSON("/api/history?" + query, signal);
+    const history = await fetchJSON("/api/history?" + query, signal);
+    return { ...history, bars: history.bars.slice(-limit) };
   } catch (error) {
     if (signal?.aborted || market.category !== "Crypto" || provider === "okx") throw error;
     const native = nativeBinance[frame];
     const span = map[frame] / map[native];
-    const direct = new URLSearchParams({ symbol, interval: native, limit: String(Math.min(1000, 420 * span)), ...(before ? { endTime: String(before * 1000 - 1) } : {}) });
+    const direct = new URLSearchParams({ symbol, interval: native, limit: String(Math.min(1000, limit * span)), ...(before ? { endTime: String(before * 1000 - 1) } : {}) });
     try {
       const bars = parseBinanceRows(await fetchJSON("https://data-api.binance.vision/api/v3/klines?" + direct, signal));
       if (!bars.length) throw new Error("Data kosong.");
-      return { source: "Binance Spot", bars: span > 1 ? aggregateBars(bars, frame) : bars, updated: Date.now() };
+      return { source: "Binance Spot", bars: (span > 1 ? aggregateBars(bars, frame) : bars).slice(-limit), updated: Date.now() };
     } catch { throw error; }
   }
 }

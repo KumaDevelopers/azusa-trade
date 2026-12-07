@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createHash } from "node:crypto";
 import { alignPlots, catalog, computeBuiltin, ema, sma, wma } from "../lib/indicators.mjs";
 import { aggregateBars, bucketTime, mergeBars, parseBinanceRows, validBar } from "../lib/instruments.mjs";
 import { compileScript, runScript } from "../lib/scripts-engine.mjs";
@@ -65,11 +64,14 @@ test("script engine rejects network, code execution and unapproved Pine features
     'const x = globalThis; plot(x, "bad");',
   ]) assert.throws(() => compileScript("javascript", code));
   assert.throws(() => compileScript("pine", 'indicator("mtf")\nplot(request.security(close, 2))'));
-  const gold = readFileSync(new URL("../indicators/GoldGuard.pine", import.meta.url));
-  assert.equal(createHash("sha256").update(gold).digest("hex"), "1573c7fc8f1ea718a9e6bff9e71dc6b1135355eafdaedba3eae0466e7b5108e8");
-  const candidate = compileScript("pine", gold.toString());
+  const gold = readFileSync(new URL("../indicators/GoldGuard.pine", import.meta.url), "utf8");
+  assert.equal(gold, readFileSync(new URL("../indicators/GoldGuard-Golden-Moment.pine", import.meta.url), "utf8"));
+  assert.match(gold, /GOLDEN_MOMENT_V3/);
+  const candidate = compileScript("pine", gold);
   assert.equal(candidate.engine, "pinets");
-  assert.ok(candidate.features.some(item => item.name === "request.security_lower_tf"));
+  assert.match(candidate.name, /GoldGuard Golden Moment v3/);
+  assert.ok(candidate.features.some(item => item.name === "request.security"));
+  assert.ok(!candidate.features.some(item => item.name === "request.security_lower_tf"));
 });
 test("fills are causal and OHLC backtest gives SL priority at ambiguous prices", () => {
   const result = backtest(sample, { type: "ema", fast: 10, slow: 40, fee: 10, size: 1, stopPercent: 1, targetPercent: 2, start: 60, end: 41940 });
