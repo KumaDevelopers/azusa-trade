@@ -12,7 +12,7 @@ test("M5 records remain visible on higher chart frames with original times and f
     const visual = signalVisuals([signal], { bars, period, selectedId: signal.id });
     assert.equal(visual.labels.length, 1);
     assert.equal(visual.labels[0].x, signal.createdAt * 1000);
-    assert.match(visual.labels[0].text, /M5 B.*SL/);
+    assert.match(visual.labels[0].text, /^Signal BUY SL\nE: 100 \| TP: 104\nSL: 98 \| M5$/);
     assert.deepEqual(visual.lines.map(line => line.y1), [100, 98, 104]);
   }
   assert.deepEqual(signal, original);
@@ -36,8 +36,8 @@ test("retired GoldGuard methods are detected without muting unrelated custom Pin
 
 test('technical replay is clearly labelled SIM, not an observed live TP/SL', () => {
   const visual = signalVisuals([{...signal, id: 'gm3-sim:fixture', mode: 'technical-replay'}], {bars, period: 300});
-  assert.match(visual.labels[0].text, /^SIM · M5 B/);
-  assert.equal(visual.labels[0].color, '#8493ae');
+  assert.match(visual.labels[0].text, /^SIM · Signal BUY SL/);
+  assert.equal(visual.labels[0].color, '#ef5350');
 });
 
 test('WATCH only draws actual rejected proposals, never trade lines or outcome', async () => {
@@ -59,7 +59,8 @@ test('Pine diagnostics expose actual table counts, no inferred values', async ()
 
 test('expired simulation is shown as EXPIRED, not a loss or win', () => {
   const visual = signalVisuals([{...signal, status:'expired', mode:'technical-replay'}], {bars, period:300});
-  assert.match(visual.labels[0].text,/^SIM .*EXP$/);
+  assert.match(visual.labels[0].text,/^SIM · Signal BUY EXP\n/);
+  assert.equal(visual.labels[0].color, '#94a3b8');
 });
 
 test('native replay to actual chart adapter: original snapshots create real markers and fixed lines', async () => {
@@ -86,4 +87,25 @@ test('native replay to actual chart adapter: original snapshots create real mark
   }
   assert.ok(published>0);
   assert.equal(labels,published);
+});
+
+
+test('v3.6 status colors, pending vs active, and risk/reward boxes retain frozen levels for both sides', () => {
+  for (const side of ['buy', 'sell']) {
+    const trade = side === 'buy' ? signal : {...signal, side, sl: 102, tp: 96};
+    for (const [status, color, name] of [['pending','#f59e0b','PENDING'], ['active','#f59e0b','ACTIVE'], ['tp','#22c55e','TP'], ['sl','#ef5350','SL']]) {
+      const sample = {...trade, status, mode:'technical-replay'};
+      const v = signalVisuals([sample], {bars, period:300, selectedId:sample.id});
+      assert.equal(v.labels[0].color,color);
+      assert.equal(v.labels[0].text, `SIM · Signal ${side.toUpperCase()} ${name}\nE: ${trade.entry} | TP: ${trade.tp}\nSL: ${trade.sl} | M5`);
+      assert.deepEqual(v.lines.map(l=>[l.id.split(':').at(-1),l.y1,l.y2]), [['entry',trade.entry,trade.entry],['sl',trade.sl,trade.sl],['tp',trade.tp,trade.tp]]);
+      assert.equal(v.boxes.length,3);
+      const entry = v.boxes.find(b=>b.id.endsWith(':entry-zone'));
+      const profit = v.boxes.find(b=>b.id.endsWith(':profit-zone'));
+      const risk = v.boxes.find(b=>b.id.endsWith(':risk-zone'));
+      assert.deepEqual([entry.bottom,entry.top,entry.bgcolor],[trade.entryLow,trade.entryHigh,'#ef53501a']);
+      assert.deepEqual([profit.bottom,profit.top,profit.bgcolor],[Math.min(trade.entry,trade.tp),Math.max(trade.entry,trade.tp),'#22c55e1f']);
+      assert.deepEqual([risk.bottom,risk.top,risk.bgcolor],[Math.min(trade.entry,trade.sl),Math.max(trade.entry,trade.sl),'#ef535022']);
+    }
+  }
 });

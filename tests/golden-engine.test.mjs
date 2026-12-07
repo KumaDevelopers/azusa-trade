@@ -46,8 +46,8 @@ test("genuine confirmed sweep publishes a limit with structural stop and net RR"
   assert.equal(s.side, "buy"); // M5 crypto is not forcibly reversed.
   assert.equal(s.status, "pending");
   assert.ok(s.sl < s.entry && s.entry < setupFrames()["5m"].at(-1).close && s.entry < s.tp);
-  assert.ok(s.netRR >= 1.45);
-  assert.ok(s.score >= 82);
+  assert.ok(s.netRR >= 1.70);
+  assert.ok(s.score >= 84);
   assert.match(s.scoreMeaning, /bukan probabilitas/);
   assert.equal(s.executionTimeframe, "5m");
 });
@@ -270,11 +270,17 @@ test("failed required HTF fetch cannot approve a candidate using cached confirma
   assert.equal(result.signals.length, 0);
   assert.ok(result.candidates.some(candidate => candidate.htf.some(context => context.timeframe === "15m" && context.status === "unavailable")));
   assert.ok(result.rejections.some(rejection => /timeframe konfirmasi belum cukup/.test(rejection.reason)));
-  // The secondary context is an optional veto, not an undocumented mandatory feed.
-  const optional = evaluate({ frameAvailability: { "1h": { available: false, reason: "timeout", checkedAt: NOW } } });
-  assert.equal(optional.signals.length, 1);
-  assert.equal(optional.signals[0].htf.find(context => context.timeframe === "15m").status, "confirmed");
-  assert.equal(optional.signals[0].htf.find(context => context.timeframe === "1h").status, "unavailable");
+  // Since v3.6 both configured higher timeframes must confirm, when two exist.
+  const missingSecondary = evaluate({ frameAvailability: { "1h": { available: false, reason: "timeout", checkedAt: NOW } } });
+  assert.equal(missingSecondary.signals.length, 0);
+  const candidate = missingSecondary.candidates.find(c => c.timeframe === "5m" && c.method === "liquidity-sweep");
+  assert.ok(candidate);
+  assert.equal(candidate.htf.find(context => context.timeframe === "15m").status, "confirmed");
+  assert.equal(candidate.htf.find(context => context.timeframe === "1h").status, "unavailable");
+  assert.ok(candidate.rejectionReasons.includes("Konfirmasi multi-timeframe belum lengkap."));
+  const restored = evaluate();
+  assert.equal(restored.signals.length, 1);
+  assert.ok(restored.signals[0].htf.every(context => context.status === "confirmed" && context.trend === 1));
 });
 
 test('technical replay and live plans cannot share an ID or enter each other ledger', () => {

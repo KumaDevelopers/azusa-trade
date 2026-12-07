@@ -1,13 +1,13 @@
 {
   "title": "Audit deskriptif snapshot asli — Golden Moment",
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T16:35:41.337Z",
+  "generatedAt": "2026-12-07T17:00:04.516Z",
   "engineVersion": "3.0.0",
   "reproduction": {
     "command": "npm run audit:golden",
     "node": "v22.16.0",
-    "engineSha256": "c16d9f614daf06eabc10a62d9d812b8d34292f3f871197c5d54ebadff83460e3",
-    "displayHelperSha256": "5563286955c6b8128e8fb298ba9f4e7191438bd5cffaf6c7f2046c090802a07b",
+    "engineSha256": "e85f6d71015d16ed474a70623f98ef3628371f70bd45ed0ab24969ae15312a51",
+    "displayHelperSha256": "1eee40bc7dae9c4a5eb48eb3402dd54a9e94bb1475f2b82b71cd123eee569436",
     "auditScriptSha256": "22cda6f0519a80efa9ad14be9da2f046bb378230b1b064535f6e096f91c887ce"
   },
   "protocol": {
@@ -48,26 +48,26 @@
     "rawCandlesAcrossFrames": 7475,
     "usedCandlesAcrossFrames": 7475,
     "aggregate": {
-      "totalSignals": 17,
-      "closed": 13,
-      "wins": 4,
-      "losses": 9,
+      "totalSignals": 8,
+      "closed": 5,
+      "wins": 0,
+      "losses": 5,
       "flat": 0,
       "pending": 0,
       "active": 0,
-      "expired": 4,
+      "expired": 3,
       "cancelled": 0,
       "unresolved": 0,
-      "winRate": 30.76923077,
+      "winRate": 0,
       "winRateCI95": [
-        12.68070366,
-        57.63065682
+        0,
+        43.44824648
       ],
-      "netR": -0.99933007,
-      "expectancyR": -0.07687154,
-      "profitFactor": 0.88896332,
+      "netR": -4.9999997,
+      "expectancyR": -0.99999994,
+      "profitFactor": 0,
       "profitFactorUnbounded": false,
-      "maxDrawdownR": 7.00000186,
+      "maxDrawdownR": 4.9999997,
       "ambiguousBars": 0,
       "targetWinRate": 80,
       "observedAtLeast80": false,
@@ -76,8 +76,8 @@
       "mode": "technical-replay",
       "statisticalNote": "CI Wilson bersifat deskriptif; sinyal antar-timeframe berkorelasi, sehingga asumsi sampel independen tidak terpenuhi.",
       "equityModel": "1R per sinyal; drawdown ini bukan drawdown akun/portofolio dengan posisi bertumpuk.",
-      "sampleStart": 1794326400,
-      "sampleEnd": 1795442400
+      "sampleStart": 1794582000,
+      "sampleEnd": 1795341600
     }
   },
   "audits": [
@@ -364,156 +364,6 @@
             "r": null,
             "ambiguous": false,
             "resolution": "Limit tidak tersentuh sebelum kedaluwarsa."
-          },
-          {
-            "id": "gm3-sim:BTCUSDT:4h:1794729600:sell:break-retest",
-            "setupKey": "4h:break-retest:-1:1794686400",
-            "version": "3.0.0",
-            "market": "BTCUSDT",
-            "timeframe": "4h",
-            "executionTimeframe": "4h",
-            "side": "sell",
-            "method": "break-retest",
-            "mode": "technical-replay",
-            "tier": "TECHNICAL REPLAY",
-            "score": 83,
-            "scoreMeaning": "Skor konfluensi aturan, bukan probabilitas win.",
-            "sourceClosedAt": 1794729600,
-            "issuedAt": 1794729600,
-            "createdAt": 1794729600,
-            "validFrom": 1794729600,
-            "expiresAt": 1794816000,
-            "entry": 64911.28,
-            "entryLow": 64792.9856,
-            "entryHigh": 65029.5744,
-            "sl": 66389.96,
-            "tp": 61521.05,
-            "risk": 1478.68,
-            "riskWithCosts": 1627.1841375,
-            "netRR": 1.99999769,
-            "atr": 1478.68079214,
-            "tick": 0.01,
-            "costs": {
-              "spread": 9.478987499999999,
-              "commission": 126.3865,
-              "slippage": 12.63865,
-              "assumed": true,
-              "description": "Biaya input pengguna, dalam satuan harga. Bukan verifikasi biaya broker."
-            },
-            "targetBasis": "2R net projection; no confirmed opposing pivot in supplied window",
-            "htf": [
-              {
-                "timeframe": "1d",
-                "trend": -1,
-                "status": "confirmed",
-                "closedAt": 1794700800
-              },
-              {
-                "timeframe": "1w",
-                "trend": null,
-                "status": "unavailable",
-                "closedAt": null
-              }
-            ],
-            "fundamental": {
-              "bias": "neutral",
-              "knownAt": 1794729600,
-              "reason": "Replay teknikal: fundamental historis tidak diuji.",
-              "eventIds": [],
-              "replay": true
-            },
-            "reasons": [
-              "Break struktur terkonfirmasi",
-              "Retest terpisah dan rejection",
-              "HTF terkonfirmasi",
-              "SL di luar invalidasi struktur + buffer",
-              "TP dan RR setelah biaya"
-            ],
-            "status": "tp",
-            "lastEvaluatedAt": 1795132800,
-            "filledAt": 1794729600,
-            "resolvedAt": 1795132800,
-            "exit": 61521.05,
-            "r": 1.99999769,
-            "ambiguous": false,
-            "fillObservedAt": 1794744000,
-            "fillPrice": 64911.28,
-            "resolution": "TP tetap tersentuh setelah entry."
-          },
-          {
-            "id": "gm3-sim:BTCUSDT:4h:1795233600:sell:break-retest",
-            "setupKey": "4h:break-retest:-1:1795190400",
-            "version": "3.0.0",
-            "market": "BTCUSDT",
-            "timeframe": "4h",
-            "executionTimeframe": "4h",
-            "side": "sell",
-            "method": "break-retest",
-            "mode": "technical-replay",
-            "tier": "TECHNICAL REPLAY",
-            "score": 88,
-            "scoreMeaning": "Skor konfluensi aturan, bukan probabilitas win.",
-            "sourceClosedAt": 1795233600,
-            "issuedAt": 1795233600,
-            "createdAt": 1795233600,
-            "validFrom": 1795233600,
-            "expiresAt": 1795320000,
-            "entry": 59311.85,
-            "entryLow": 59210.3124,
-            "entryHigh": 59413.3876,
-            "sl": 60581.07,
-            "tp": 56340.54,
-            "risk": 1269.22,
-            "riskWithCosts": 1417.7241375,
-            "netRR": 1.99999735,
-            "atr": 1269.22488501,
-            "tick": 0.01,
-            "costs": {
-              "spread": 9.478987499999999,
-              "commission": 126.3865,
-              "slippage": 12.63865,
-              "assumed": true,
-              "description": "Biaya input pengguna, dalam satuan harga. Bukan verifikasi biaya broker."
-            },
-            "targetBasis": "2R net projection; no confirmed opposing pivot in supplied window",
-            "htf": [
-              {
-                "timeframe": "1d",
-                "trend": -1,
-                "status": "confirmed",
-                "closedAt": 1795219200
-              },
-              {
-                "timeframe": "1w",
-                "trend": null,
-                "status": "unavailable",
-                "closedAt": null
-              }
-            ],
-            "fundamental": {
-              "bias": "neutral",
-              "knownAt": 1795233600,
-              "reason": "Replay teknikal: fundamental historis tidak diuji.",
-              "eventIds": [],
-              "replay": true
-            },
-            "reasons": [
-              "Break struktur terkonfirmasi",
-              "Retest terpisah dan rejection",
-              "HTF terkonfirmasi",
-              "SL di luar invalidasi struktur + buffer",
-              "TP dan RR setelah biaya"
-            ],
-            "status": "sl",
-            "lastEvaluatedAt": 1795276800,
-            "filledAt": 1795262400,
-            "resolvedAt": 1795276800,
-            "exit": 60593.70865,
-            "r": -1,
-            "ambiguous": false,
-            "fillObservedAt": 1795276800,
-            "fillPrice": 59311.85,
-            "resolution": "SL tetap tersentuh; gap/slippage dihitung."
           },
           {
             "id": "gm3-sim:BTCUSDT:1h:1795240800:sell:break-retest",
@@ -816,7 +666,9 @@
             "ambiguous": false,
             "rejectionReasons": [
               "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
-              "Partisipasi volume crypto terlalu rendah."
+              "Partisipasi volume crypto terlalu rendah.",
+              "Trend pullback butuh RR lebih besar agar tidak mudah kena SL.",
+              "Konfluensi teknikal belum memenuhi ambang kualitas."
             ]
           },
           {
@@ -894,6 +746,7 @@
               "Arah timeframe atas berlawanan.",
               "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
               "Partisipasi volume crypto terlalu rendah.",
+              "Konfirmasi multi-timeframe belum lengkap.",
               "Konfluensi teknikal belum memenuhi ambang kualitas."
             ]
           },
@@ -969,7 +822,9 @@
             "r": null,
             "ambiguous": false,
             "rejectionReasons": [
-              "Partisipasi volume crypto terlalu rendah."
+              "Partisipasi volume crypto terlalu rendah.",
+              "Konfirmasi multi-timeframe belum lengkap.",
+              "Konfluensi teknikal belum memenuhi ambang kualitas."
             ]
           },
           {
@@ -1039,6 +894,7 @@
             "ambiguous": false,
             "rejectionReasons": [
               "Candle timeframe konfirmasi belum cukup atau kedaluwarsa.",
+              "Konfirmasi multi-timeframe belum lengkap.",
               "Konfluensi teknikal belum memenuhi ambang kualitas."
             ]
           }
@@ -1066,8 +922,18 @@
           },
           {
             "timeframe": "5m",
+            "reason": "Konfirmasi multi-timeframe belum lengkap.",
+            "count": 16
+          },
+          {
+            "timeframe": "5m",
             "reason": "Konfluensi teknikal belum memenuhi ambang kualitas.",
-            "count": 17
+            "count": 20
+          },
+          {
+            "timeframe": "5m",
+            "reason": "Trend pullback butuh RR lebih besar agar tidak mudah kena SL.",
+            "count": 4
           },
           {
             "timeframe": "5m",
@@ -1086,12 +952,22 @@
           },
           {
             "timeframe": "15m",
+            "reason": "Trend pullback butuh RR lebih besar agar tidak mudah kena SL.",
+            "count": 4
+          },
+          {
+            "timeframe": "15m",
+            "reason": "Konfluensi teknikal belum memenuhi ambang kualitas.",
+            "count": 16
+          },
+          {
+            "timeframe": "15m",
             "reason": "Arah timeframe atas berlawanan.",
             "count": 8
           },
           {
             "timeframe": "15m",
-            "reason": "Konfluensi teknikal belum memenuhi ambang kualitas.",
+            "reason": "Konfirmasi multi-timeframe belum lengkap.",
             "count": 14
           },
           {
@@ -1107,7 +983,7 @@
           {
             "timeframe": "1h",
             "reason": "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
-            "count": 13
+            "count": 14
           },
           {
             "timeframe": "1h",
@@ -1116,8 +992,18 @@
           },
           {
             "timeframe": "1h",
-            "reason": "Konfluensi teknikal belum memenuhi ambang kualitas.",
+            "reason": "Konfirmasi multi-timeframe belum lengkap.",
             "count": 7
+          },
+          {
+            "timeframe": "1h",
+            "reason": "Konfluensi teknikal belum memenuhi ambang kualitas.",
+            "count": 8
+          },
+          {
+            "timeframe": "1h",
+            "reason": "Trend pullback butuh RR lebih besar agar tidak mudah kena SL.",
+            "count": 6
           },
           {
             "timeframe": "1h",
@@ -1142,22 +1028,27 @@
           {
             "timeframe": "4h",
             "reason": "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
-            "count": 16
+            "count": 18
+          },
+          {
+            "timeframe": "4h",
+            "reason": "Konfirmasi multi-timeframe belum lengkap.",
+            "count": 23
+          },
+          {
+            "timeframe": "4h",
+            "reason": "Trend pullback butuh RR lebih besar agar tidak mudah kena SL.",
+            "count": 4
           },
           {
             "timeframe": "4h",
             "reason": "Konfluensi teknikal belum memenuhi ambang kualitas.",
-            "count": 19
+            "count": 22
           },
           {
             "timeframe": "4h",
             "reason": "Arah timeframe atas berlawanan.",
             "count": 6
-          },
-          {
-            "timeframe": "4h",
-            "reason": "Masih ada limit/posisi dari timeframe yang sama; menunggu selesai.",
-            "count": 5
           },
           {
             "timeframe": "4h",
@@ -1176,6 +1067,11 @@
           },
           {
             "timeframe": "1d",
+            "reason": "Konfirmasi multi-timeframe belum lengkap.",
+            "count": 19
+          },
+          {
+            "timeframe": "1d",
             "reason": "Konfluensi teknikal belum memenuhi ambang kualitas.",
             "count": 19
           },
@@ -1186,26 +1082,26 @@
           }
         ],
         "metrics": {
-          "totalSignals": 5,
-          "closed": 4,
-          "wins": 1,
-          "losses": 3,
+          "totalSignals": 3,
+          "closed": 2,
+          "wins": 0,
+          "losses": 2,
           "flat": 0,
           "pending": 0,
           "active": 0,
           "expired": 1,
           "cancelled": 0,
           "unresolved": 0,
-          "winRate": 25,
+          "winRate": 0,
           "winRateCI95": [
-            4.55872608,
-            69.93581574
+            0,
+            65.76197725
           ],
-          "netR": -1.00000231,
-          "expectancyR": -0.25000058,
-          "profitFactor": 0.6666659,
+          "netR": -2,
+          "expectancyR": -1,
+          "profitFactor": 0,
           "profitFactorUnbounded": false,
-          "maxDrawdownR": 3,
+          "maxDrawdownR": 2,
           "ambiguousBars": 0,
           "targetWinRate": 80,
           "observedAtLeast80": false,
@@ -1317,8 +1213,8 @@
           "4h": {
             "evaluated": 245,
             "patterns": 23,
-            "rejected": 20,
-            "published": 2
+            "rejected": 23,
+            "published": 0
           },
           "1d": {
             "evaluated": 245,
@@ -1353,8 +1249,8 @@
           "trend-pullback"
         ],
         "config": {
-          "minScore": 82,
-          "minRR": 1.45,
+          "minScore": 84,
+          "minRR": 1.7,
           "targetWinRate": 80
         },
         "fundamental": {
@@ -1584,83 +1480,7 @@
         "market": "ETHUSDT",
         "evaluatedAt": 1795448486.956,
         "mode": "technical-replay",
-        "signals": [
-          {
-            "id": "gm3-sim:ETHUSDT:4h:1794729600:sell:break-retest",
-            "setupKey": "4h:break-retest:-1:1794686400",
-            "version": "3.0.0",
-            "market": "ETHUSDT",
-            "timeframe": "4h",
-            "executionTimeframe": "4h",
-            "side": "sell",
-            "method": "break-retest",
-            "mode": "technical-replay",
-            "tier": "TECHNICAL REPLAY",
-            "score": 83,
-            "scoreMeaning": "Skor konfluensi aturan, bukan probabilitas win.",
-            "sourceClosedAt": 1794729600,
-            "issuedAt": 1794729600,
-            "createdAt": 1794729600,
-            "validFrom": 1794729600,
-            "expiresAt": 1794816000,
-            "entry": 1808.02,
-            "entryLow": 1803.65768474,
-            "entryHigh": 1812.38231526,
-            "sl": 1862.55,
-            "tp": 1686.75,
-            "risk": 54.53,
-            "riskWithCosts": 58.7178175,
-            "netRR": 2.00005037,
-            "atr": 54.52894079,
-            "tick": 0.01,
-            "costs": {
-              "spread": 0.2673075,
-              "commission": 3.5641,
-              "slippage": 0.35641,
-              "assumed": true,
-              "description": "Biaya input pengguna, dalam satuan harga. Bukan verifikasi biaya broker."
-            },
-            "targetBasis": "2R net projection; no confirmed opposing pivot in supplied window",
-            "htf": [
-              {
-                "timeframe": "1d",
-                "trend": -1,
-                "status": "confirmed",
-                "closedAt": 1794700800
-              },
-              {
-                "timeframe": "1w",
-                "trend": null,
-                "status": "unavailable",
-                "closedAt": null
-              }
-            ],
-            "fundamental": {
-              "bias": "neutral",
-              "knownAt": 1794729600,
-              "reason": "Replay teknikal: fundamental historis tidak diuji.",
-              "eventIds": [],
-              "replay": true
-            },
-            "reasons": [
-              "Break struktur terkonfirmasi",
-              "Retest terpisah dan rejection",
-              "HTF terkonfirmasi",
-              "SL di luar invalidasi struktur + buffer",
-              "TP dan RR setelah biaya"
-            ],
-            "status": "sl",
-            "lastEvaluatedAt": 1794844800,
-            "filledAt": 1794729600,
-            "resolvedAt": 1794844800,
-            "exit": 1862.90641,
-            "r": -1,
-            "ambiguous": false,
-            "fillObservedAt": 1794744000,
-            "fillPrice": 1808.02,
-            "resolution": "SL tetap tersentuh; gap/slippage dihitung."
-          }
-        ],
+        "signals": [],
         "candidates": [
           {
             "id": "gm3-sim:ETHUSDT:15m:1795439700:buy:liquidity-sweep",
@@ -1737,6 +1557,7 @@
               "Tren timeframe atas belum searah.",
               "SL struktural terlalu jauh dibanding ATR.",
               "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
+              "Konfirmasi multi-timeframe belum lengkap.",
               "Konfluensi teknikal belum memenuhi ambang kualitas."
             ]
           },
@@ -1815,6 +1636,7 @@
               "Tren timeframe atas belum searah.",
               "SL struktural terlalu jauh dibanding ATR.",
               "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
+              "Konfirmasi multi-timeframe belum lengkap.",
               "Konfluensi teknikal belum memenuhi ambang kualitas."
             ]
           },
@@ -1885,6 +1707,7 @@
             "ambiguous": false,
             "rejectionReasons": [
               "Candle timeframe konfirmasi belum cukup atau kedaluwarsa.",
+              "Konfirmasi multi-timeframe belum lengkap.",
               "Konfluensi teknikal belum memenuhi ambang kualitas."
             ]
           }
@@ -1907,13 +1730,23 @@
           },
           {
             "timeframe": "5m",
-            "reason": "Konfluensi teknikal belum memenuhi ambang kualitas.",
+            "reason": "Konfirmasi multi-timeframe belum lengkap.",
             "count": 20
+          },
+          {
+            "timeframe": "5m",
+            "reason": "Konfluensi teknikal belum memenuhi ambang kualitas.",
+            "count": 21
           },
           {
             "timeframe": "5m",
             "reason": "Tren timeframe atas belum searah.",
             "count": 9
+          },
+          {
+            "timeframe": "5m",
+            "reason": "Trend pullback butuh RR lebih besar agar tidak mudah kena SL.",
+            "count": 3
           },
           {
             "timeframe": "5m",
@@ -1937,6 +1770,11 @@
           },
           {
             "timeframe": "15m",
+            "reason": "Konfirmasi multi-timeframe belum lengkap.",
+            "count": 9
+          },
+          {
+            "timeframe": "15m",
             "reason": "Konfluensi teknikal belum memenuhi ambang kualitas.",
             "count": 9
           },
@@ -1951,14 +1789,24 @@
             "count": 1
           },
           {
+            "timeframe": "15m",
+            "reason": "Trend pullback butuh RR lebih besar agar tidak mudah kena SL.",
+            "count": 1
+          },
+          {
             "timeframe": "1h",
             "reason": "Arah timeframe atas berlawanan.",
             "count": 4
           },
           {
             "timeframe": "1h",
+            "reason": "Konfirmasi multi-timeframe belum lengkap.",
+            "count": 6
+          },
+          {
+            "timeframe": "1h",
             "reason": "Konfluensi teknikal belum memenuhi ambang kualitas.",
-            "count": 7
+            "count": 8
           },
           {
             "timeframe": "1h",
@@ -1976,6 +1824,11 @@
             "count": 2
           },
           {
+            "timeframe": "1h",
+            "reason": "Trend pullback butuh RR lebih besar agar tidak mudah kena SL.",
+            "count": 1
+          },
+          {
             "timeframe": "4h",
             "reason": "Tren timeframe atas belum searah.",
             "count": 4
@@ -1987,8 +1840,18 @@
           },
           {
             "timeframe": "4h",
+            "reason": "Konfirmasi multi-timeframe belum lengkap.",
+            "count": 15
+          },
+          {
+            "timeframe": "4h",
+            "reason": "Trend pullback butuh RR lebih besar agar tidak mudah kena SL.",
+            "count": 2
+          },
+          {
+            "timeframe": "4h",
             "reason": "Konfluensi teknikal belum memenuhi ambang kualitas.",
-            "count": 12
+            "count": 15
           },
           {
             "timeframe": "4h",
@@ -2003,7 +1866,12 @@
           {
             "timeframe": "1d",
             "reason": "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
-            "count": 14
+            "count": 15
+          },
+          {
+            "timeframe": "1d",
+            "reason": "Konfirmasi multi-timeframe belum lengkap.",
+            "count": 19
           },
           {
             "timeframe": "1d",
@@ -2012,31 +1880,33 @@
           },
           {
             "timeframe": "1d",
+            "reason": "Trend pullback butuh RR lebih besar agar tidak mudah kena SL.",
+            "count": 1
+          },
+          {
+            "timeframe": "1d",
             "reason": "Partisipasi volume crypto terlalu rendah.",
             "count": 1
           }
         ],
         "metrics": {
-          "totalSignals": 1,
-          "closed": 1,
+          "totalSignals": 0,
+          "closed": 0,
           "wins": 0,
-          "losses": 1,
+          "losses": 0,
           "flat": 0,
           "pending": 0,
           "active": 0,
           "expired": 0,
           "cancelled": 0,
           "unresolved": 0,
-          "winRate": 0,
-          "winRateCI95": [
-            0,
-            79.34506856
-          ],
-          "netR": -1,
-          "expectancyR": -1,
-          "profitFactor": 0,
+          "winRate": null,
+          "winRateCI95": null,
+          "netR": 0,
+          "expectancyR": null,
+          "profitFactor": null,
           "profitFactorUnbounded": false,
-          "maxDrawdownR": 1,
+          "maxDrawdownR": 0,
           "ambiguousBars": 0,
           "targetWinRate": 80,
           "observedAtLeast80": false,
@@ -2045,8 +1915,8 @@
           "mode": "technical-replay",
           "statisticalNote": "CI Wilson bersifat deskriptif; sinyal antar-timeframe berkorelasi, sehingga asumsi sampel independen tidak terpenuhi.",
           "equityModel": "1R per sinyal; drawdown ini bukan drawdown akun/portofolio dengan posisi bertumpuk.",
-          "sampleStart": 1794729600,
-          "sampleEnd": 1794844800
+          "sampleStart": null,
+          "sampleEnd": null
         },
         "coverage": {
           "5m": {
@@ -2148,8 +2018,8 @@
           "4h": {
             "evaluated": 245,
             "patterns": 15,
-            "rejected": 14,
-            "published": 1
+            "rejected": 15,
+            "published": 0
           },
           "1d": {
             "evaluated": 245,
@@ -2184,8 +2054,8 @@
           "trend-pullback"
         ],
         "config": {
-          "minScore": 82,
-          "minRR": 1.45,
+          "minScore": 84,
+          "minRR": 1.7,
           "targetWinRate": 80
         },
         "fundamental": {
@@ -2417,81 +2287,6 @@
         "mode": "technical-replay",
         "signals": [
           {
-            "id": "gm3-sim:SOLUSDT:4h:1794326400:sell:break-retest",
-            "setupKey": "4h:break-retest:-1:1794297600",
-            "version": "3.0.0",
-            "market": "SOLUSDT",
-            "timeframe": "4h",
-            "executionTimeframe": "4h",
-            "side": "sell",
-            "method": "break-retest",
-            "mode": "technical-replay",
-            "tier": "TECHNICAL REPLAY",
-            "score": 88,
-            "scoreMeaning": "Skor konfluensi aturan, bukan probabilitas win.",
-            "sourceClosedAt": 1794326400,
-            "issuedAt": 1794326400,
-            "createdAt": 1794326400,
-            "validFrom": 1794326400,
-            "expiresAt": 1794412800,
-            "entry": 84.92,
-            "entryLow": 84.79212975,
-            "entryHigh": 85.04787025,
-            "sl": 86.56,
-            "tp": 81.12,
-            "risk": 1.64,
-            "riskWithCosts": 1.818459,
-            "netRR": 1.99989607,
-            "atr": 1.59837808,
-            "tick": 0.01,
-            "costs": {
-              "spread": 0.011390999999999998,
-              "commission": 0.15188,
-              "slippage": 0.015188,
-              "assumed": true,
-              "description": "Biaya input pengguna, dalam satuan harga. Bukan verifikasi biaya broker."
-            },
-            "targetBasis": "2R net projection; no confirmed opposing pivot in supplied window",
-            "htf": [
-              {
-                "timeframe": "1d",
-                "trend": -1,
-                "status": "confirmed",
-                "closedAt": 1794268800
-              },
-              {
-                "timeframe": "1w",
-                "trend": null,
-                "status": "unavailable",
-                "closedAt": null
-              }
-            ],
-            "fundamental": {
-              "bias": "neutral",
-              "knownAt": 1794326400,
-              "reason": "Replay teknikal: fundamental historis tidak diuji.",
-              "eventIds": [],
-              "replay": true
-            },
-            "reasons": [
-              "Break struktur terkonfirmasi",
-              "Retest terpisah dan rejection",
-              "HTF terkonfirmasi",
-              "SL di luar invalidasi struktur + buffer",
-              "TP dan RR setelah biaya"
-            ],
-            "status": "tp",
-            "lastEvaluatedAt": 1794499200,
-            "filledAt": 1794398400,
-            "resolvedAt": 1794499200,
-            "exit": 81.12,
-            "r": 1.99989607,
-            "ambiguous": false,
-            "fillObservedAt": 1794412800,
-            "fillPrice": 84.92,
-            "resolution": "TP tetap tersentuh setelah entry."
-          },
-          {
             "id": "gm3-sim:SOLUSDT:1h:1794718800:sell:trend-pullback",
             "setupKey": "1h:trend-pullback:-1:1794711600",
             "version": "3.0.0",
@@ -2564,81 +2359,6 @@
             "ambiguous": false,
             "fillObservedAt": 1794736800,
             "fillPrice": 72.07,
-            "resolution": "SL tetap tersentuh; gap/slippage dihitung."
-          },
-          {
-            "id": "gm3-sim:SOLUSDT:4h:1794729600:sell:break-retest",
-            "setupKey": "4h:break-retest:-1:1794686400",
-            "version": "3.0.0",
-            "market": "SOLUSDT",
-            "timeframe": "4h",
-            "executionTimeframe": "4h",
-            "side": "sell",
-            "method": "break-retest",
-            "mode": "technical-replay",
-            "tier": "TECHNICAL REPLAY",
-            "score": 86,
-            "scoreMeaning": "Skor konfluensi aturan, bukan probabilitas win.",
-            "sourceClosedAt": 1794729600,
-            "issuedAt": 1794729600,
-            "createdAt": 1794729600,
-            "validFrom": 1794729600,
-            "expiresAt": 1794816000,
-            "entry": 71.53,
-            "entryLow": 71.34282999,
-            "entryHigh": 71.71717001,
-            "sl": 73.87,
-            "tp": 66.33,
-            "risk": 2.34,
-            "riskWithCosts": 2.518459,
-            "netRR": 1.99992495,
-            "atr": 2.33962518,
-            "tick": 0.01,
-            "costs": {
-              "spread": 0.011390999999999998,
-              "commission": 0.15188,
-              "slippage": 0.015188,
-              "assumed": true,
-              "description": "Biaya input pengguna, dalam satuan harga. Bukan verifikasi biaya broker."
-            },
-            "targetBasis": "2R net projection; no confirmed opposing pivot in supplied window",
-            "htf": [
-              {
-                "timeframe": "1d",
-                "trend": -1,
-                "status": "confirmed",
-                "closedAt": 1794700800
-              },
-              {
-                "timeframe": "1w",
-                "trend": null,
-                "status": "unavailable",
-                "closedAt": null
-              }
-            ],
-            "fundamental": {
-              "bias": "neutral",
-              "knownAt": 1794729600,
-              "reason": "Replay teknikal: fundamental historis tidak diuji.",
-              "eventIds": [],
-              "replay": true
-            },
-            "reasons": [
-              "Break struktur terkonfirmasi",
-              "Retest terpisah dan rejection",
-              "HTF terkonfirmasi",
-              "SL di luar invalidasi struktur + buffer",
-              "TP dan RR setelah biaya"
-            ],
-            "status": "sl",
-            "lastEvaluatedAt": 1794931200,
-            "filledAt": 1794729600,
-            "resolvedAt": 1794931200,
-            "exit": 73.885188,
-            "r": -1,
-            "ambiguous": false,
-            "fillObservedAt": 1794744000,
-            "fillPrice": 71.53,
             "resolution": "SL tetap tersentuh; gap/slippage dihitung."
           },
           {
@@ -2715,81 +2435,6 @@
             "fillObservedAt": 1795327200,
             "fillPrice": 69.1,
             "resolution": "SL tetap tersentuh; gap/slippage dihitung."
-          },
-          {
-            "id": "gm3-sim:SOLUSDT:15m:1795414500:buy:break-retest",
-            "setupKey": "15m:break-retest:1:1795411800",
-            "version": "3.0.0",
-            "market": "SOLUSDT",
-            "timeframe": "15m",
-            "executionTimeframe": "15m",
-            "side": "buy",
-            "method": "break-retest",
-            "mode": "technical-replay",
-            "tier": "TECHNICAL REPLAY",
-            "score": 82,
-            "scoreMeaning": "Skor konfluensi aturan, bukan probabilitas win.",
-            "sourceClosedAt": 1795414500,
-            "issuedAt": 1795414500,
-            "createdAt": 1795414500,
-            "validFrom": 1795414500,
-            "expiresAt": 1795419900,
-            "entry": 71.81,
-            "entryLow": 71.77989675,
-            "entryHigh": 71.84010325,
-            "sl": 70.99,
-            "tp": 73.97,
-            "risk": 0.82,
-            "riskWithCosts": 0.998459,
-            "netRR": 1.99981071,
-            "atr": 0.37629064,
-            "tick": 0.01,
-            "costs": {
-              "spread": 0.011390999999999998,
-              "commission": 0.15188,
-              "slippage": 0.015188,
-              "assumed": true,
-              "description": "Biaya input pengguna, dalam satuan harga. Bukan verifikasi biaya broker."
-            },
-            "targetBasis": "2R net projection; no confirmed opposing pivot in supplied window",
-            "htf": [
-              {
-                "timeframe": "1h",
-                "trend": 1,
-                "status": "confirmed",
-                "closedAt": 1795413600
-              },
-              {
-                "timeframe": "4h",
-                "trend": 0,
-                "status": "confirmed",
-                "closedAt": 1795406400
-              }
-            ],
-            "fundamental": {
-              "bias": "neutral",
-              "knownAt": 1795414500,
-              "reason": "Replay teknikal: fundamental historis tidak diuji.",
-              "eventIds": [],
-              "replay": true
-            },
-            "reasons": [
-              "Break struktur terkonfirmasi",
-              "Retest terpisah dan rejection",
-              "HTF terkonfirmasi",
-              "SL di luar invalidasi struktur + buffer",
-              "TP dan RR setelah biaya"
-            ],
-            "status": "tp",
-            "lastEvaluatedAt": 1795442400,
-            "filledAt": 1795414500,
-            "resolvedAt": 1795442400,
-            "exit": 73.97,
-            "r": 1.99981071,
-            "ambiguous": false,
-            "fillObservedAt": 1795415400,
-            "fillPrice": 71.81,
-            "resolution": "TP tetap tersentuh setelah entry."
           }
         ],
         "candidates": [
@@ -2866,7 +2511,8 @@
             "ambiguous": false,
             "rejectionReasons": [
               "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
-              "Partisipasi volume crypto terlalu rendah."
+              "Partisipasi volume crypto terlalu rendah.",
+              "Konfluensi teknikal belum memenuhi ambang kualitas."
             ]
           },
           {
@@ -2942,8 +2588,8 @@
             "ambiguous": false,
             "rejectionReasons": [
               "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
-              "Konfluensi teknikal belum memenuhi ambang kualitas.",
-              "Masih ada limit/posisi dari timeframe yang sama; menunggu selesai."
+              "Konfirmasi multi-timeframe belum lengkap.",
+              "Konfluensi teknikal belum memenuhi ambang kualitas."
             ]
           },
           {
@@ -3019,8 +2665,8 @@
             "ambiguous": false,
             "rejectionReasons": [
               "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
-              "Konfluensi teknikal belum memenuhi ambang kualitas.",
-              "Masih ada limit/posisi dari timeframe yang sama; menunggu selesai."
+              "Konfirmasi multi-timeframe belum lengkap.",
+              "Konfluensi teknikal belum memenuhi ambang kualitas."
             ]
           },
           {
@@ -3097,6 +2743,8 @@
             "rejectionReasons": [
               "Arah timeframe atas berlawanan.",
               "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
+              "Konfirmasi multi-timeframe belum lengkap.",
+              "Trend pullback butuh RR lebih besar agar tidak mudah kena SL.",
               "Konfluensi teknikal belum memenuhi ambang kualitas."
             ]
           },
@@ -3174,6 +2822,7 @@
             "rejectionReasons": [
               "Arah timeframe atas berlawanan.",
               "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
+              "Konfirmasi multi-timeframe belum lengkap.",
               "Konfluensi teknikal belum memenuhi ambang kualitas."
             ]
           },
@@ -3244,6 +2893,7 @@
             "ambiguous": false,
             "rejectionReasons": [
               "Candle timeframe konfirmasi belum cukup atau kedaluwarsa.",
+              "Konfirmasi multi-timeframe belum lengkap.",
               "Konfluensi teknikal belum memenuhi ambang kualitas."
             ]
           }
@@ -3266,13 +2916,23 @@
           },
           {
             "timeframe": "5m",
+            "reason": "Konfirmasi multi-timeframe belum lengkap.",
+            "count": 22
+          },
+          {
+            "timeframe": "5m",
             "reason": "Konfluensi teknikal belum memenuhi ambang kualitas.",
-            "count": 23
+            "count": 27
           },
           {
             "timeframe": "5m",
             "reason": "Partisipasi volume crypto terlalu rendah.",
             "count": 7
+          },
+          {
+            "timeframe": "5m",
+            "reason": "Trend pullback butuh RR lebih besar agar tidak mudah kena SL.",
+            "count": 3
           },
           {
             "timeframe": "5m",
@@ -3286,13 +2946,23 @@
           },
           {
             "timeframe": "15m",
+            "reason": "Trend pullback butuh RR lebih besar agar tidak mudah kena SL.",
+            "count": 3
+          },
+          {
+            "timeframe": "15m",
             "reason": "Arah timeframe atas berlawanan.",
             "count": 9
           },
           {
             "timeframe": "15m",
+            "reason": "Konfirmasi multi-timeframe belum lengkap.",
+            "count": 20
+          },
+          {
+            "timeframe": "15m",
             "reason": "Konfluensi teknikal belum memenuhi ambang kualitas.",
-            "count": 18
+            "count": 21
           },
           {
             "timeframe": "15m",
@@ -3311,18 +2981,18 @@
           },
           {
             "timeframe": "15m",
-            "reason": "Masih ada limit/posisi dari timeframe yang sama; menunggu selesai.",
-            "count": 9
-          },
-          {
-            "timeframe": "15m",
             "reason": "Entry bukan limit retracement yang cukup jauh dari close.",
             "count": 1
           },
           {
             "timeframe": "1h",
             "reason": "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
-            "count": 17
+            "count": 18
+          },
+          {
+            "timeframe": "1h",
+            "reason": "Trend pullback butuh RR lebih besar agar tidak mudah kena SL.",
+            "count": 6
           },
           {
             "timeframe": "1h",
@@ -3331,8 +3001,13 @@
           },
           {
             "timeframe": "1h",
+            "reason": "Konfirmasi multi-timeframe belum lengkap.",
+            "count": 11
+          },
+          {
+            "timeframe": "1h",
             "reason": "Konfluensi teknikal belum memenuhi ambang kualitas.",
-            "count": 10
+            "count": 11
           },
           {
             "timeframe": "1h",
@@ -3362,7 +3037,7 @@
           {
             "timeframe": "4h",
             "reason": "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
-            "count": 17
+            "count": 18
           },
           {
             "timeframe": "4h",
@@ -3371,18 +3046,23 @@
           },
           {
             "timeframe": "4h",
+            "reason": "Konfirmasi multi-timeframe belum lengkap.",
+            "count": 22
+          },
+          {
+            "timeframe": "4h",
             "reason": "Konfluensi teknikal belum memenuhi ambang kualitas.",
-            "count": 17
+            "count": 20
+          },
+          {
+            "timeframe": "4h",
+            "reason": "Trend pullback butuh RR lebih besar agar tidak mudah kena SL.",
+            "count": 5
           },
           {
             "timeframe": "4h",
             "reason": "Arah timeframe atas berlawanan.",
             "count": 5
-          },
-          {
-            "timeframe": "4h",
-            "reason": "Masih ada limit/posisi dari timeframe yang sama; menunggu selesai.",
-            "count": 1
           },
           {
             "timeframe": "1d",
@@ -3392,7 +3072,12 @@
           {
             "timeframe": "1d",
             "reason": "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
-            "count": 11
+            "count": 12
+          },
+          {
+            "timeframe": "1d",
+            "reason": "Konfirmasi multi-timeframe belum lengkap.",
+            "count": 16
           },
           {
             "timeframe": "1d",
@@ -3401,31 +3086,36 @@
           },
           {
             "timeframe": "1d",
+            "reason": "Trend pullback butuh RR lebih besar agar tidak mudah kena SL.",
+            "count": 2
+          },
+          {
+            "timeframe": "1d",
             "reason": "Partisipasi volume crypto terlalu rendah.",
             "count": 1
           }
         ],
         "metrics": {
-          "totalSignals": 5,
-          "closed": 5,
-          "wins": 2,
-          "losses": 3,
+          "totalSignals": 2,
+          "closed": 2,
+          "wins": 0,
+          "losses": 2,
           "flat": 0,
           "pending": 0,
           "active": 0,
           "expired": 0,
           "cancelled": 0,
           "unresolved": 0,
-          "winRate": 40,
+          "winRate": 0,
           "winRateCI95": [
-            11.76207742,
-            76.92757187
+            0,
+            65.76197725
           ],
-          "netR": 0.99970678,
-          "expectancyR": 0.19994136,
-          "profitFactor": 1.33323559,
+          "netR": -2,
+          "expectancyR": -1,
+          "profitFactor": 0,
           "profitFactorUnbounded": false,
-          "maxDrawdownR": 3,
+          "maxDrawdownR": 2,
           "ambiguousBars": 0,
           "targetWinRate": 80,
           "observedAtLeast80": false,
@@ -3434,8 +3124,8 @@
           "mode": "technical-replay",
           "statisticalNote": "CI Wilson bersifat deskriptif; sinyal antar-timeframe berkorelasi, sehingga asumsi sampel independen tidak terpenuhi.",
           "equityModel": "1R per sinyal; drawdown ini bukan drawdown akun/portofolio dengan posisi bertumpuk.",
-          "sampleStart": 1794326400,
-          "sampleEnd": 1795442400
+          "sampleStart": 1794718800,
+          "sampleEnd": 1795336200
         },
         "coverage": {
           "5m": {
@@ -3519,8 +3209,8 @@
           "15m": {
             "evaluated": 245,
             "patterns": 23,
-            "rejected": 21,
-            "published": 2
+            "rejected": 22,
+            "published": 1
           },
           "30m": {
             "evaluated": 0,
@@ -3537,8 +3227,8 @@
           "4h": {
             "evaluated": 245,
             "patterns": 22,
-            "rejected": 19,
-            "published": 2
+            "rejected": 22,
+            "published": 0
           },
           "1d": {
             "evaluated": 245,
@@ -3573,8 +3263,8 @@
           "trend-pullback"
         ],
         "config": {
-          "minScore": 82,
-          "minRR": 1.45,
+          "minScore": 84,
+          "minRR": 1.7,
           "targetWinRate": 80
         },
         "fundamental": {
@@ -3877,79 +3567,6 @@
             "r": null,
             "ambiguous": false,
             "resolution": "Limit tidak tersentuh sebelum kedaluwarsa."
-          },
-          {
-            "id": "gm3-sim:BNBUSDT:4h:1794585600:sell:break-retest",
-            "setupKey": "4h:break-retest:-1:1794528000",
-            "version": "3.0.0",
-            "market": "BNBUSDT",
-            "timeframe": "4h",
-            "executionTimeframe": "4h",
-            "side": "sell",
-            "method": "break-retest",
-            "mode": "technical-replay",
-            "tier": "TECHNICAL REPLAY",
-            "score": 85,
-            "scoreMeaning": "Skor konfluensi aturan, bukan probabilitas win.",
-            "sourceClosedAt": 1794585600,
-            "issuedAt": 1794585600,
-            "createdAt": 1794585600,
-            "validFrom": 1794585600,
-            "expiresAt": 1794672000,
-            "entry": 649.39,
-            "entryLow": 648.56539427,
-            "entryHigh": 650.21460573,
-            "sl": 661.12,
-            "tp": 623.65,
-            "risk": 11.73,
-            "riskWithCosts": 13.074294,
-            "netRR": 1.87467973,
-            "atr": 10.30757157,
-            "tick": 0.01,
-            "costs": {
-              "spread": 0.085806,
-              "commission": 1.14408,
-              "slippage": 0.114408,
-              "assumed": true,
-              "description": "Biaya input pengguna, dalam satuan harga. Bukan verifikasi biaya broker."
-            },
-            "targetBasis": "Before nearest confirmed opposing pivot; capped at 2R net",
-            "htf": [
-              {
-                "timeframe": "1d",
-                "trend": -1,
-                "status": "confirmed",
-                "closedAt": 1794528000
-              },
-              {
-                "timeframe": "1w",
-                "trend": null,
-                "status": "unavailable",
-                "closedAt": null
-              }
-            ],
-            "fundamental": {
-              "bias": "neutral",
-              "knownAt": 1794585600,
-              "reason": "Replay teknikal: fundamental historis tidak diuji.",
-              "eventIds": [],
-              "replay": true
-            },
-            "reasons": [
-              "Break struktur terkonfirmasi",
-              "Retest terpisah dan rejection",
-              "HTF terkonfirmasi",
-              "SL di luar invalidasi struktur + buffer",
-              "TP dan RR setelah biaya"
-            ],
-            "status": "expired",
-            "lastEvaluatedAt": 1794686400,
-            "filledAt": null,
-            "resolvedAt": 1794672000,
-            "exit": null,
-            "r": null,
-            "ambiguous": false,
-            "resolution": "Limit tidak tersentuh sebelum kedaluwarsa."
           }
         ],
         "candidates": [
@@ -4028,6 +3645,7 @@
               "Tren timeframe atas belum searah.",
               "SL struktural terlalu jauh dibanding ATR.",
               "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
+              "Konfirmasi multi-timeframe belum lengkap.",
               "Konfluensi teknikal belum memenuhi ambang kualitas."
             ]
           },
@@ -4104,6 +3722,8 @@
             "ambiguous": false,
             "rejectionReasons": [
               "Arah timeframe atas berlawanan.",
+              "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
+              "Konfirmasi multi-timeframe belum lengkap.",
               "Konfluensi teknikal belum memenuhi ambang kualitas."
             ]
           },
@@ -4174,6 +3794,7 @@
             "ambiguous": false,
             "rejectionReasons": [
               "Candle timeframe konfirmasi belum cukup atau kedaluwarsa.",
+              "Konfirmasi multi-timeframe belum lengkap.",
               "Konfluensi teknikal belum memenuhi ambang kualitas."
             ]
           }
@@ -4196,8 +3817,18 @@
           },
           {
             "timeframe": "5m",
+            "reason": "Konfirmasi multi-timeframe belum lengkap.",
+            "count": 21
+          },
+          {
+            "timeframe": "5m",
             "reason": "Konfluensi teknikal belum memenuhi ambang kualitas.",
-            "count": 20
+            "count": 21
+          },
+          {
+            "timeframe": "5m",
+            "reason": "Trend pullback butuh RR lebih besar agar tidak mudah kena SL.",
+            "count": 3
           },
           {
             "timeframe": "5m",
@@ -4221,6 +3852,11 @@
           },
           {
             "timeframe": "15m",
+            "reason": "Konfirmasi multi-timeframe belum lengkap.",
+            "count": 17
+          },
+          {
+            "timeframe": "15m",
             "reason": "Konfluensi teknikal belum memenuhi ambang kualitas.",
             "count": 15
           },
@@ -4240,9 +3876,14 @@
             "count": 2
           },
           {
+            "timeframe": "15m",
+            "reason": "Trend pullback butuh RR lebih besar agar tidak mudah kena SL.",
+            "count": 2
+          },
+          {
             "timeframe": "1h",
             "reason": "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
-            "count": 9
+            "count": 11
           },
           {
             "timeframe": "1h",
@@ -4251,8 +3892,18 @@
           },
           {
             "timeframe": "1h",
+            "reason": "Konfirmasi multi-timeframe belum lengkap.",
+            "count": 7
+          },
+          {
+            "timeframe": "1h",
             "reason": "Konfluensi teknikal belum memenuhi ambang kualitas.",
             "count": 7
+          },
+          {
+            "timeframe": "1h",
+            "reason": "Trend pullback butuh RR lebih besar agar tidak mudah kena SL.",
+            "count": 3
           },
           {
             "timeframe": "1h",
@@ -4267,12 +3918,22 @@
           {
             "timeframe": "4h",
             "reason": "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
-            "count": 23
+            "count": 24
+          },
+          {
+            "timeframe": "4h",
+            "reason": "Konfirmasi multi-timeframe belum lengkap.",
+            "count": 29
+          },
+          {
+            "timeframe": "4h",
+            "reason": "Trend pullback butuh RR lebih besar agar tidak mudah kena SL.",
+            "count": 7
           },
           {
             "timeframe": "4h",
             "reason": "Konfluensi teknikal belum memenuhi ambang kualitas.",
-            "count": 27
+            "count": 28
           },
           {
             "timeframe": "4h",
@@ -4296,8 +3957,18 @@
           },
           {
             "timeframe": "1d",
+            "reason": "Konfirmasi multi-timeframe belum lengkap.",
+            "count": 18
+          },
+          {
+            "timeframe": "1d",
             "reason": "Konfluensi teknikal belum memenuhi ambang kualitas.",
             "count": 18
+          },
+          {
+            "timeframe": "1d",
+            "reason": "Trend pullback butuh RR lebih besar agar tidak mudah kena SL.",
+            "count": 1
           },
           {
             "timeframe": "1d",
@@ -4306,14 +3977,14 @@
           }
         ],
         "metrics": {
-          "totalSignals": 2,
+          "totalSignals": 1,
           "closed": 0,
           "wins": 0,
           "losses": 0,
           "flat": 0,
           "pending": 0,
           "active": 0,
-          "expired": 2,
+          "expired": 1,
           "cancelled": 0,
           "unresolved": 0,
           "winRate": null,
@@ -4434,8 +4105,8 @@
           "4h": {
             "evaluated": 245,
             "patterns": 29,
-            "rejected": 28,
-            "published": 1
+            "rejected": 29,
+            "published": 0
           },
           "1d": {
             "evaluated": 245,
@@ -4470,8 +4141,8 @@
           "trend-pullback"
         ],
         "config": {
-          "minScore": 82,
-          "minRR": 1.45,
+          "minScore": 84,
+          "minRR": 1.7,
           "targetWinRate": 80
         },
         "fundamental": {
@@ -4703,81 +4374,6 @@
         "mode": "technical-replay",
         "signals": [
           {
-            "id": "gm3-sim:XRPUSDT:4h:1794643200:sell:break-retest",
-            "setupKey": "4h:break-retest:-1:1794614400",
-            "version": "3.0.0",
-            "market": "XRPUSDT",
-            "timeframe": "4h",
-            "executionTimeframe": "4h",
-            "side": "sell",
-            "method": "break-retest",
-            "mode": "technical-replay",
-            "tier": "TECHNICAL REPLAY",
-            "score": 82,
-            "scoreMeaning": "Skor konfluensi aturan, bukan probabilitas win.",
-            "sourceClosedAt": 1794643200,
-            "issuedAt": 1794643200,
-            "createdAt": 1794643200,
-            "validFrom": 1794643200,
-            "expiresAt": 1794729600,
-            "entry": 0.996,
-            "entryLow": 0.994032,
-            "entryHigh": 0.997968,
-            "sl": 1.0206,
-            "tp": 0.9399,
-            "risk": 0.0246,
-            "riskWithCosts": 0.02695823,
-            "netRR": 2.00096538,
-            "atr": 0.02463409,
-            "tick": 0.00009999999999999999,
-            "costs": {
-              "spread": 0.00015052499999999999,
-              "commission": 0.002007,
-              "slippage": 0.00020070000000000003,
-              "assumed": true,
-              "description": "Biaya input pengguna, dalam satuan harga. Bukan verifikasi biaya broker."
-            },
-            "targetBasis": "2R net projection; no confirmed opposing pivot in supplied window",
-            "htf": [
-              {
-                "timeframe": "1d",
-                "trend": -1,
-                "status": "confirmed",
-                "closedAt": 1794614400
-              },
-              {
-                "timeframe": "1w",
-                "trend": null,
-                "status": "unavailable",
-                "closedAt": null
-              }
-            ],
-            "fundamental": {
-              "bias": "neutral",
-              "knownAt": 1794643200,
-              "reason": "Replay teknikal: fundamental historis tidak diuji.",
-              "eventIds": [],
-              "replay": true
-            },
-            "reasons": [
-              "Break struktur terkonfirmasi",
-              "Retest terpisah dan rejection",
-              "HTF terkonfirmasi",
-              "SL di luar invalidasi struktur + buffer",
-              "TP dan RR setelah biaya"
-            ],
-            "status": "tp",
-            "lastEvaluatedAt": 1794700800,
-            "filledAt": 1794657600,
-            "resolvedAt": 1794700800,
-            "exit": 0.9399,
-            "r": 2.00096501,
-            "ambiguous": false,
-            "fillObservedAt": 1794672000,
-            "fillPrice": 0.996,
-            "resolution": "TP tetap tersentuh setelah entry."
-          },
-          {
             "id": "gm3-sim:XRPUSDT:1h:1794682800:sell:break-retest",
             "setupKey": "1h:break-retest:-1:1794672000",
             "version": "3.0.0",
@@ -4849,81 +4445,6 @@
             "r": null,
             "ambiguous": false,
             "resolution": "Limit tidak tersentuh sebelum kedaluwarsa."
-          },
-          {
-            "id": "gm3-sim:XRPUSDT:4h:1794729600:sell:break-retest",
-            "setupKey": "4h:break-retest:-1:1794672000",
-            "version": "3.0.0",
-            "market": "XRPUSDT",
-            "timeframe": "4h",
-            "executionTimeframe": "4h",
-            "side": "sell",
-            "method": "break-retest",
-            "mode": "technical-replay",
-            "tier": "TECHNICAL REPLAY",
-            "score": 83,
-            "scoreMeaning": "Skor konfluensi aturan, bukan probabilitas win.",
-            "sourceClosedAt": 1794729600,
-            "issuedAt": 1794729600,
-            "createdAt": 1794729600,
-            "validFrom": 1794729600,
-            "expiresAt": 1794816000,
-            "entry": 0.9651,
-            "entryLow": 0.962684,
-            "entryHigh": 0.967516,
-            "sl": 0.9953,
-            "tp": 0.8978,
-            "risk": 0.0302,
-            "riskWithCosts": 0.03255823,
-            "netRR": 2.00079934,
-            "atr": 0.03023122,
-            "tick": 0.00009999999999999999,
-            "costs": {
-              "spread": 0.00015052499999999999,
-              "commission": 0.002007,
-              "slippage": 0.00020070000000000003,
-              "assumed": true,
-              "description": "Biaya input pengguna, dalam satuan harga. Bukan verifikasi biaya broker."
-            },
-            "targetBasis": "Before nearest confirmed opposing pivot; capped at 2R net",
-            "htf": [
-              {
-                "timeframe": "1d",
-                "trend": -1,
-                "status": "confirmed",
-                "closedAt": 1794700800
-              },
-              {
-                "timeframe": "1w",
-                "trend": null,
-                "status": "unavailable",
-                "closedAt": null
-              }
-            ],
-            "fundamental": {
-              "bias": "neutral",
-              "knownAt": 1794729600,
-              "reason": "Replay teknikal: fundamental historis tidak diuji.",
-              "eventIds": [],
-              "replay": true
-            },
-            "reasons": [
-              "Break struktur terkonfirmasi",
-              "Retest terpisah dan rejection",
-              "HTF terkonfirmasi",
-              "SL di luar invalidasi struktur + buffer",
-              "TP dan RR setelah biaya"
-            ],
-            "status": "sl",
-            "lastEvaluatedAt": 1794988800,
-            "filledAt": 1794729600,
-            "resolvedAt": 1794988800,
-            "exit": 0.9955007,
-            "r": -0.99999985,
-            "ambiguous": false,
-            "fillObservedAt": 1794744000,
-            "fillPrice": 0.9651,
-            "resolution": "SL tetap tersentuh; gap/slippage dihitung."
           },
           {
             "id": "gm3-sim:XRPUSDT:1h:1795208400:sell:break-retest",
@@ -5077,6 +4598,7 @@
               "Arah timeframe atas berlawanan.",
               "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
               "Partisipasi volume crypto terlalu rendah.",
+              "Konfirmasi multi-timeframe belum lengkap.",
               "Konfluensi teknikal belum memenuhi ambang kualitas."
             ]
           },
@@ -5154,6 +4676,7 @@
             "rejectionReasons": [
               "SL struktural terlalu jauh dibanding ATR.",
               "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
+              "Konfirmasi multi-timeframe belum lengkap.",
               "Konfluensi teknikal belum memenuhi ambang kualitas."
             ]
           },
@@ -5230,7 +4753,8 @@
             "ambiguous": false,
             "rejectionReasons": [
               "SL struktural terlalu jauh dibanding ATR.",
-              "Ruang ke zona lawan tidak memenuhi RR bersih minimum."
+              "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
+              "Konfirmasi multi-timeframe belum lengkap."
             ]
           },
           {
@@ -5306,7 +4830,10 @@
             "ambiguous": false,
             "rejectionReasons": [
               "SL struktural terlalu jauh dibanding ATR.",
-              "Ruang ke zona lawan tidak memenuhi RR bersih minimum."
+              "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
+              "Konfirmasi multi-timeframe belum lengkap.",
+              "Trend pullback butuh RR lebih besar agar tidak mudah kena SL.",
+              "Konfluensi teknikal belum memenuhi ambang kualitas."
             ]
           },
           {
@@ -5383,6 +4910,7 @@
             "rejectionReasons": [
               "Tren timeframe atas belum searah.",
               "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
+              "Konfirmasi multi-timeframe belum lengkap.",
               "Konfluensi teknikal belum memenuhi ambang kualitas."
             ]
           },
@@ -5460,6 +4988,7 @@
             "rejectionReasons": [
               "Arah timeframe atas berlawanan.",
               "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
+              "Konfirmasi multi-timeframe belum lengkap.",
               "Konfluensi teknikal belum memenuhi ambang kualitas."
             ]
           },
@@ -5537,6 +5066,7 @@
             "rejectionReasons": [
               "Arah timeframe atas berlawanan.",
               "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
+              "Konfirmasi multi-timeframe belum lengkap.",
               "Konfluensi teknikal belum memenuhi ambang kualitas."
             ]
           },
@@ -5614,6 +5144,7 @@
             "rejectionReasons": [
               "Arah timeframe atas berlawanan.",
               "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
+              "Konfirmasi multi-timeframe belum lengkap.",
               "Konfluensi teknikal belum memenuhi ambang kualitas."
             ]
           },
@@ -5684,6 +5215,8 @@
             "ambiguous": false,
             "rejectionReasons": [
               "Candle timeframe konfirmasi belum cukup atau kedaluwarsa.",
+              "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
+              "Konfirmasi multi-timeframe belum lengkap.",
               "Konfluensi teknikal belum memenuhi ambang kualitas."
             ]
           }
@@ -5711,8 +5244,18 @@
           },
           {
             "timeframe": "5m",
+            "reason": "Konfirmasi multi-timeframe belum lengkap.",
+            "count": 23
+          },
+          {
+            "timeframe": "5m",
             "reason": "Konfluensi teknikal belum memenuhi ambang kualitas.",
             "count": 23
+          },
+          {
+            "timeframe": "5m",
+            "reason": "Trend pullback butuh RR lebih besar agar tidak mudah kena SL.",
+            "count": 6
           },
           {
             "timeframe": "5m",
@@ -5726,13 +5269,23 @@
           },
           {
             "timeframe": "15m",
+            "reason": "Trend pullback butuh RR lebih besar agar tidak mudah kena SL.",
+            "count": 2
+          },
+          {
+            "timeframe": "15m",
             "reason": "Arah timeframe atas berlawanan.",
             "count": 7
           },
           {
             "timeframe": "15m",
+            "reason": "Konfirmasi multi-timeframe belum lengkap.",
+            "count": 18
+          },
+          {
+            "timeframe": "15m",
             "reason": "Konfluensi teknikal belum memenuhi ambang kualitas.",
-            "count": 15
+            "count": 17
           },
           {
             "timeframe": "15m",
@@ -5756,6 +5309,16 @@
           },
           {
             "timeframe": "1h",
+            "reason": "Trend pullback butuh RR lebih besar agar tidak mudah kena SL.",
+            "count": 4
+          },
+          {
+            "timeframe": "1h",
+            "reason": "Konfluensi teknikal belum memenuhi ambang kualitas.",
+            "count": 9
+          },
+          {
+            "timeframe": "1h",
             "reason": "Masih ada limit/posisi dari timeframe yang sama; menunggu selesai.",
             "count": 1
           },
@@ -5766,7 +5329,7 @@
           },
           {
             "timeframe": "1h",
-            "reason": "Konfluensi teknikal belum memenuhi ambang kualitas.",
+            "reason": "Konfirmasi multi-timeframe belum lengkap.",
             "count": 8
           },
           {
@@ -5781,8 +5344,13 @@
           },
           {
             "timeframe": "4h",
+            "reason": "Konfirmasi multi-timeframe belum lengkap.",
+            "count": 20
+          },
+          {
+            "timeframe": "4h",
             "reason": "Konfluensi teknikal belum memenuhi ambang kualitas.",
-            "count": 14
+            "count": 19
           },
           {
             "timeframe": "4h",
@@ -5795,6 +5363,11 @@
             "count": 5
           },
           {
+            "timeframe": "4h",
+            "reason": "Trend pullback butuh RR lebih besar agar tidak mudah kena SL.",
+            "count": 3
+          },
+          {
             "timeframe": "1d",
             "reason": "Candle timeframe konfirmasi belum cukup atau kedaluwarsa.",
             "count": 23
@@ -5802,12 +5375,22 @@
           {
             "timeframe": "1d",
             "reason": "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
-            "count": 16
+            "count": 20
+          },
+          {
+            "timeframe": "1d",
+            "reason": "Konfirmasi multi-timeframe belum lengkap.",
+            "count": 23
           },
           {
             "timeframe": "1d",
             "reason": "Konfluensi teknikal belum memenuhi ambang kualitas.",
-            "count": 22
+            "count": 23
+          },
+          {
+            "timeframe": "1d",
+            "reason": "Trend pullback butuh RR lebih besar agar tidak mudah kena SL.",
+            "count": 3
           },
           {
             "timeframe": "1d",
@@ -5816,26 +5399,26 @@
           }
         ],
         "metrics": {
-          "totalSignals": 4,
-          "closed": 3,
-          "wins": 1,
-          "losses": 2,
+          "totalSignals": 2,
+          "closed": 1,
+          "wins": 0,
+          "losses": 1,
           "flat": 0,
           "pending": 0,
           "active": 0,
           "expired": 1,
           "cancelled": 0,
           "unresolved": 0,
-          "winRate": 33.33333333,
+          "winRate": 0,
           "winRateCI95": [
-            6.14919447,
-            79.23403992
+            0,
+            79.34506856
           ],
-          "netR": 0.00096546,
-          "expectancyR": 0.00032182,
-          "profitFactor": 1.00048273,
+          "netR": -0.9999997,
+          "expectancyR": -0.9999997,
+          "profitFactor": 0,
           "profitFactorUnbounded": false,
-          "maxDrawdownR": 1.99999955,
+          "maxDrawdownR": 0.9999997,
           "ambiguousBars": 0,
           "targetWinRate": 80,
           "observedAtLeast80": false,
@@ -5844,7 +5427,7 @@
           "mode": "technical-replay",
           "statisticalNote": "CI Wilson bersifat deskriptif; sinyal antar-timeframe berkorelasi, sehingga asumsi sampel independen tidak terpenuhi.",
           "equityModel": "1R per sinyal; drawdown ini bukan drawdown akun/portofolio dengan posisi bertumpuk.",
-          "sampleStart": 1794643200,
+          "sampleStart": 1794682800,
           "sampleEnd": 1795215600
         },
         "coverage": {
@@ -5947,8 +5530,8 @@
           "4h": {
             "evaluated": 245,
             "patterns": 20,
-            "rejected": 17,
-            "published": 2
+            "rejected": 20,
+            "published": 0
           },
           "1d": {
             "evaluated": 245,
@@ -5983,8 +5566,8 @@
           "trend-pullback"
         ],
         "config": {
-          "minScore": 82,
-          "minRR": 1.45,
+          "minScore": 84,
+          "minRR": 1.7,
           "targetWinRate": 80
         },
         "fundamental": {
