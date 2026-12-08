@@ -14,5 +14,5 @@ const report={version:GOLDEN_VERSION,input:{market:raw.market,asOf:raw.asOf,sour
   note:'Reproduksi scan dengan ledger kosong dan snapshot fundamental pada timestamp ekspor; bukan forward test, bukan backtest fundamental. SIM OHLC memakai model fill engine.',original:{diagnostics:raw.diagnostics,rejections:raw.rejections,signals:raw.signals},live,sim};
 console.table(GOLDEN_FRAMES.map(tf=>({TF:tf,closed:live.coverage[tf].bars,coverage:live.coverage[tf].status,livePatterns:live.diagnostics[tf].patterns,liveIssued:live.diagnostics[tf].published,simIssued:sim.diagnostics[tf].published,topReject:live.rejections.filter(r=>r.timeframe===tf).sort((a,b)=>b.count-a.count)[0]?.reason||'-'})));
 console.table(live.candidates.map(c=>({tf:c.timeframe,method:c.method,side:c.side,score:c.score,RR:c.netRR,entry:c.entry,TP:c.tp,SL:c.sl,reason:c.rejectionReasons.join(' | ')})));
-const output=path.replace(/\.json$/i,'')+'-replay-v4.11.json';
+const output=path.replace(/\.json$/i,'')+'-replay-v'+GOLDEN_VERSION+'.json';
 writeFileSync(output,JSON.stringify(report,null,2));console.log('Audit saved:',output);
