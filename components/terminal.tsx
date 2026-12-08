@@ -14,7 +14,7 @@ import { MarketTabFeeds, MarketTabs, MAX_MARKET_TABS, normalizeMarketTabs, useMa
 import type { MarketTab } from "./market-tabs";
 import { useIndicators } from "./use-indicators";
 import { useGoldenSignals } from "./use-golden-signals";
-import { GoldenPanel, GoldenStatus, NewsPredictionPanel, goldenEmptyReason, goldenFrameSummary } from "./golden-panels";
+import { GoldenPanel, GoldenStatus, NewsPredictionPanel, goldenEmptyReason, goldenFrameSummary, recentGoldenSignals, goldenRecentAsOf } from "./golden-panels";
 import { initialGoldenCosts, signalVisuals, goldenWatchVisuals, validateCosts } from "../lib/golden-display.mjs";
 import { goldenResultLabel } from "../lib/golden-result-label.mjs";
 import { activateScriptConfig, normalizeGoldenConfigs } from "../lib/indicator-activation.mjs";
@@ -128,9 +128,10 @@ export default function Terminal() {
     if (costsReady && last && !validateCosts(goldenCosts[market.id])) setGoldenCosts(previousCosts => ({ ...previousCosts, [market.id]: initialGoldenCosts(market, last.close) }));
   }, [costsReady, last, market, goldenCosts, setGoldenCosts]);
   const golden = useGoldenSignals(market, prefs.provider, marketState.source, ready && goldenReady && costsReady && goldenEnabled, selectedCosts);
-  const chartGoldenSignals = useMemo(() => [...golden.signals, ...(showGoldenReplay ? (golden.replayReport?.signals ?? []).filter(s => !golden.signals.some(live => live.sourceClosedAt === s.sourceClosedAt && live.timeframe === s.timeframe && live.side === s.side && live.method === s.method)) : [])], [golden.signals, golden.replayReport, showGoldenReplay]);
+  const recentReplay = useMemo(() => recentGoldenSignals(golden.replayReport?.signals ?? [], goldenRecentAsOf(golden)), [golden.replayReport, golden.report?.evaluatedAt]);
+  const chartGoldenSignals = useMemo(() => [...golden.signals.filter(s => s.status === "active" || s.status === "pending" || s.id === selectedGolden || recentGoldenSignals([s], goldenRecentAsOf(golden)).length), ...(showGoldenReplay ? (golden.replayReport?.signals ?? []).filter(s => (s.id === selectedGolden || recentReplay.some(r => r.id === s.id)) && !golden.signals.some(live => live.sourceClosedAt === s.sourceClosedAt && live.timeframe === s.timeframe && live.side === s.side && live.method === s.method)) : [])], [golden.signals, golden.replayReport, golden.report?.evaluatedAt, recentReplay, showGoldenReplay, selectedGolden]);
   const focusedGolden = chartGoldenSignals.some(signal => signal.id === selectedGolden) ? selectedGolden
-    : golden.signals.filter(signal => ["pending", "active"].includes(signal.status)).at(-1)?.id || golden.signals.at(-1)?.id || chartGoldenSignals.filter(signal => signal.createdAt >= (marketState.bars[0]?.time ?? Infinity)).at(-1)?.id || "";
+    : golden.signals.filter(signal => ["pending", "active"].includes(signal.status)).at(-1)?.id || chartGoldenSignals.filter(signal => signal.createdAt >= (marketState.bars[0]?.time ?? Infinity)).at(-1)?.id || "";
   const { rendered: goldenRendered, signalLabels } = useMemo(() => {
     const period = frames[frame as keyof typeof frames];
     const visuals = signalVisuals(chartGoldenSignals, { bars: marketState.bars, period, selectedId: focusedGolden, enabled: goldenEnabled });
@@ -493,12 +494,12 @@ export default function Terminal() {
               <div className="manager-entry">
                 <div className="manager-row">
                   <span className="plot-dot" style={{ background: "#dfba74" }}/>
-                  <div className="manager-title"><strong>Golden Moment · Native v4.8</strong><small>Semua chart · fundamental biquote</small></div>
+                  <div className="manager-title"><strong>Golden Moment · Native v4.9</strong><small>Semua chart · fundamental biquote</small></div>
                   <button className="subtle-button" onClick={useNativeGolden}>Gunakan Golden native</button>
                   <button className="icon-btn tiny" title="Visibilitas Golden" onClick={() => setGoldenEnabled(v => !v)}>{goldenEnabled ? <Eye size={16}/> : <EyeOff size={16}/>}</button>
                 </div>
                 <p className="runtime-error">{!golden.enabled ? "Pemindaian dijeda." : golden.loading ? "Memuat candle dan kalender…" : golden.error ||
-                  `${golden.signals.filter(s => s.status === "pending" || s.status === "active").length} live aktif/pending · ${golden.replayReport?.signals.length ?? 0} SIM · ${signalLabels} label sinyal`}</p>
+                  `${golden.signals.filter(s => s.status === "pending" || s.status === "active").length} live aktif/pending · ${recentReplay.length} SIM 7 hari · ${(golden.replayReport?.signals.length ?? 0) - recentReplay.length} arsip SIM · ${signalLabels} label sinyal`}</p>
                 {golden.enabled && !golden.loading && !golden.error && !golden.signals.length && <p className="golden-replay-note">{goldenEmptyReason(golden, "live")}</p>}
                 {golden.enabled && !golden.loading && !golden.error && !golden.replayReport?.signals.length && <p className="golden-replay-note">{goldenEmptyReason(golden, "sim")}</p>}
                 {golden.enabled && !golden.loading && !golden.error && <div className="golden-replay-note">

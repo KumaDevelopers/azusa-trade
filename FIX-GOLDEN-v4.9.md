@@ -1,0 +1,10 @@
+# Golden Moment v4.9 - recent signal recovery
+
+Apply over v4.8. No dependency or API-key changes. Do not use robocopy /MIR.
+
+- All seven frames are scanned. Live looks at up to six recent closed source candles instead of three, with a time horizon limited by source frame, setup expiry and observed M5 continuity. No backdated fills. Older touched entry/TP and unavailable M5 data still reject publication.
+- XAUUSD adds a local structure-retest setup to all seven source frames: bounded pullback, directional local trend, two-candle structure break, limit at retest, stop outside observed swing, projected target capped by remaining opposing pivot. The primary HTF must agree for the local continuation exception; a secondary opposed HTF can be tolerated only under this specific route and confirmed local structure/trend. News/DXY gates and explicit RR/score thresholds remain. No claim that this rule improves win rate.
+- Default chart SIM view and status count show plans created in the last seven days, relative to evaluation time. Older SIM remains available under Arsip; selection may display an archived plan. Live active/pending plans remain visible irrespective of age. Historical metrics remain full-history, not selectively recomputed. Existing live seeds retain fixed levels; v4.8 versions accepted.
+- Gold/forex cap 180, crypto cap 400 per source timeframe; pip labels and original drawing geometry retained.
+
+Validation: 73/74 isolated tests passed (including seven new source-frame setup tests and recovery of a fourth recent close). DXY test failed with unavailable original module; the test harness uses placeholder dollar-context and gold-price-action modules, not included in patch. TSX transpilation syntax check passed, not full TypeScript check or production build. No actual gold OHLC or current live feed validation; frequency and 80% win rate remain unverified. Crypto retains existing setup methods, with wider live scan only. SIM is technical-only; never represent as LIVE. Paper-test first.

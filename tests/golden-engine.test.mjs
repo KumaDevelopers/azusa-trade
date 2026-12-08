@@ -466,7 +466,7 @@ test("XAU ignores incomplete sweep structures and preserves earlier orders", () 
   }));
   frames["4h"] = trend("4h");
   const report = evaluate({ market: "XAUUSD", frames });
-  assert.deepEqual(report.methods, ["gold-m5-sweep", "gold-m15-sweep", "gold-m30-sweep", "gold-h1-sweep", "gold-h4-sweep", "gold-d1-sweep", "gold-w1-sweep", "break-retest", "zone-rejection", "smc-sweep", "liquidity-sweep", "trend-pullback"]);
+  assert.deepEqual(report.methods, ["structure-retest", "gold-m5-sweep", "gold-m15-sweep", "gold-m30-sweep", "gold-h1-sweep", "gold-h4-sweep", "gold-d1-sweep", "gold-w1-sweep", "break-retest", "zone-rejection", "smc-sweep", "liquidity-sweep", "trend-pullback"]);
   // Incomplete M30 sweep must still fail; the newly enabled M5 route is independent.
   assert.equal(report.signals.filter(signal => signal.timeframe === "30m").length, 0);
 
@@ -833,4 +833,39 @@ test("v4.8 M5 eight-bar range detects a fresh sweep even if the older twelve-bar
   assert.ok(signal.reasons.includes("Sweep batas range 8 candle"));
   assert.equal(evaluate({...input,frameAvailability:{"15m":{available:false}}}).signals.some(s=>s.method==="gold-m5-sweep"),false);
   assert.equal(evaluate({...input,options:{minScore:100}}).signals.some(s=>s.method==="gold-m5-sweep"),false);
+});
+
+for (const frame of GOLDEN_FRAMES) test(`v4.9 ${frame} local structure retest is a new independent setup`, () => {
+  const frames = allHorizonPullback(frame);
+  const a=frames[frame];
+  for (let i=0;i<a.length;i++) {const c=3700+i*.32; Object.assign(a[i],{open:c-.32,close:c,high:c+.45,low:c-.65});}
+  const base=a.at(-3).close;
+  Object.assign(a.at(-2),{open:base,close:base-.30,high:base+.15,low:base-.65});
+  Object.assign(a.at(-1),{open:base-.30,close:base+.90,high:base+1.05,low:base-.40,volume:200});
+  const parent={'5m':'15m','15m':'1h','30m':'1h','1h':'4h','4h':'1d','1d':'1w'}[frame];
+  if(parent) frames[parent] = trend(parent).map(b=>({...b,open:b.open+3610,close:b.close+3610,high:b.high+3610,low:b.low+3610}));
+  if(frame!=='5m') Object.assign(frames['5m'].at(-1),{open:base+.8,close:base+.9,high:base+1,low:base+.7});
+  const input={market:'XAUUSD',frames,asOf:NOW+5,fundamental:goldNeutral(),costs:goldScalpCosts};
+  const report=evaluate(input);
+  const signal=report.signals.find(s=>s.method==='structure-retest' && s.timeframe===frame);
+  assert.ok(signal, JSON.stringify(report.rejections));
+  assert.equal(signal.createdAt,NOW+5);
+  assert.ok(signal.sl<signal.entry && signal.entry<signal.tp);
+  assert.equal(evaluate({...input,fundamental:null}).signals.some(s=>s.method==='structure-retest'&&s.timeframe===frame),false);
+  assert.equal(evaluate({...input,fundamental:macro(NOW+5,{bias:'bearish'})}).signals.some(s=>s.method==='structure-retest'&&s.timeframe===frame),false);
+  if(parent) assert.equal(evaluate({...input,frameAvailability:{[parent]:{available:false}}}).signals.some(s=>s.method==='structure-retest'&&s.timeframe===frame),false);
+});
+
+test('v4.9 live scanner recovers an untouched fourth recent close without backdating', () => {
+  const frames=setupFrames();
+  const original=evaluate().signals[0];
+  const mid=(original.entry+original.tp)/2;
+  for(let i=0;i<3;i++) frames['5m'].push(bar(mid,mid+.03,mid-.03,mid,NOW+i*300));
+  const at=NOW+900;
+  const result=evaluate({frames,asOf:at,fundamental:macro(at)});
+  const signal=result.signals.find(s=>s.id===original.id);
+  assert.ok(signal,JSON.stringify(result.rejections));
+  assert.equal(signal.issuedAt,at);
+  assert.equal(signal.filledAt,null);
+  assert.deepEqual([signal.entry,signal.tp,signal.sl],[original.entry,original.tp,original.sl]);
 });
