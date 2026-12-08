@@ -466,11 +466,11 @@ test("XAU ignores incomplete sweep structures and preserves earlier orders", () 
   }));
   frames["4h"] = trend("4h");
   const report = evaluate({ market: "XAUUSD", frames });
-  assert.deepEqual(report.methods, ["gold-m15-sweep", "gold-m30-sweep", "gold-h1-sweep", "gold-h4-sweep", "gold-d1-sweep", "gold-w1-sweep", "break-retest", "zone-rejection", "smc-sweep", "liquidity-sweep", "trend-pullback"]);
+  assert.deepEqual(report.methods, ["gold-m5-sweep", "gold-m15-sweep", "gold-m30-sweep", "gold-h1-sweep", "gold-h4-sweep", "gold-d1-sweep", "gold-w1-sweep", "break-retest", "zone-rejection", "smc-sweep", "liquidity-sweep", "trend-pullback"]);
   // Incomplete M30 sweep must still fail; the newly enabled M5 route is independent.
   assert.equal(report.signals.filter(signal => signal.timeframe === "30m").length, 0);
 
-  for (const version of ["3.9.0", "4.1.0", "4.2.0", "4.3.0", "4.4.0", "4.5.0", "4.6.0"]) {
+  for (const version of ["3.9.0", "4.1.0", "4.2.0", "4.3.0", "4.4.0", "4.5.0", "4.6.0", "4.7.0"]) {
     const previous = issued({ version, market: "XAUUSD", timeframe: "30m" });
     const restored = evaluate({ market: "XAUUSD", frames, previousSignals: [previous] }).signals.find(s => s.id === previous.id);
     assert.deepEqual([restored.entry, restored.sl, restored.tp], [previous.entry, previous.sl, previous.tp]);
@@ -792,4 +792,45 @@ test("v4.7 historical H4 SIM outside M5 coverage is never a LIVE signal or retro
   frames[frame].push(next);
   const resolved=evaluate({...input,mode:"technical-replay"}).signals.find(s=>s.id===sim.id);
   assert.equal(resolved.status,"sl"); assert.equal(resolved.ambiguous,true);
+});
+
+for (const tf of ["5m","15m","30m","1h","1w"]) test(`v4.8 ${tf}: local range sweep, neutral news, immutable limit`, () => {
+  const template = goldM30RangeFrames()["30m"];
+  const frames = Object.fromEntries(GOLDEN_FRAMES.map(f => [f,flatGold(trend(f))]));
+  const source = template.map((b,i) => ({...b,time:NOW-(template.length-i)*periods[tf],end:NOW-(template.length-i-1)*periods[tf]}));
+  frames[tf] = source;
+  if (tf !== "5m") {
+    const sweep = source.at(-1);
+    frames["5m"][frames["5m"].length-1] = bar(sweep.open,sweep.high,sweep.low,sweep.close,NOW-300);
+  }
+  const input = {market:"XAUUSD",frames,asOf:NOW+5,fundamental:goldNeutral(),costs:goldScalpCosts};
+  const method = `gold-${tf === "1h" ? "h1" : tf === "1w" ? "w1" : "m"+parseInt(tf)}-sweep`;
+  const report = evaluate(input);
+  const live = report.signals.find(s=>s.timeframe===tf&&s.method===method);
+  assert.ok(live, JSON.stringify(report.rejections));
+  assert.equal(live.status,"pending");
+  assert.ok(live.sl<live.entry && live.entry<live.tp && live.netRR>=1.005);
+  assert.equal(live.createdAt,NOW+5);
+  assert.equal(evaluate({...input,fundamental:macro(NOW+5,{bias:"bearish"})}).signals.some(s=>s.timeframe===tf&&s.method===method),false);
+  assert.equal(evaluate({...input,fundamental:null}).signals.some(s=>s.timeframe===tf&&s.method===method),false);
+  const again=evaluate({...input,previousSignals:[live]}).signals.find(s=>s.id===live.id);
+  assert.deepEqual([again.entry,again.tp,again.sl],[live.entry,live.tp,live.sl]);
+});
+
+test("v4.8 M5 eight-bar range detects a fresh sweep even if the older twelve-bar range has a lower floor", () => {
+  const template = goldM30RangeFrames()["30m"];
+  const frames = Object.fromEntries(GOLDEN_FRAMES.map(f => [f,flatGold(trend(f))]));
+  const source = template.map((b,i) => ({...b,time:NOW-(template.length-i)*300,end:NOW-(template.length-i-1)*300}));
+  const zone = Math.min(...source.slice(-9,-1).map(b=>b.low));
+  source.at(-12).low = zone - 1.4;
+  const latest = source.at(-1);
+  Object.assign(latest,{open:zone+.8,low:zone-.7,high:zone+2.9,close:zone+2.6,volume:200});
+  frames["5m"] = source;
+  const input = {market:"XAUUSD",frames,asOf:NOW+5,fundamental:goldNeutral(),costs:goldScalpCosts};
+  const report = evaluate(input);
+  const signal = report.signals.find(s=>s.method==="gold-m5-sweep" && s.sourceClosedAt===NOW);
+  assert.ok(signal, JSON.stringify(report.rejections));
+  assert.ok(signal.reasons.includes("Sweep batas range 8 candle"));
+  assert.equal(evaluate({...input,frameAvailability:{"15m":{available:false}}}).signals.some(s=>s.method==="gold-m5-sweep"),false);
+  assert.equal(evaluate({...input,options:{minScore:100}}).signals.some(s=>s.method==="gold-m5-sweep"),false);
 });

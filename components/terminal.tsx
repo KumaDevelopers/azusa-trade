@@ -16,6 +16,7 @@ import { useIndicators } from "./use-indicators";
 import { useGoldenSignals } from "./use-golden-signals";
 import { GoldenPanel, GoldenStatus, NewsPredictionPanel, goldenEmptyReason, goldenFrameSummary } from "./golden-panels";
 import { initialGoldenCosts, signalVisuals, goldenWatchVisuals, validateCosts } from "../lib/golden-display.mjs";
+import { goldenResultLabel } from "../lib/golden-result-label.mjs";
 import { activateScriptConfig, normalizeGoldenConfigs } from "../lib/indicator-activation.mjs";
 import type { GoldenCosts } from "../lib/golden-types";
 import { download, usePersisted, useScripts } from "./use-persisted";
@@ -133,6 +134,12 @@ export default function Terminal() {
   const { rendered: goldenRendered, signalLabels } = useMemo(() => {
     const period = frames[frame as keyof typeof frames];
     const visuals = signalVisuals(chartGoldenSignals, { bars: marketState.bars, period, selectedId: focusedGolden, enabled: goldenEnabled });
+    // Preserve original adapter geometry and colors; change only the label text.
+    const bySignal = new Map(chartGoldenSignals.map(signal => [signal.id, signal]));
+    for (const label of visuals.labels) {
+      const signal = bySignal.get(label.id);
+      if (signal) label.text = goldenResultLabel(signal, market);
+    }
     const signalLabels = visuals.labels.length;
     const watch = goldenEnabled && showGoldenWatch ? goldenWatchVisuals(
       [...(golden.report?.candidates ?? []), ...(golden.replayReport?.candidates ?? [])].filter(c =>
@@ -144,7 +151,7 @@ export default function Terminal() {
       bars: marketState.bars, overlay: true, plots: [], visuals,
     };
     return { rendered, signalLabels };
-  }, [chartGoldenSignals, marketState.bars, frame, focusedGolden, goldenEnabled, showGoldenWatch, golden.replayReport, golden.report]);
+  }, [chartGoldenSignals, market, marketState.bars, frame, focusedGolden, goldenEnabled, showGoldenWatch, golden.replayReport, golden.report]);
   const chartIndicators = useMemo(() => goldenEnabled ? [...indicatorState.rendered, goldenRendered] : indicatorState.rendered, [goldenEnabled, indicatorState.rendered, goldenRendered]);
   const previous = marketState.bars.at(-2);
   const observed = hover ?? last;
@@ -486,7 +493,7 @@ export default function Terminal() {
               <div className="manager-entry">
                 <div className="manager-row">
                   <span className="plot-dot" style={{ background: "#dfba74" }}/>
-                  <div className="manager-title"><strong>Golden Moment · Native v4.7</strong><small>Semua chart · fundamental biquote</small></div>
+                  <div className="manager-title"><strong>Golden Moment · Native v4.8</strong><small>Semua chart · fundamental biquote</small></div>
                   <button className="subtle-button" onClick={useNativeGolden}>Gunakan Golden native</button>
                   <button className="icon-btn tiny" title="Visibilitas Golden" onClick={() => setGoldenEnabled(v => !v)}>{goldenEnabled ? <Eye size={16}/> : <EyeOff size={16}/>}</button>
                 </div>

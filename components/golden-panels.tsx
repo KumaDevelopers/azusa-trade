@@ -12,7 +12,7 @@ import { number, stamp } from "./market-panels";
 
 type EngineState = ReturnType<typeof useGoldenSignals>;
 const methodNames: Record<string, string> = { "liquidity-sweep": "Sweep & reclaim", "break-retest": "Break & retest", "trend-pullback": "Pullback tren",
-  "zone-rejection": "Price action SNR/SND", "smc-sweep": "SMC sweep & BOS", "gold-m15-sweep": "Liquidity sweep & reclaim", "gold-m30-sweep": "M30 range sweep & reclaim", "gold-h1-sweep": "H1 range sweep & reclaim", "gold-h4-sweep": "H4 range sweep & reclaim", "gold-d1-sweep": "D1 range sweep & reclaim", "gold-w1-sweep": "W1 range sweep & reclaim" };
+  "zone-rejection": "Price action SNR/SND", "smc-sweep": "SMC sweep & BOS", "gold-m5-sweep": "M5 range sweep & reclaim", "gold-m15-sweep": "Liquidity sweep & reclaim", "gold-m30-sweep": "M30 range sweep & reclaim", "gold-h1-sweep": "H1 range sweep & reclaim", "gold-h4-sweep": "H4 range sweep & reclaim", "gold-d1-sweep": "D1 range sweep & reclaim", "gold-w1-sweep": "W1 range sweep & reclaim" };
 const statuses = GOLDEN_STATUS as Record<string, string>;
 const tfNames = GOLDEN_LABELS as Record<string, string>;
 const value = (input: unknown) => typeof input === "number" && Number.isFinite(input) ? input : null;

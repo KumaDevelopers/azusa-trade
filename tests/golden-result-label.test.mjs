@@ -1,0 +1,22 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { goldenResultLabel } from "../lib/golden-result-label.mjs";
+const gold = {id:"XAUUSD",category:"Metals",quote:"USD",precision:2};
+const signal={side:"buy",timeframe:"1d",status:"tp",entry:3780,tp:3785,sl:3775,exit:3785,mode:"technical-replay"};
+test("gold TP uses gross realized pips, fixed original levels, and SIM provenance",()=>{
+  assert.equal(goldenResultLabel(signal,gold),"+50 pips - Signal Buy TP\nE: 3780.00 | TP: 3785.00\nSL: 3775.00 | D1 | SIM");
+});
+test("sell SL includes actual gap exit rather than theoretical SL",()=>{
+  assert.match(goldenResultLabel({...signal,side:"sell",status:"sl",tp:3775,sl:3785,exit:3786},gold),/^-60 pips - Signal Sell SL/);
+});
+test("sell TP and buy SL preserve correct sign",()=>{
+  assert.match(goldenResultLabel({...signal,side:"sell",tp:3775,sl:3785,exit:3775},gold),/^\+50 pips - Signal Sell TP/);
+  assert.match(goldenResultLabel({...signal,status:"sl",exit:3775},gold),/^-50 pips - Signal Buy SL/);
+});
+test("pending and missing exit never pretend to be a realized gain",()=>{
+  assert.match(goldenResultLabel({...signal,status:"pending"},gold),/^Signal Buy PENDING/);
+  assert.match(goldenResultLabel({...signal,exit:null},gold),/^Signal Buy TP/);
+});
+test("crypto price change uses quote units, not an invented pip conversion",()=>{
+  assert.match(goldenResultLabel(signal,{id:"BTCUSDT",category:"Crypto",precision:2,quote:"USDT"}),/^\+5 USDT - Signal Buy TP/);
+});
