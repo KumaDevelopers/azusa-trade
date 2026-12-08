@@ -1,4 +1,5 @@
 import type { Bar, Market } from "./types";
+import type { DollarTrend } from "./dollar-context.mjs";
 
 export type GoldenCosts = { spread: number; commission: number; slippage: number };
 export type GoldenSignal = {
@@ -8,6 +9,8 @@ export type GoldenSignal = {
   netRR: number; score: number; status: string; filledAt?: number | null;
   resolvedAt?: number | null; exit?: number | null; r?: number | null;
   reason?: string; reasons?: string[]; ambiguity?: string; mode?: string;
+  priceAction?: { zone?: { kind: string; low: number; high: number }; sweep?: number; bos?: number; fvg?: number };
+  fundamental?: { bias?: string; reason?: string; dollarTrend?: DollarTrend };
   [key: string]: unknown;
 };
 export type GoldenReport = {
@@ -34,7 +37,7 @@ export type GoldenFrameState = { bars: Bar[]; source: string; checkedAt: number;
 export type GoldenState = {
   key: string; market: Market; source: string; loading: boolean; refreshing: boolean;
   report: GoldenReport | null; replayReport?: GoldenReport | null; snapshot: FundamentalSnapshot | null;
-  frames: Record<string, GoldenFrameState>; observations: FundamentalSnapshot[];
+  frames: Record<string, GoldenFrameState>; observations: FundamentalSnapshot[]; dollarObservations: DollarTrend[];
   error: string; storageError: string; updatedAt: number; signals: GoldenSignal[];
   ledgerStartedAt: number; costKey: string; reviewRequired?: boolean; recoveryRaw?: string;
 };

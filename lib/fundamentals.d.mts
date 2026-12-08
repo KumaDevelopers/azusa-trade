@@ -1,11 +1,13 @@
 import type { Market } from "./types";
 import type { FundamentalEvent, FundamentalSnapshot } from "./golden-types";
+import type { DollarTrend } from "./dollar-context.mjs";
 export type MacroContext = {
   available: boolean; fresh: boolean; allowNewSignals: boolean; blocked: boolean;
   bias: "bullish" | "bearish" | "neutral" | "mixed"; reason: string; knownAt: number | null;
   validUntil: number | null; status: string; assetBias: number; usdBias: number;
   eventIds: string[]; blackout: { from: number; until: number; title?: string; eventId?: string } | null;
   entryBlackouts?: { from: number; until: number; knownAt: number; eventId?: string }[];
+  dollarTrend?: DollarTrend | null;
   [key: string]: unknown;
 };
 export type NewsScenario = { id: string; eventId: string; title: string; kind: string; scheduledAt: number; timePrecision: string; status: string; actual: string | null; forecast: string | null; previous: string | null; projection: string | null; source: string; sourceUrl?: string | null; providerUrl?: string | null;

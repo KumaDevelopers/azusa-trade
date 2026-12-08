@@ -1,13 +1,13 @@
 {
   "title": "Audit deskriptif snapshot asli — Golden Moment",
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T17:06:17.247Z",
-  "engineVersion": "3.0.0",
+  "generatedAt": "2026-12-08T04:09:52.537Z",
+  "engineVersion": "4.2.0",
   "reproduction": {
     "command": "npm run audit:golden",
-    "node": "v22.16.0",
-    "engineSha256": "9e86a8b3a966882b70ee5193f8556d84b2b64ead2a2b16ab37df7ab0f6b25501",
-    "displayHelperSha256": "1eee40bc7dae9c4a5eb48eb3402dd54a9e94bb1475f2b82b71cd123eee569436",
+    "node": "v24.22.3",
+    "engineSha256": "b1006724d3f37f8ba3155acf090e0af132ffee8cdac3eccdb4a6a46ebfe5f2dc",
+    "displayHelperSha256": "770d45683ca4d1e99b82650717c09f56d0dfb4f00cbdb74ebed5b5a71f8d84a5",
     "auditScriptSha256": "22cda6f0519a80efa9ad14be9da2f046bb378230b1b064535f6e096f91c887ce"
   },
   "protocol": {
@@ -48,26 +48,26 @@
     "rawCandlesAcrossFrames": 7475,
     "usedCandlesAcrossFrames": 7475,
     "aggregate": {
-      "totalSignals": 17,
-      "closed": 13,
-      "wins": 4,
-      "losses": 9,
+      "totalSignals": 16,
+      "closed": 11,
+      "wins": 5,
+      "losses": 6,
       "flat": 0,
       "pending": 0,
       "active": 0,
-      "expired": 4,
-      "cancelled": 0,
+      "expired": 2,
+      "cancelled": 3,
       "unresolved": 0,
-      "winRate": 30.76923077,
+      "winRate": 45.45454545,
       "winRateCI95": [
-        12.68070366,
-        57.63065682
+        21.27127162,
+        71.99084626
       ],
-      "netR": -0.99933007,
-      "expectancyR": -0.07687154,
-      "profitFactor": 0.88896332,
+      "netR": 4.00146995,
+      "expectancyR": 0.36377,
+      "profitFactor": 1.66691167,
       "profitFactorUnbounded": false,
-      "maxDrawdownR": 7.00000186,
+      "maxDrawdownR": 3.9999997,
       "ambiguousBars": 0,
       "targetWinRate": 80,
       "observedAtLeast80": false,
@@ -287,7 +287,7 @@
         "convention": "Biaya dalam satuan harga, ditetapkan sekali pada harga referensi dan tetap untuk seluruh replay; asumsi UI, bukan tarif venue yang diverifikasi."
       },
       "result": {
-        "version": "3.0.0",
+        "version": "4.2.0",
         "market": "BTCUSDT",
         "evaluatedAt": 1795448481.723,
         "mode": "technical-replay",
@@ -295,7 +295,7 @@
           {
             "id": "gm3-sim:BTCUSDT:1h:1794582000:sell:trend-pullback",
             "setupKey": "1h:trend-pullback:-1:1794574800",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "BTCUSDT",
             "timeframe": "1h",
             "executionTimeframe": "1h",
@@ -351,7 +351,7 @@
             },
             "reasons": [
               "Tren dan impuls searah",
-              "Pullback lalu reclaim struktur",
+              "Pullback menembus swing tiga candle",
               "HTF terkonfirmasi",
               "SL di luar invalidasi struktur + buffer",
               "TP dan RR setelah biaya"
@@ -368,7 +368,7 @@
           {
             "id": "gm3-sim:BTCUSDT:4h:1794729600:sell:break-retest",
             "setupKey": "4h:break-retest:-1:1794686400",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "BTCUSDT",
             "timeframe": "4h",
             "executionTimeframe": "4h",
@@ -424,7 +424,7 @@
             },
             "reasons": [
               "Break struktur terkonfirmasi",
-              "Retest terpisah dan rejection",
+              "Retest bertahan dan harga melanjutkan arah breakout",
               "HTF terkonfirmasi",
               "SL di luar invalidasi struktur + buffer",
               "TP dan RR setelah biaya"
@@ -443,7 +443,7 @@
           {
             "id": "gm3-sim:BTCUSDT:4h:1795233600:sell:break-retest",
             "setupKey": "4h:break-retest:-1:1795190400",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "BTCUSDT",
             "timeframe": "4h",
             "executionTimeframe": "4h",
@@ -499,26 +499,24 @@
             },
             "reasons": [
               "Break struktur terkonfirmasi",
-              "Retest terpisah dan rejection",
+              "Retest bertahan dan harga melanjutkan arah breakout",
               "HTF terkonfirmasi",
               "SL di luar invalidasi struktur + buffer",
               "TP dan RR setelah biaya"
             ],
-            "status": "sl",
-            "lastEvaluatedAt": 1795276800,
-            "filledAt": 1795262400,
-            "resolvedAt": 1795276800,
-            "exit": 60593.70865,
-            "r": -1,
+            "status": "cancelled",
+            "lastEvaluatedAt": 1795248000,
+            "filledAt": null,
+            "resolvedAt": 1795248000,
+            "exit": null,
+            "r": null,
             "ambiguous": false,
-            "fillObservedAt": 1795276800,
-            "fillPrice": 59311.85,
-            "resolution": "SL tetap tersentuh; gap/slippage dihitung."
+            "resolution": "Harga sudah mencapai target sebelum limit terisi."
           },
           {
             "id": "gm3-sim:BTCUSDT:1h:1795240800:sell:break-retest",
             "setupKey": "1h:break-retest:-1:1795233600",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "BTCUSDT",
             "timeframe": "1h",
             "executionTimeframe": "1h",
@@ -574,7 +572,7 @@
             },
             "reasons": [
               "Break struktur terkonfirmasi",
-              "Retest terpisah dan rejection",
+              "Retest bertahan dan harga melanjutkan arah breakout",
               "HTF terkonfirmasi",
               "SL di luar invalidasi struktur + buffer",
               "TP dan RR setelah biaya"
@@ -591,32 +589,32 @@
             "resolution": "SL tetap tersentuh; gap/slippage dihitung."
           },
           {
-            "id": "gm3-sim:BTCUSDT:1h:1795276800:sell:liquidity-sweep",
-            "setupKey": "1h:liquidity-sweep:-1:1795269600",
-            "version": "3.0.0",
+            "id": "gm3-sim:BTCUSDT:1h:1795327200:sell:trend-pullback",
+            "setupKey": "1h:trend-pullback:-1:1795320000",
+            "version": "4.2.0",
             "market": "BTCUSDT",
             "timeframe": "1h",
             "executionTimeframe": "1h",
             "side": "sell",
-            "method": "liquidity-sweep",
+            "method": "trend-pullback",
             "mode": "technical-replay",
             "tier": "TECHNICAL REPLAY",
-            "score": 85,
+            "score": 86,
             "scoreMeaning": "Skor konfluensi aturan, bukan probabilitas win.",
-            "sourceClosedAt": 1795276800,
-            "issuedAt": 1795276800,
-            "createdAt": 1795276800,
-            "validFrom": 1795276800,
-            "expiresAt": 1795298400,
-            "entry": 60240.92,
-            "entryLow": 60163.15654275,
-            "entryHigh": 60318.68345725,
-            "sl": 61229.29,
-            "tp": 57895,
-            "risk": 988.37,
-            "riskWithCosts": 1136.8741375,
-            "netRR": 1.94397466,
-            "atr": 972.04321561,
+            "sourceClosedAt": 1795327200,
+            "issuedAt": 1795327200,
+            "createdAt": 1795327200,
+            "validFrom": 1795327200,
+            "expiresAt": 1795348800,
+            "entry": 59572.46,
+            "entryLow": 59524.44026427,
+            "entryHigh": 59620.47973573,
+            "sl": 60496.22,
+            "tp": 57850.38,
+            "risk": 923.76,
+            "riskWithCosts": 1072.2641375,
+            "netRR": 1.47931322,
+            "atr": 600.24669666,
             "tick": 0.01,
             "costs": {
               "spread": 9.478987499999999,
@@ -631,38 +629,38 @@
                 "timeframe": "4h",
                 "trend": -1,
                 "status": "confirmed",
-                "closedAt": 1795276800
+                "closedAt": 1795320000
               },
               {
                 "timeframe": "1d",
                 "trend": -1,
                 "status": "confirmed",
-                "closedAt": 1795219200
+                "closedAt": 1795305600
               }
             ],
             "fundamental": {
               "bias": "neutral",
-              "knownAt": 1795276800,
+              "knownAt": 1795327200,
               "reason": "Replay teknikal: fundamental historis tidak diuji.",
               "eventIds": [],
               "replay": true
             },
             "reasons": [
-              "Sweep likuiditas dan reclaim",
-              "Close melewati struktur mikro",
+              "Tren dan impuls searah",
+              "Pullback menembus swing tiga candle",
               "HTF terkonfirmasi",
               "SL di luar invalidasi struktur + buffer",
               "TP dan RR setelah biaya"
             ],
             "status": "sl",
             "lastEvaluatedAt": 1795341600,
-            "filledAt": 1795276800,
+            "filledAt": 1795334400,
             "resolvedAt": 1795341600,
-            "exit": 61241.92865,
+            "exit": 60508.85865,
             "r": -1,
             "ambiguous": false,
-            "fillObservedAt": 1795280400,
-            "fillPrice": 60240.92,
+            "fillObservedAt": 1795338000,
+            "fillPrice": 59572.46,
             "resolution": "SL tetap tersentuh; gap/slippage dihitung."
           }
         ],
@@ -670,7 +668,7 @@
           {
             "id": "gm3-sim:BTCUSDT:5m:1795446300:buy:liquidity-sweep",
             "setupKey": "5m:liquidity-sweep:1:1795445400",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "BTCUSDT",
             "timeframe": "5m",
             "executionTimeframe": "5m",
@@ -739,6 +737,7 @@
             "r": null,
             "ambiguous": false,
             "rejectionReasons": [
+              "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
               "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
               "Partisipasi volume crypto terlalu rendah."
             ]
@@ -746,7 +745,7 @@
           {
             "id": "gm3-sim:BTCUSDT:5m:1795446300:buy:trend-pullback",
             "setupKey": "5m:trend-pullback:1:1795445700",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "BTCUSDT",
             "timeframe": "5m",
             "executionTimeframe": "5m",
@@ -802,7 +801,7 @@
             },
             "reasons": [
               "Tren dan impuls searah",
-              "Pullback lalu reclaim struktur",
+              "Pullback menembus swing tiga candle",
               "HTF terkonfirmasi",
               "SL di luar invalidasi struktur + buffer",
               "TP dan RR setelah biaya"
@@ -815,6 +814,7 @@
             "r": null,
             "ambiguous": false,
             "rejectionReasons": [
+              "Pullback belum ditutup melewati swing tiga candle sebelumnya.",
               "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
               "Partisipasi volume crypto terlalu rendah."
             ]
@@ -822,7 +822,7 @@
           {
             "id": "gm3-sim:BTCUSDT:5m:1795448100:sell:liquidity-sweep",
             "setupKey": "5m:liquidity-sweep:-1:1795447500",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "BTCUSDT",
             "timeframe": "5m",
             "executionTimeframe": "5m",
@@ -891,6 +891,7 @@
             "r": null,
             "ambiguous": false,
             "rejectionReasons": [
+              "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
               "Arah timeframe atas berlawanan.",
               "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
               "Partisipasi volume crypto terlalu rendah.",
@@ -900,7 +901,7 @@
           {
             "id": "gm3-sim:BTCUSDT:4h:1795320000:sell:trend-pullback",
             "setupKey": "4h:trend-pullback:-1:1795291200",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "BTCUSDT",
             "timeframe": "4h",
             "executionTimeframe": "4h",
@@ -956,7 +957,7 @@
             },
             "reasons": [
               "Tren dan impuls searah",
-              "Pullback lalu reclaim struktur",
+              "Pullback menembus swing tiga candle",
               "HTF terkonfirmasi",
               "SL di luar invalidasi struktur + buffer",
               "TP dan RR setelah biaya"
@@ -969,13 +970,14 @@
             "r": null,
             "ambiguous": false,
             "rejectionReasons": [
+              "Pullback belum ditutup melewati swing tiga candle sebelumnya.",
               "Partisipasi volume crypto terlalu rendah."
             ]
           },
           {
             "id": "gm3-sim:BTCUSDT:1d:1795392000:buy:liquidity-sweep",
             "setupKey": "1d:liquidity-sweep:1:1795219200",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "BTCUSDT",
             "timeframe": "1d",
             "executionTimeframe": "1d",
@@ -1038,6 +1040,7 @@
             "r": null,
             "ambiguous": false,
             "rejectionReasons": [
+              "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
               "Candle timeframe konfirmasi belum cukup atau kedaluwarsa.",
               "Konfluensi teknikal belum memenuhi ambang kualitas."
             ]
@@ -1071,8 +1074,28 @@
           },
           {
             "timeframe": "5m",
+            "reason": "Harga sudah ditutup kembali di dalam range sebelum retest.",
+            "count": 6
+          },
+          {
+            "timeframe": "5m",
             "reason": "Arah timeframe atas berlawanan.",
             "count": 6
+          },
+          {
+            "timeframe": "5m",
+            "reason": "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
+            "count": 5
+          },
+          {
+            "timeframe": "5m",
+            "reason": "Pullback belum ditutup melewati swing tiga candle sebelumnya.",
+            "count": 2
+          },
+          {
+            "timeframe": "15m",
+            "reason": "Pullback belum ditutup melewati swing tiga candle sebelumnya.",
+            "count": 2
           },
           {
             "timeframe": "15m",
@@ -1105,9 +1128,19 @@
             "count": 3
           },
           {
+            "timeframe": "15m",
+            "reason": "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
+            "count": 2
+          },
+          {
             "timeframe": "1h",
             "reason": "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
             "count": 13
+          },
+          {
+            "timeframe": "1h",
+            "reason": "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
+            "count": 4
           },
           {
             "timeframe": "1h",
@@ -1121,8 +1154,13 @@
           },
           {
             "timeframe": "1h",
-            "reason": "Masih ada limit/posisi dari timeframe yang sama; menunggu selesai.",
-            "count": 1
+            "reason": "Harga sudah ditutup kembali di dalam range sebelum retest.",
+            "count": 2
+          },
+          {
+            "timeframe": "1h",
+            "reason": "Pullback belum ditutup melewati swing tiga candle sebelumnya.",
+            "count": 4
           },
           {
             "timeframe": "1h",
@@ -1151,6 +1189,16 @@
           },
           {
             "timeframe": "4h",
+            "reason": "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
+            "count": 6
+          },
+          {
+            "timeframe": "4h",
+            "reason": "Pullback belum ditutup melewati swing tiga candle sebelumnya.",
+            "count": 4
+          },
+          {
+            "timeframe": "4h",
             "reason": "Arah timeframe atas berlawanan.",
             "count": 6
           },
@@ -1158,6 +1206,11 @@
             "timeframe": "4h",
             "reason": "Masih ada limit/posisi dari timeframe yang sama; menunggu selesai.",
             "count": 5
+          },
+          {
+            "timeframe": "4h",
+            "reason": "Harga sudah ditutup kembali di dalam range sebelum retest.",
+            "count": 1
           },
           {
             "timeframe": "4h",
@@ -1181,31 +1234,41 @@
           },
           {
             "timeframe": "1d",
+            "reason": "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
+            "count": 7
+          },
+          {
+            "timeframe": "1d",
+            "reason": "Harga sudah ditutup kembali di dalam range sebelum retest.",
+            "count": 3
+          },
+          {
+            "timeframe": "1d",
             "reason": "Partisipasi volume crypto terlalu rendah.",
             "count": 1
           }
         ],
         "metrics": {
           "totalSignals": 5,
-          "closed": 4,
+          "closed": 3,
           "wins": 1,
-          "losses": 3,
+          "losses": 2,
           "flat": 0,
           "pending": 0,
           "active": 0,
           "expired": 1,
-          "cancelled": 0,
+          "cancelled": 1,
           "unresolved": 0,
-          "winRate": 25,
+          "winRate": 33.33333333,
           "winRateCI95": [
-            4.55872608,
-            69.93581574
+            6.14919447,
+            79.23403992
           ],
-          "netR": -1.00000231,
-          "expectancyR": -0.25000058,
-          "profitFactor": 0.6666659,
+          "netR": -0.00000231,
+          "expectancyR": -7.7e-7,
+          "profitFactor": 0.99999885,
           "profitFactorUnbounded": false,
-          "maxDrawdownR": 3,
+          "maxDrawdownR": 2,
           "ambiguousBars": 0,
           "targetWinRate": 80,
           "observedAtLeast80": false,
@@ -1581,92 +1644,16 @@
         "convention": "Biaya dalam satuan harga, ditetapkan sekali pada harga referensi dan tetap untuk seluruh replay; asumsi UI, bukan tarif venue yang diverifikasi."
       },
       "result": {
-        "version": "3.0.0",
+        "version": "4.2.0",
         "market": "ETHUSDT",
         "evaluatedAt": 1795448486.956,
         "mode": "technical-replay",
-        "signals": [
-          {
-            "id": "gm3-sim:ETHUSDT:4h:1794729600:sell:break-retest",
-            "setupKey": "4h:break-retest:-1:1794686400",
-            "version": "3.0.0",
-            "market": "ETHUSDT",
-            "timeframe": "4h",
-            "executionTimeframe": "4h",
-            "side": "sell",
-            "method": "break-retest",
-            "mode": "technical-replay",
-            "tier": "TECHNICAL REPLAY",
-            "score": 83,
-            "scoreMeaning": "Skor konfluensi aturan, bukan probabilitas win.",
-            "sourceClosedAt": 1794729600,
-            "issuedAt": 1794729600,
-            "createdAt": 1794729600,
-            "validFrom": 1794729600,
-            "expiresAt": 1794816000,
-            "entry": 1808.02,
-            "entryLow": 1803.65768474,
-            "entryHigh": 1812.38231526,
-            "sl": 1862.55,
-            "tp": 1686.75,
-            "risk": 54.53,
-            "riskWithCosts": 58.7178175,
-            "netRR": 2.00005037,
-            "atr": 54.52894079,
-            "tick": 0.01,
-            "costs": {
-              "spread": 0.2673075,
-              "commission": 3.5641,
-              "slippage": 0.35641,
-              "assumed": true,
-              "description": "Biaya input pengguna, dalam satuan harga. Bukan verifikasi biaya broker."
-            },
-            "targetBasis": "2R net projection; no confirmed opposing pivot in supplied window",
-            "htf": [
-              {
-                "timeframe": "1d",
-                "trend": -1,
-                "status": "confirmed",
-                "closedAt": 1794700800
-              },
-              {
-                "timeframe": "1w",
-                "trend": null,
-                "status": "unavailable",
-                "closedAt": null
-              }
-            ],
-            "fundamental": {
-              "bias": "neutral",
-              "knownAt": 1794729600,
-              "reason": "Replay teknikal: fundamental historis tidak diuji.",
-              "eventIds": [],
-              "replay": true
-            },
-            "reasons": [
-              "Break struktur terkonfirmasi",
-              "Retest terpisah dan rejection",
-              "HTF terkonfirmasi",
-              "SL di luar invalidasi struktur + buffer",
-              "TP dan RR setelah biaya"
-            ],
-            "status": "sl",
-            "lastEvaluatedAt": 1794844800,
-            "filledAt": 1794729600,
-            "resolvedAt": 1794844800,
-            "exit": 1862.90641,
-            "r": -1,
-            "ambiguous": false,
-            "fillObservedAt": 1794744000,
-            "fillPrice": 1808.02,
-            "resolution": "SL tetap tersentuh; gap/slippage dihitung."
-          }
-        ],
+        "signals": [],
         "candidates": [
           {
             "id": "gm3-sim:ETHUSDT:15m:1795439700:buy:liquidity-sweep",
             "setupKey": "15m:liquidity-sweep:1:1795437900",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "ETHUSDT",
             "timeframe": "15m",
             "executionTimeframe": "15m",
@@ -1744,7 +1731,7 @@
           {
             "id": "gm3-sim:ETHUSDT:15m:1795440600:buy:liquidity-sweep",
             "setupKey": "15m:liquidity-sweep:1:1795437900",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "ETHUSDT",
             "timeframe": "15m",
             "executionTimeframe": "15m",
@@ -1822,7 +1809,7 @@
           {
             "id": "gm3-sim:ETHUSDT:1d:1795392000:buy:liquidity-sweep",
             "setupKey": "1d:liquidity-sweep:1:1795219200",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "ETHUSDT",
             "timeframe": "1d",
             "executionTimeframe": "1d",
@@ -1885,6 +1872,7 @@
             "r": null,
             "ambiguous": false,
             "rejectionReasons": [
+              "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
               "Candle timeframe konfirmasi belum cukup atau kedaluwarsa.",
               "Konfluensi teknikal belum memenuhi ambang kualitas."
             ]
@@ -1918,7 +1906,27 @@
           },
           {
             "timeframe": "5m",
+            "reason": "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
+            "count": 6
+          },
+          {
+            "timeframe": "5m",
+            "reason": "Pullback belum ditutup melewati swing tiga candle sebelumnya.",
+            "count": 2
+          },
+          {
+            "timeframe": "5m",
+            "reason": "Harga sudah ditutup kembali di dalam range sebelum retest.",
+            "count": 3
+          },
+          {
+            "timeframe": "5m",
             "reason": "Partisipasi volume crypto terlalu rendah.",
+            "count": 4
+          },
+          {
+            "timeframe": "15m",
+            "reason": "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
             "count": 4
           },
           {
@@ -1953,6 +1961,11 @@
           },
           {
             "timeframe": "1h",
+            "reason": "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
+            "count": 2
+          },
+          {
+            "timeframe": "1h",
             "reason": "Arah timeframe atas berlawanan.",
             "count": 4
           },
@@ -1965,6 +1978,11 @@
             "timeframe": "1h",
             "reason": "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
             "count": 11
+          },
+          {
+            "timeframe": "1h",
+            "reason": "Harga sudah ditutup kembali di dalam range sebelum retest.",
+            "count": 2
           },
           {
             "timeframe": "1h",
@@ -1993,8 +2011,23 @@
           },
           {
             "timeframe": "4h",
+            "reason": "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
+            "count": 3
+          },
+          {
+            "timeframe": "4h",
             "reason": "Arah timeframe atas berlawanan.",
             "count": 5
+          },
+          {
+            "timeframe": "4h",
+            "reason": "Harga sudah ditutup kembali di dalam range sebelum retest.",
+            "count": 2
+          },
+          {
+            "timeframe": "4h",
+            "reason": "Pullback belum ditutup melewati swing tiga candle sebelumnya.",
+            "count": 1
           },
           {
             "timeframe": "1d",
@@ -2013,31 +2046,38 @@
           },
           {
             "timeframe": "1d",
+            "reason": "Harga sudah ditutup kembali di dalam range sebelum retest.",
+            "count": 3
+          },
+          {
+            "timeframe": "1d",
+            "reason": "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
+            "count": 4
+          },
+          {
+            "timeframe": "1d",
             "reason": "Partisipasi volume crypto terlalu rendah.",
             "count": 1
           }
         ],
         "metrics": {
-          "totalSignals": 1,
-          "closed": 1,
+          "totalSignals": 0,
+          "closed": 0,
           "wins": 0,
-          "losses": 1,
+          "losses": 0,
           "flat": 0,
           "pending": 0,
           "active": 0,
           "expired": 0,
           "cancelled": 0,
           "unresolved": 0,
-          "winRate": 0,
-          "winRateCI95": [
-            0,
-            79.34506856
-          ],
-          "netR": -1,
-          "expectancyR": -1,
-          "profitFactor": 0,
+          "winRate": null,
+          "winRateCI95": null,
+          "netR": 0,
+          "expectancyR": null,
+          "profitFactor": null,
           "profitFactorUnbounded": false,
-          "maxDrawdownR": 1,
+          "maxDrawdownR": 0,
           "ambiguousBars": 0,
           "targetWinRate": 80,
           "observedAtLeast80": false,
@@ -2046,8 +2086,8 @@
           "mode": "technical-replay",
           "statisticalNote": "CI Wilson bersifat deskriptif; sinyal antar-timeframe berkorelasi, sehingga asumsi sampel independen tidak terpenuhi.",
           "equityModel": "1R per sinyal; drawdown ini bukan drawdown akun/portofolio dengan posisi bertumpuk.",
-          "sampleStart": 1794729600,
-          "sampleEnd": 1794844800
+          "sampleStart": null,
+          "sampleEnd": null
         },
         "coverage": {
           "5m": {
@@ -2149,8 +2189,8 @@
           "4h": {
             "evaluated": 245,
             "patterns": 15,
-            "rejected": 14,
-            "published": 1
+            "rejected": 15,
+            "published": 0
           },
           "1d": {
             "evaluated": 245,
@@ -2413,7 +2453,7 @@
         "convention": "Biaya dalam satuan harga, ditetapkan sekali pada harga referensi dan tetap untuk seluruh replay; asumsi UI, bukan tarif venue yang diverifikasi."
       },
       "result": {
-        "version": "3.0.0",
+        "version": "4.2.0",
         "market": "SOLUSDT",
         "evaluatedAt": 1795448492.014,
         "mode": "technical-replay",
@@ -2421,7 +2461,7 @@
           {
             "id": "gm3-sim:SOLUSDT:4h:1794326400:sell:break-retest",
             "setupKey": "4h:break-retest:-1:1794297600",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "SOLUSDT",
             "timeframe": "4h",
             "executionTimeframe": "4h",
@@ -2477,7 +2517,7 @@
             },
             "reasons": [
               "Break struktur terkonfirmasi",
-              "Retest terpisah dan rejection",
+              "Retest bertahan dan harga melanjutkan arah breakout",
               "HTF terkonfirmasi",
               "SL di luar invalidasi struktur + buffer",
               "TP dan RR setelah biaya"
@@ -2494,84 +2534,9 @@
             "resolution": "TP tetap tersentuh setelah entry."
           },
           {
-            "id": "gm3-sim:SOLUSDT:1h:1794718800:sell:trend-pullback",
-            "setupKey": "1h:trend-pullback:-1:1794711600",
-            "version": "3.0.0",
-            "market": "SOLUSDT",
-            "timeframe": "1h",
-            "executionTimeframe": "1h",
-            "side": "sell",
-            "method": "trend-pullback",
-            "mode": "technical-replay",
-            "tier": "TECHNICAL REPLAY",
-            "score": 89,
-            "scoreMeaning": "Skor konfluensi aturan, bukan probabilitas win.",
-            "sourceClosedAt": 1794718800,
-            "issuedAt": 1794718800,
-            "createdAt": 1794718800,
-            "validFrom": 1794718800,
-            "expiresAt": 1794740400,
-            "entry": 72.07,
-            "entryLow": 71.9533848,
-            "entryHigh": 72.1866152,
-            "sl": 73.53,
-            "tp": 68.77,
-            "risk": 1.46,
-            "riskWithCosts": 1.638459,
-            "netRR": 1.91443851,
-            "atr": 1.45769004,
-            "tick": 0.01,
-            "costs": {
-              "spread": 0.011390999999999998,
-              "commission": 0.15188,
-              "slippage": 0.015188,
-              "assumed": true,
-              "description": "Biaya input pengguna, dalam satuan harga. Bukan verifikasi biaya broker."
-            },
-            "targetBasis": "Before nearest confirmed opposing pivot; capped at 2R net",
-            "htf": [
-              {
-                "timeframe": "4h",
-                "trend": -1,
-                "status": "confirmed",
-                "closedAt": 1794715200
-              },
-              {
-                "timeframe": "1d",
-                "trend": -1,
-                "status": "confirmed",
-                "closedAt": 1794700800
-              }
-            ],
-            "fundamental": {
-              "bias": "neutral",
-              "knownAt": 1794718800,
-              "reason": "Replay teknikal: fundamental historis tidak diuji.",
-              "eventIds": [],
-              "replay": true
-            },
-            "reasons": [
-              "Tren dan impuls searah",
-              "Pullback lalu reclaim struktur",
-              "HTF terkonfirmasi",
-              "SL di luar invalidasi struktur + buffer",
-              "TP dan RR setelah biaya"
-            ],
-            "status": "sl",
-            "lastEvaluatedAt": 1794916800,
-            "filledAt": 1794733200,
-            "resolvedAt": 1794916800,
-            "exit": 73.545188,
-            "r": -1,
-            "ambiguous": false,
-            "fillObservedAt": 1794736800,
-            "fillPrice": 72.07,
-            "resolution": "SL tetap tersentuh; gap/slippage dihitung."
-          },
-          {
             "id": "gm3-sim:SOLUSDT:4h:1794729600:sell:break-retest",
             "setupKey": "4h:break-retest:-1:1794686400",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "SOLUSDT",
             "timeframe": "4h",
             "executionTimeframe": "4h",
@@ -2627,7 +2592,7 @@
             },
             "reasons": [
               "Break struktur terkonfirmasi",
-              "Retest terpisah dan rejection",
+              "Retest bertahan dan harga melanjutkan arah breakout",
               "HTF terkonfirmasi",
               "SL di luar invalidasi struktur + buffer",
               "TP dan RR setelah biaya"
@@ -2644,9 +2609,82 @@
             "resolution": "SL tetap tersentuh; gap/slippage dihitung."
           },
           {
+            "id": "gm3-sim:SOLUSDT:1h:1794754800:sell:liquidity-sweep",
+            "setupKey": "1h:liquidity-sweep:-1:1794747600",
+            "version": "4.2.0",
+            "market": "SOLUSDT",
+            "timeframe": "1h",
+            "executionTimeframe": "1h",
+            "side": "sell",
+            "method": "liquidity-sweep",
+            "mode": "technical-replay",
+            "tier": "TECHNICAL REPLAY",
+            "score": 86,
+            "scoreMeaning": "Skor konfluensi aturan, bukan probabilitas win.",
+            "sourceClosedAt": 1794754800,
+            "issuedAt": 1794754800,
+            "createdAt": 1794754800,
+            "validFrom": 1794754800,
+            "expiresAt": 1794776400,
+            "entry": 72.27,
+            "entryLow": 72.17527238,
+            "entryHigh": 72.36472762,
+            "sl": 73.56,
+            "tp": 69.64,
+            "risk": 1.29,
+            "riskWithCosts": 1.468459,
+            "netRR": 1.67980788,
+            "atr": 1.18409523,
+            "tick": 0.01,
+            "costs": {
+              "spread": 0.011390999999999998,
+              "commission": 0.15188,
+              "slippage": 0.015188,
+              "assumed": true,
+              "description": "Biaya input pengguna, dalam satuan harga. Bukan verifikasi biaya broker."
+            },
+            "targetBasis": "Before nearest confirmed opposing pivot; capped at 2R net",
+            "htf": [
+              {
+                "timeframe": "4h",
+                "trend": -1,
+                "status": "confirmed",
+                "closedAt": 1794744000
+              },
+              {
+                "timeframe": "1d",
+                "trend": -1,
+                "status": "confirmed",
+                "closedAt": 1794700800
+              }
+            ],
+            "fundamental": {
+              "bias": "neutral",
+              "knownAt": 1794754800,
+              "reason": "Replay teknikal: fundamental historis tidak diuji.",
+              "eventIds": [],
+              "replay": true
+            },
+            "reasons": [
+              "Sweep likuiditas dan reclaim",
+              "Close melewati struktur mikro",
+              "HTF terkonfirmasi",
+              "SL di luar invalidasi struktur + buffer",
+              "TP dan RR setelah biaya"
+            ],
+            "status": "expired",
+            "lastEvaluatedAt": 1794780000,
+            "filledAt": null,
+            "resolvedAt": 1794776400,
+            "exit": null,
+            "r": null,
+            "ambiguous": false,
+            "resolution": "Limit tidak tersentuh sebelum kedaluwarsa."
+          },
+          {
             "id": "gm3-sim:SOLUSDT:15m:1795326300:sell:break-retest",
             "setupKey": "15m:break-retest:-1:1795324500",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "SOLUSDT",
             "timeframe": "15m",
             "executionTimeframe": "15m",
@@ -2702,7 +2740,7 @@
             },
             "reasons": [
               "Break struktur terkonfirmasi",
-              "Retest terpisah dan rejection",
+              "Retest bertahan dan harga melanjutkan arah breakout",
               "HTF terkonfirmasi",
               "SL di luar invalidasi struktur + buffer",
               "TP dan RR setelah biaya"
@@ -2721,7 +2759,7 @@
           {
             "id": "gm3-sim:SOLUSDT:15m:1795414500:buy:break-retest",
             "setupKey": "15m:break-retest:1:1795411800",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "SOLUSDT",
             "timeframe": "15m",
             "executionTimeframe": "15m",
@@ -2777,7 +2815,7 @@
             },
             "reasons": [
               "Break struktur terkonfirmasi",
-              "Retest terpisah dan rejection",
+              "Retest bertahan dan harga melanjutkan arah breakout",
               "HTF terkonfirmasi",
               "SL di luar invalidasi struktur + buffer",
               "TP dan RR setelah biaya"
@@ -2798,7 +2836,7 @@
           {
             "id": "gm3-sim:SOLUSDT:5m:1795447500:buy:liquidity-sweep",
             "setupKey": "5m:liquidity-sweep:1:1795446900",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "SOLUSDT",
             "timeframe": "5m",
             "executionTimeframe": "5m",
@@ -2874,7 +2912,7 @@
           {
             "id": "gm3-sim:SOLUSDT:15m:1795439700:buy:liquidity-sweep",
             "setupKey": "15m:liquidity-sweep:1:1795437900",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "SOLUSDT",
             "timeframe": "15m",
             "executionTimeframe": "15m",
@@ -2951,7 +2989,7 @@
           {
             "id": "gm3-sim:SOLUSDT:15m:1795440600:buy:liquidity-sweep",
             "setupKey": "15m:liquidity-sweep:1:1795437900",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "SOLUSDT",
             "timeframe": "15m",
             "executionTimeframe": "15m",
@@ -3028,7 +3066,7 @@
           {
             "id": "gm3-sim:SOLUSDT:1h:1795406400:buy:trend-pullback",
             "setupKey": "1h:trend-pullback:1:1795399200",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "SOLUSDT",
             "timeframe": "1h",
             "executionTimeframe": "1h",
@@ -3084,7 +3122,7 @@
             },
             "reasons": [
               "Tren dan impuls searah",
-              "Pullback lalu reclaim struktur",
+              "Pullback menembus swing tiga candle",
               "HTF terkonfirmasi",
               "SL di luar invalidasi struktur + buffer",
               "TP dan RR setelah biaya"
@@ -3105,7 +3143,7 @@
           {
             "id": "gm3-sim:SOLUSDT:4h:1795276800:buy:liquidity-sweep",
             "setupKey": "4h:liquidity-sweep:1:1795233600",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "SOLUSDT",
             "timeframe": "4h",
             "executionTimeframe": "4h",
@@ -3182,7 +3220,7 @@
           {
             "id": "gm3-sim:SOLUSDT:1d:1794960000:buy:liquidity-sweep",
             "setupKey": "1d:liquidity-sweep:1:1794700800",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "SOLUSDT",
             "timeframe": "1d",
             "executionTimeframe": "1d",
@@ -3253,6 +3291,11 @@
         "rejections": [
           {
             "timeframe": "5m",
+            "reason": "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
+            "count": 9
+          },
+          {
+            "timeframe": "5m",
             "reason": "Tren timeframe atas belum searah.",
             "count": 9
           },
@@ -3273,6 +3316,11 @@
           },
           {
             "timeframe": "5m",
+            "reason": "Pullback belum ditutup melewati swing tiga candle sebelumnya.",
+            "count": 2
+          },
+          {
+            "timeframe": "5m",
             "reason": "Partisipasi volume crypto terlalu rendah.",
             "count": 7
           },
@@ -3280,6 +3328,11 @@
             "timeframe": "5m",
             "reason": "Arah timeframe atas berlawanan.",
             "count": 12
+          },
+          {
+            "timeframe": "5m",
+            "reason": "Harga sudah ditutup kembali di dalam range sebelum retest.",
+            "count": 3
           },
           {
             "timeframe": "15m",
@@ -3313,8 +3366,18 @@
           },
           {
             "timeframe": "15m",
+            "reason": "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
+            "count": 3
+          },
+          {
+            "timeframe": "15m",
             "reason": "Masih ada limit/posisi dari timeframe yang sama; menunggu selesai.",
             "count": 9
+          },
+          {
+            "timeframe": "15m",
+            "reason": "Harga sudah ditutup kembali di dalam range sebelum retest.",
+            "count": 1
           },
           {
             "timeframe": "15m",
@@ -3328,6 +3391,11 @@
           },
           {
             "timeframe": "1h",
+            "reason": "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
+            "count": 2
+          },
+          {
+            "timeframe": "1h",
             "reason": "Arah timeframe atas berlawanan.",
             "count": 7
           },
@@ -3338,8 +3406,13 @@
           },
           {
             "timeframe": "1h",
-            "reason": "Masih ada limit/posisi dari timeframe yang sama; menunggu selesai.",
-            "count": 4
+            "reason": "Harga sudah ditutup kembali di dalam range sebelum retest.",
+            "count": 2
+          },
+          {
+            "timeframe": "1h",
+            "reason": "Pullback belum ditutup melewati swing tiga candle sebelumnya.",
+            "count": 3
           },
           {
             "timeframe": "1h",
@@ -3350,6 +3423,11 @@
             "timeframe": "1h",
             "reason": "Tren timeframe atas belum searah.",
             "count": 4
+          },
+          {
+            "timeframe": "4h",
+            "reason": "Harga sudah ditutup kembali di dalam range sebelum retest.",
+            "count": 2
           },
           {
             "timeframe": "4h",
@@ -3378,13 +3456,23 @@
           },
           {
             "timeframe": "4h",
+            "reason": "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
+            "count": 4
+          },
+          {
+            "timeframe": "4h",
+            "reason": "Pullback belum ditutup melewati swing tiga candle sebelumnya.",
+            "count": 2
+          },
+          {
+            "timeframe": "4h",
             "reason": "Arah timeframe atas berlawanan.",
             "count": 5
           },
           {
             "timeframe": "4h",
             "reason": "Masih ada limit/posisi dari timeframe yang sama; menunggu selesai.",
-            "count": 1
+            "count": 2
           },
           {
             "timeframe": "1d",
@@ -3403,31 +3491,41 @@
           },
           {
             "timeframe": "1d",
+            "reason": "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
+            "count": 3
+          },
+          {
+            "timeframe": "1d",
+            "reason": "Pullback belum ditutup melewati swing tiga candle sebelumnya.",
+            "count": 1
+          },
+          {
+            "timeframe": "1d",
             "reason": "Partisipasi volume crypto terlalu rendah.",
             "count": 1
           }
         ],
         "metrics": {
           "totalSignals": 5,
-          "closed": 5,
+          "closed": 4,
           "wins": 2,
-          "losses": 3,
+          "losses": 2,
           "flat": 0,
           "pending": 0,
           "active": 0,
-          "expired": 0,
+          "expired": 1,
           "cancelled": 0,
           "unresolved": 0,
-          "winRate": 40,
+          "winRate": 50,
           "winRateCI95": [
-            11.76207742,
-            76.92757187
+            15.00389892,
+            84.99610108
           ],
-          "netR": 0.99970678,
-          "expectancyR": 0.19994136,
-          "profitFactor": 1.33323559,
+          "netR": 1.99970678,
+          "expectancyR": 0.49992669,
+          "profitFactor": 1.99985339,
           "profitFactorUnbounded": false,
-          "maxDrawdownR": 3,
+          "maxDrawdownR": 2,
           "ambiguousBars": 0,
           "targetWinRate": 80,
           "observedAtLeast80": false,
@@ -3539,7 +3637,7 @@
           "4h": {
             "evaluated": 245,
             "patterns": 22,
-            "rejected": 19,
+            "rejected": 20,
             "published": 2
           },
           "1d": {
@@ -3803,88 +3901,15 @@
         "convention": "Biaya dalam satuan harga, ditetapkan sekali pada harga referensi dan tetap untuk seluruh replay; asumsi UI, bukan tarif venue yang diverifikasi."
       },
       "result": {
-        "version": "3.0.0",
+        "version": "4.2.0",
         "market": "BNBUSDT",
         "evaluatedAt": 1795448496.827,
         "mode": "technical-replay",
         "signals": [
           {
-            "id": "gm3-sim:BNBUSDT:1h:1794582000:sell:liquidity-sweep",
-            "setupKey": "1h:liquidity-sweep:-1:1794574800",
-            "version": "3.0.0",
-            "market": "BNBUSDT",
-            "timeframe": "1h",
-            "executionTimeframe": "1h",
-            "side": "sell",
-            "method": "liquidity-sweep",
-            "mode": "technical-replay",
-            "tier": "TECHNICAL REPLAY",
-            "score": 93,
-            "scoreMeaning": "Skor konfluensi aturan, bukan probabilitas win.",
-            "sourceClosedAt": 1794582000,
-            "issuedAt": 1794582000,
-            "createdAt": 1794582000,
-            "validFrom": 1794582000,
-            "expiresAt": 1794603600,
-            "entry": 642.42,
-            "entryLow": 641.9319915,
-            "entryHigh": 642.9080085,
-            "sl": 651.26,
-            "tp": 623.14,
-            "risk": 8.84,
-            "riskWithCosts": 10.184294,
-            "netRR": 1.77234809,
-            "atr": 6.1001062,
-            "tick": 0.01,
-            "costs": {
-              "spread": 0.085806,
-              "commission": 1.14408,
-              "slippage": 0.114408,
-              "assumed": true,
-              "description": "Biaya input pengguna, dalam satuan harga. Bukan verifikasi biaya broker."
-            },
-            "targetBasis": "Before nearest confirmed opposing pivot; capped at 2R net",
-            "htf": [
-              {
-                "timeframe": "4h",
-                "trend": -1,
-                "status": "confirmed",
-                "closedAt": 1794571200
-              },
-              {
-                "timeframe": "1d",
-                "trend": -1,
-                "status": "confirmed",
-                "closedAt": 1794528000
-              }
-            ],
-            "fundamental": {
-              "bias": "neutral",
-              "knownAt": 1794582000,
-              "reason": "Replay teknikal: fundamental historis tidak diuji.",
-              "eventIds": [],
-              "replay": true
-            },
-            "reasons": [
-              "Sweep likuiditas dan reclaim",
-              "Close melewati struktur mikro",
-              "HTF terkonfirmasi",
-              "SL di luar invalidasi struktur + buffer",
-              "TP dan RR setelah biaya"
-            ],
-            "status": "expired",
-            "lastEvaluatedAt": 1794607200,
-            "filledAt": null,
-            "resolvedAt": 1794603600,
-            "exit": null,
-            "r": null,
-            "ambiguous": false,
-            "resolution": "Limit tidak tersentuh sebelum kedaluwarsa."
-          },
-          {
             "id": "gm3-sim:BNBUSDT:4h:1794585600:sell:break-retest",
             "setupKey": "4h:break-retest:-1:1794528000",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "BNBUSDT",
             "timeframe": "4h",
             "executionTimeframe": "4h",
@@ -3940,26 +3965,26 @@
             },
             "reasons": [
               "Break struktur terkonfirmasi",
-              "Retest terpisah dan rejection",
+              "Retest bertahan dan harga melanjutkan arah breakout",
               "HTF terkonfirmasi",
               "SL di luar invalidasi struktur + buffer",
               "TP dan RR setelah biaya"
             ],
-            "status": "expired",
-            "lastEvaluatedAt": 1794686400,
+            "status": "cancelled",
+            "lastEvaluatedAt": 1794628800,
             "filledAt": null,
-            "resolvedAt": 1794672000,
+            "resolvedAt": 1794628800,
             "exit": null,
             "r": null,
             "ambiguous": false,
-            "resolution": "Limit tidak tersentuh sebelum kedaluwarsa."
+            "resolution": "Harga sudah mencapai target sebelum limit terisi."
           }
         ],
         "candidates": [
           {
             "id": "gm3-sim:BNBUSDT:15m:1795438800:buy:liquidity-sweep",
             "setupKey": "15m:liquidity-sweep:1:1795437900",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "BNBUSDT",
             "timeframe": "15m",
             "executionTimeframe": "15m",
@@ -4037,7 +4062,7 @@
           {
             "id": "gm3-sim:BNBUSDT:4h:1795276800:buy:liquidity-sweep",
             "setupKey": "4h:liquidity-sweep:1:1795233600",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "BNBUSDT",
             "timeframe": "4h",
             "executionTimeframe": "4h",
@@ -4113,7 +4138,7 @@
           {
             "id": "gm3-sim:BNBUSDT:1d:1795392000:buy:liquidity-sweep",
             "setupKey": "1d:liquidity-sweep:1:1795219200",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "BNBUSDT",
             "timeframe": "1d",
             "executionTimeframe": "1d",
@@ -4176,6 +4201,7 @@
             "r": null,
             "ambiguous": false,
             "rejectionReasons": [
+              "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
               "Candle timeframe konfirmasi belum cukup atau kedaluwarsa.",
               "Konfluensi teknikal belum memenuhi ambang kualitas."
             ]
@@ -4204,8 +4230,18 @@
           },
           {
             "timeframe": "5m",
+            "reason": "Harga sudah ditutup kembali di dalam range sebelum retest.",
+            "count": 4
+          },
+          {
+            "timeframe": "5m",
             "reason": "Partisipasi volume crypto terlalu rendah.",
             "count": 2
+          },
+          {
+            "timeframe": "5m",
+            "reason": "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
+            "count": 3
           },
           {
             "timeframe": "5m",
@@ -4213,9 +4249,24 @@
             "count": 8
           },
           {
+            "timeframe": "5m",
+            "reason": "Pullback belum ditutup melewati swing tiga candle sebelumnya.",
+            "count": 1
+          },
+          {
+            "timeframe": "15m",
+            "reason": "Harga sudah ditutup kembali di dalam range sebelum retest.",
+            "count": 3
+          },
+          {
             "timeframe": "15m",
             "reason": "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
             "count": 14
+          },
+          {
+            "timeframe": "15m",
+            "reason": "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
+            "count": 3
           },
           {
             "timeframe": "15m",
@@ -4244,6 +4295,16 @@
           },
           {
             "timeframe": "1h",
+            "reason": "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
+            "count": 4
+          },
+          {
+            "timeframe": "1h",
+            "reason": "Pullback belum ditutup melewati swing tiga candle sebelumnya.",
+            "count": 2
+          },
+          {
+            "timeframe": "1h",
             "reason": "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
             "count": 9
           },
@@ -4263,6 +4324,11 @@
             "count": 1
           },
           {
+            "timeframe": "1h",
+            "reason": "Harga sudah ditutup kembali di dalam range sebelum retest.",
+            "count": 1
+          },
+          {
             "timeframe": "4h",
             "reason": "Tren timeframe atas belum searah.",
             "count": 13
@@ -4279,6 +4345,21 @@
           },
           {
             "timeframe": "4h",
+            "reason": "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
+            "count": 4
+          },
+          {
+            "timeframe": "4h",
+            "reason": "Harga sudah ditutup kembali di dalam range sebelum retest.",
+            "count": 5
+          },
+          {
+            "timeframe": "4h",
+            "reason": "Pullback belum ditutup melewati swing tiga candle sebelumnya.",
+            "count": 2
+          },
+          {
+            "timeframe": "4h",
             "reason": "Partisipasi volume crypto terlalu rendah.",
             "count": 3
           },
@@ -4286,6 +4367,11 @@
             "timeframe": "4h",
             "reason": "Arah timeframe atas berlawanan.",
             "count": 7
+          },
+          {
+            "timeframe": "1d",
+            "reason": "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
+            "count": 3
           },
           {
             "timeframe": "1d",
@@ -4304,20 +4390,25 @@
           },
           {
             "timeframe": "1d",
+            "reason": "Harga sudah ditutup kembali di dalam range sebelum retest.",
+            "count": 2
+          },
+          {
+            "timeframe": "1d",
             "reason": "Partisipasi volume crypto terlalu rendah.",
             "count": 1
           }
         ],
         "metrics": {
-          "totalSignals": 2,
+          "totalSignals": 1,
           "closed": 0,
           "wins": 0,
           "losses": 0,
           "flat": 0,
           "pending": 0,
           "active": 0,
-          "expired": 2,
-          "cancelled": 0,
+          "expired": 0,
+          "cancelled": 1,
           "unresolved": 0,
           "winRate": null,
           "winRateCI95": null,
@@ -4334,7 +4425,7 @@
           "mode": "technical-replay",
           "statisticalNote": "CI Wilson bersifat deskriptif; sinyal antar-timeframe berkorelasi, sehingga asumsi sampel independen tidak terpenuhi.",
           "equityModel": "1R per sinyal; drawdown ini bukan drawdown akun/portofolio dengan posisi bertumpuk.",
-          "sampleStart": 1794582000,
+          "sampleStart": 1794585600,
           "sampleEnd": null
         },
         "coverage": {
@@ -4431,8 +4522,8 @@
           "1h": {
             "evaluated": 245,
             "patterns": 14,
-            "rejected": 12,
-            "published": 1
+            "rejected": 14,
+            "published": 0
           },
           "4h": {
             "evaluated": 245,
@@ -4701,7 +4792,7 @@
         "convention": "Biaya dalam satuan harga, ditetapkan sekali pada harga referensi dan tetap untuk seluruh replay; asumsi UI, bukan tarif venue yang diverifikasi."
       },
       "result": {
-        "version": "3.0.0",
+        "version": "4.2.0",
         "market": "XRPUSDT",
         "evaluatedAt": 1795448501.471,
         "mode": "technical-replay",
@@ -4709,7 +4800,7 @@
           {
             "id": "gm3-sim:XRPUSDT:4h:1794643200:sell:break-retest",
             "setupKey": "4h:break-retest:-1:1794614400",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "XRPUSDT",
             "timeframe": "4h",
             "executionTimeframe": "4h",
@@ -4730,10 +4821,10 @@
             "sl": 1.0206,
             "tp": 0.9399,
             "risk": 0.0246,
-            "riskWithCosts": 0.02695823,
+            "riskWithCosts": 0.02695822,
             "netRR": 2.00096538,
             "atr": 0.02463409,
-            "tick": 0.00009999999999999999,
+            "tick": 0.0001,
             "costs": {
               "spread": 0.00015052499999999999,
               "commission": 0.002007,
@@ -4765,7 +4856,7 @@
             },
             "reasons": [
               "Break struktur terkonfirmasi",
-              "Retest terpisah dan rejection",
+              "Retest bertahan dan harga melanjutkan arah breakout",
               "HTF terkonfirmasi",
               "SL di luar invalidasi struktur + buffer",
               "TP dan RR setelah biaya"
@@ -4775,7 +4866,7 @@
             "filledAt": 1794657600,
             "resolvedAt": 1794700800,
             "exit": 0.9399,
-            "r": 2.00096501,
+            "r": 2.00096575,
             "ambiguous": false,
             "fillObservedAt": 1794672000,
             "fillPrice": 0.996,
@@ -4784,7 +4875,7 @@
           {
             "id": "gm3-sim:XRPUSDT:1h:1794682800:sell:break-retest",
             "setupKey": "1h:break-retest:-1:1794672000",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "XRPUSDT",
             "timeframe": "1h",
             "executionTimeframe": "1h",
@@ -4808,7 +4899,7 @@
             "riskWithCosts": 0.01575822,
             "netRR": 2.00165152,
             "atr": 0.0133754,
-            "tick": 0.00009999999999999999,
+            "tick": 0.0001,
             "costs": {
               "spread": 0.00015052499999999999,
               "commission": 0.002007,
@@ -4840,24 +4931,99 @@
             },
             "reasons": [
               "Break struktur terkonfirmasi",
-              "Retest terpisah dan rejection",
+              "Retest bertahan dan harga melanjutkan arah breakout",
               "HTF terkonfirmasi",
               "SL di luar invalidasi struktur + buffer",
               "TP dan RR setelah biaya"
             ],
-            "status": "expired",
-            "lastEvaluatedAt": 1794708000,
+            "status": "cancelled",
+            "lastEvaluatedAt": 1794690000,
             "filledAt": null,
-            "resolvedAt": 1794704400,
+            "resolvedAt": 1794690000,
             "exit": null,
             "r": null,
             "ambiguous": false,
-            "resolution": "Limit tidak tersentuh sebelum kedaluwarsa."
+            "resolution": "Harga sudah mencapai target sebelum limit terisi."
+          },
+          {
+            "id": "gm3-sim:XRPUSDT:1h:1794697200:sell:break-retest",
+            "setupKey": "1h:break-retest:-1:1794690000",
+            "version": "4.2.0",
+            "market": "XRPUSDT",
+            "timeframe": "1h",
+            "executionTimeframe": "1h",
+            "side": "sell",
+            "method": "break-retest",
+            "mode": "technical-replay",
+            "tier": "TECHNICAL REPLAY",
+            "score": 93,
+            "scoreMeaning": "Skor konfluensi aturan, bukan probabilitas win.",
+            "sourceClosedAt": 1794697200,
+            "issuedAt": 1794697200,
+            "createdAt": 1794697200,
+            "validFrom": 1794697200,
+            "expiresAt": 1794718800,
+            "entry": 0.9142,
+            "entryLow": 0.91289845,
+            "entryHigh": 0.91550155,
+            "sl": 0.9355,
+            "tp": 0.8647,
+            "risk": 0.0213,
+            "riskWithCosts": 0.02365822,
+            "netRR": 2.00110004,
+            "atr": 0.01626941,
+            "tick": 0.0001,
+            "costs": {
+              "spread": 0.00015052499999999999,
+              "commission": 0.002007,
+              "slippage": 0.00020070000000000003,
+              "assumed": true,
+              "description": "Biaya input pengguna, dalam satuan harga. Bukan verifikasi biaya broker."
+            },
+            "targetBasis": "2R net projection; no confirmed opposing pivot in supplied window",
+            "htf": [
+              {
+                "timeframe": "4h",
+                "trend": -1,
+                "status": "confirmed",
+                "closedAt": 1794686400
+              },
+              {
+                "timeframe": "1d",
+                "trend": -1,
+                "status": "confirmed",
+                "closedAt": 1794614400
+              }
+            ],
+            "fundamental": {
+              "bias": "neutral",
+              "knownAt": 1794697200,
+              "reason": "Replay teknikal: fundamental historis tidak diuji.",
+              "eventIds": [],
+              "replay": true
+            },
+            "reasons": [
+              "Break struktur terkonfirmasi",
+              "Retest bertahan dan harga melanjutkan arah breakout",
+              "HTF terkonfirmasi",
+              "SL di luar invalidasi struktur + buffer",
+              "TP dan RR setelah biaya"
+            ],
+            "status": "sl",
+            "lastEvaluatedAt": 1794704400,
+            "filledAt": 1794697200,
+            "resolvedAt": 1794704400,
+            "exit": 0.9357007,
+            "r": -1.00000021,
+            "ambiguous": false,
+            "fillObservedAt": 1794700800,
+            "fillPrice": 0.9142,
+            "resolution": "SL tetap tersentuh; gap/slippage dihitung."
           },
           {
             "id": "gm3-sim:XRPUSDT:4h:1794729600:sell:break-retest",
-            "setupKey": "4h:break-retest:-1:1794672000",
-            "version": "3.0.0",
+            "setupKey": "4h:break-retest:-1:1794657600",
+            "version": "4.2.0",
             "market": "XRPUSDT",
             "timeframe": "4h",
             "executionTimeframe": "4h",
@@ -4872,16 +5038,16 @@
             "createdAt": 1794729600,
             "validFrom": 1794729600,
             "expiresAt": 1794816000,
-            "entry": 0.9651,
-            "entryLow": 0.962684,
-            "entryHigh": 0.967516,
-            "sl": 0.9953,
-            "tp": 0.8978,
+            "entry": 0.9782,
+            "entryLow": 0.975784,
+            "entryHigh": 0.980616,
+            "sl": 1.0084,
+            "tp": 0.9109,
             "risk": 0.0302,
-            "riskWithCosts": 0.03255823,
+            "riskWithCosts": 0.03255822,
             "netRR": 2.00079934,
             "atr": 0.03023122,
-            "tick": 0.00009999999999999999,
+            "tick": 0.0001,
             "costs": {
               "spread": 0.00015052499999999999,
               "commission": 0.002007,
@@ -4913,26 +5079,26 @@
             },
             "reasons": [
               "Break struktur terkonfirmasi",
-              "Retest terpisah dan rejection",
+              "Retest bertahan dan harga melanjutkan arah breakout",
               "HTF terkonfirmasi",
               "SL di luar invalidasi struktur + buffer",
               "TP dan RR setelah biaya"
             ],
-            "status": "sl",
-            "lastEvaluatedAt": 1794988800,
-            "filledAt": 1794729600,
-            "resolvedAt": 1794988800,
-            "exit": 0.9955007,
-            "r": -0.99999985,
+            "status": "tp",
+            "lastEvaluatedAt": 1795190400,
+            "filledAt": 1794744000,
+            "resolvedAt": 1795190400,
+            "exit": 0.9109,
+            "r": 2.00079964,
             "ambiguous": false,
-            "fillObservedAt": 1794744000,
-            "fillPrice": 0.9651,
-            "resolution": "SL tetap tersentuh; gap/slippage dihitung."
+            "fillObservedAt": 1794758400,
+            "fillPrice": 0.9782,
+            "resolution": "TP tetap tersentuh setelah entry."
           },
           {
             "id": "gm3-sim:XRPUSDT:1h:1795208400:sell:break-retest",
             "setupKey": "1h:break-retest:-1:1795201200",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "XRPUSDT",
             "timeframe": "1h",
             "executionTimeframe": "1h",
@@ -4956,7 +5122,7 @@
             "riskWithCosts": 0.01675823,
             "netRR": 2.00155297,
             "atr": 0.01440861,
-            "tick": 0.00009999999999999999,
+            "tick": 0.0001,
             "costs": {
               "spread": 0.00015052499999999999,
               "commission": 0.002007,
@@ -4988,7 +5154,7 @@
             },
             "reasons": [
               "Break struktur terkonfirmasi",
-              "Retest terpisah dan rejection",
+              "Retest bertahan dan harga melanjutkan arah breakout",
               "HTF terkonfirmasi",
               "SL di luar invalidasi struktur + buffer",
               "TP dan RR setelah biaya"
@@ -5009,7 +5175,7 @@
           {
             "id": "gm3-sim:XRPUSDT:5m:1795448100:sell:liquidity-sweep",
             "setupKey": "5m:liquidity-sweep:-1:1795447500",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "XRPUSDT",
             "timeframe": "5m",
             "executionTimeframe": "5m",
@@ -5030,10 +5196,10 @@
             "sl": 1.0144,
             "tp": 0.9841,
             "risk": 0.0108,
-            "riskWithCosts": 0.01315823,
+            "riskWithCosts": 0.01315822,
             "netRR": 1.31799502,
             "atr": 0.00800343,
-            "tick": 0.00009999999999999999,
+            "tick": 0.0001,
             "costs": {
               "spread": 0.00015052499999999999,
               "commission": 0.002007,
@@ -5078,6 +5244,7 @@
             "r": null,
             "ambiguous": false,
             "rejectionReasons": [
+              "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
               "Arah timeframe atas berlawanan.",
               "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
               "Partisipasi volume crypto terlalu rendah.",
@@ -5087,7 +5254,7 @@
           {
             "id": "gm3-sim:XRPUSDT:15m:1795438800:buy:liquidity-sweep",
             "setupKey": "15m:liquidity-sweep:1:1795437900",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "XRPUSDT",
             "timeframe": "15m",
             "executionTimeframe": "15m",
@@ -5111,7 +5278,7 @@
             "riskWithCosts": 0.01315823,
             "netRR": 0.00322802,
             "atr": 0.00315727,
-            "tick": 0.00009999999999999999,
+            "tick": 0.0001,
             "costs": {
               "spread": 0.00015052499999999999,
               "commission": 0.002007,
@@ -5156,6 +5323,7 @@
             "r": null,
             "ambiguous": false,
             "rejectionReasons": [
+              "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
               "SL struktural terlalu jauh dibanding ATR.",
               "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
               "Konfluensi teknikal belum memenuhi ambang kualitas."
@@ -5164,7 +5332,7 @@
           {
             "id": "gm3-sim:XRPUSDT:15m:1795439700:buy:liquidity-sweep",
             "setupKey": "15m:liquidity-sweep:1:1795437900",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "XRPUSDT",
             "timeframe": "15m",
             "executionTimeframe": "15m",
@@ -5188,7 +5356,7 @@
             "riskWithCosts": 0.01315823,
             "netRR": -0.08036988,
             "atr": 0.00328175,
-            "tick": 0.00009999999999999999,
+            "tick": 0.0001,
             "costs": {
               "spread": 0.00015052499999999999,
               "commission": 0.002007,
@@ -5240,7 +5408,7 @@
           {
             "id": "gm3-sim:XRPUSDT:15m:1795439700:buy:trend-pullback",
             "setupKey": "15m:trend-pullback:1:1795437900",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "XRPUSDT",
             "timeframe": "15m",
             "executionTimeframe": "15m",
@@ -5264,7 +5432,7 @@
             "riskWithCosts": 0.01315823,
             "netRR": -0.04997065,
             "atr": 0.00328175,
-            "tick": 0.00009999999999999999,
+            "tick": 0.0001,
             "costs": {
               "spread": 0.00015052499999999999,
               "commission": 0.002007,
@@ -5296,7 +5464,7 @@
             },
             "reasons": [
               "Tren dan impuls searah",
-              "Pullback lalu reclaim struktur",
+              "Pullback menembus swing tiga candle",
               "HTF terkonfirmasi",
               "SL di luar invalidasi struktur + buffer",
               "TP dan RR setelah biaya"
@@ -5316,7 +5484,7 @@
           {
             "id": "gm3-sim:XRPUSDT:1h:1795420800:sell:liquidity-sweep",
             "setupKey": "1h:liquidity-sweep:-1:1795413600",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "XRPUSDT",
             "timeframe": "1h",
             "executionTimeframe": "1h",
@@ -5340,7 +5508,7 @@
             "riskWithCosts": 0.01315823,
             "netRR": 0.79360818,
             "atr": 0.00871424,
-            "tick": 0.00009999999999999999,
+            "tick": 0.0001,
             "costs": {
               "spread": 0.00015052499999999999,
               "commission": 0.002007,
@@ -5385,6 +5553,7 @@
             "r": null,
             "ambiguous": false,
             "rejectionReasons": [
+              "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
               "Tren timeframe atas belum searah.",
               "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
               "Konfluensi teknikal belum memenuhi ambang kualitas."
@@ -5393,7 +5562,7 @@
           {
             "id": "gm3-sim:XRPUSDT:1h:1795424400:buy:break-retest",
             "setupKey": "1h:break-retest:1:1795410000",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "XRPUSDT",
             "timeframe": "1h",
             "executionTimeframe": "1h",
@@ -5417,7 +5586,7 @@
             "riskWithCosts": 0.01315823,
             "netRR": 0.40601791,
             "atr": 0.00861322,
-            "tick": 0.00009999999999999999,
+            "tick": 0.0001,
             "costs": {
               "spread": 0.00015052499999999999,
               "commission": 0.002007,
@@ -5449,7 +5618,7 @@
             },
             "reasons": [
               "Break struktur terkonfirmasi",
-              "Retest terpisah dan rejection",
+              "Retest bertahan dan harga melanjutkan arah breakout",
               "HTF terkonfirmasi",
               "SL di luar invalidasi struktur + buffer",
               "TP dan RR setelah biaya"
@@ -5462,6 +5631,7 @@
             "r": null,
             "ambiguous": false,
             "rejectionReasons": [
+              "Harga sudah ditutup kembali di dalam range sebelum retest.",
               "Arah timeframe atas berlawanan.",
               "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
               "Konfluensi teknikal belum memenuhi ambang kualitas."
@@ -5470,7 +5640,7 @@
           {
             "id": "gm3-sim:XRPUSDT:1h:1795435200:buy:break-retest",
             "setupKey": "1h:break-retest:1:1795410000",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "XRPUSDT",
             "timeframe": "1h",
             "executionTimeframe": "1h",
@@ -5494,7 +5664,7 @@
             "riskWithCosts": 0.01315823,
             "netRR": 0.40601791,
             "atr": 0.00811714,
-            "tick": 0.00009999999999999999,
+            "tick": 0.0001,
             "costs": {
               "spread": 0.00015052499999999999,
               "commission": 0.002007,
@@ -5526,7 +5696,7 @@
             },
             "reasons": [
               "Break struktur terkonfirmasi",
-              "Retest terpisah dan rejection",
+              "Retest bertahan dan harga melanjutkan arah breakout",
               "HTF terkonfirmasi",
               "SL di luar invalidasi struktur + buffer",
               "TP dan RR setelah biaya"
@@ -5539,6 +5709,7 @@
             "r": null,
             "ambiguous": false,
             "rejectionReasons": [
+              "Harga sudah ditutup kembali di dalam range sebelum retest.",
               "Arah timeframe atas berlawanan.",
               "Ruang ke zona lawan tidak memenuhi RR bersih minimum.",
               "Konfluensi teknikal belum memenuhi ambang kualitas."
@@ -5547,7 +5718,7 @@
           {
             "id": "gm3-sim:XRPUSDT:4h:1795276800:buy:liquidity-sweep",
             "setupKey": "4h:liquidity-sweep:1:1795233600",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "XRPUSDT",
             "timeframe": "4h",
             "executionTimeframe": "4h",
@@ -5571,7 +5742,7 @@
             "riskWithCosts": 0.05765823,
             "netRR": 1.02400785,
             "atr": 0.02747488,
-            "tick": 0.00009999999999999999,
+            "tick": 0.0001,
             "costs": {
               "spread": 0.00015052499999999999,
               "commission": 0.002007,
@@ -5624,7 +5795,7 @@
           {
             "id": "gm3-sim:XRPUSDT:1d:1795046400:sell:break-retest",
             "setupKey": "1d:break-retest:-1:1794614400",
-            "version": "3.0.0",
+            "version": "4.2.0",
             "market": "XRPUSDT",
             "timeframe": "1d",
             "executionTimeframe": "1d",
@@ -5645,10 +5816,10 @@
             "sl": 1.0534,
             "tp": 0.9001,
             "risk": 0.0595,
-            "riskWithCosts": 0.06185822,
+            "riskWithCosts": 0.06185823,
             "netRR": 1.48149215,
             "atr": 0.05950782,
-            "tick": 0.00009999999999999999,
+            "tick": 0.0001,
             "costs": {
               "spread": 0.00015052499999999999,
               "commission": 0.002007,
@@ -5674,7 +5845,7 @@
             },
             "reasons": [
               "Break struktur terkonfirmasi",
-              "Retest terpisah dan rejection",
+              "Retest bertahan dan harga melanjutkan arah breakout",
               "HTF terkonfirmasi",
               "SL di luar invalidasi struktur + buffer",
               "TP dan RR setelah biaya"
@@ -5693,6 +5864,11 @@
           }
         ],
         "rejections": [
+          {
+            "timeframe": "5m",
+            "reason": "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
+            "count": 4
+          },
           {
             "timeframe": "5m",
             "reason": "Tren timeframe atas belum searah.",
@@ -5717,6 +5893,16 @@
             "timeframe": "5m",
             "reason": "Konfluensi teknikal belum memenuhi ambang kualitas.",
             "count": 23
+          },
+          {
+            "timeframe": "5m",
+            "reason": "Harga sudah ditutup kembali di dalam range sebelum retest.",
+            "count": 5
+          },
+          {
+            "timeframe": "5m",
+            "reason": "Pullback belum ditutup melewati swing tiga candle sebelumnya.",
+            "count": 2
           },
           {
             "timeframe": "5m",
@@ -5745,6 +5931,16 @@
           },
           {
             "timeframe": "15m",
+            "reason": "Harga sudah ditutup kembali di dalam range sebelum retest.",
+            "count": 2
+          },
+          {
+            "timeframe": "15m",
+            "reason": "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
+            "count": 4
+          },
+          {
+            "timeframe": "15m",
             "reason": "Tren timeframe atas belum searah.",
             "count": 5
           },
@@ -5760,8 +5956,8 @@
           },
           {
             "timeframe": "1h",
-            "reason": "Masih ada limit/posisi dari timeframe yang sama; menunggu selesai.",
-            "count": 1
+            "reason": "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
+            "count": 4
           },
           {
             "timeframe": "1h",
@@ -5775,7 +5971,17 @@
           },
           {
             "timeframe": "1h",
+            "reason": "Pullback belum ditutup melewati swing tiga candle sebelumnya.",
+            "count": 2
+          },
+          {
+            "timeframe": "1h",
             "reason": "Tren timeframe atas belum searah.",
+            "count": 2
+          },
+          {
+            "timeframe": "1h",
+            "reason": "Harga sudah ditutup kembali di dalam range sebelum retest.",
             "count": 2
           },
           {
@@ -5795,8 +6001,33 @@
           },
           {
             "timeframe": "4h",
+            "reason": "Harga sudah ditutup kembali di dalam range sebelum retest.",
+            "count": 6
+          },
+          {
+            "timeframe": "4h",
+            "reason": "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
+            "count": 2
+          },
+          {
+            "timeframe": "4h",
             "reason": "Arah timeframe atas berlawanan.",
             "count": 5
+          },
+          {
+            "timeframe": "4h",
+            "reason": "Pullback belum ditutup melewati swing tiga candle sebelumnya.",
+            "count": 2
+          },
+          {
+            "timeframe": "4h",
+            "reason": "Masih ada limit/posisi dari timeframe yang sama; menunggu selesai.",
+            "count": 2
+          },
+          {
+            "timeframe": "1d",
+            "reason": "Sweep belum ditutup melewati struktur dua candle sebelumnya.",
+            "count": 3
           },
           {
             "timeframe": "1d",
@@ -5815,31 +6046,36 @@
           },
           {
             "timeframe": "1d",
+            "reason": "Harga sudah ditutup kembali di dalam range sebelum retest.",
+            "count": 5
+          },
+          {
+            "timeframe": "1d",
             "reason": "Partisipasi volume crypto terlalu rendah.",
             "count": 1
           }
         ],
         "metrics": {
-          "totalSignals": 4,
-          "closed": 3,
-          "wins": 1,
+          "totalSignals": 5,
+          "closed": 4,
+          "wins": 2,
           "losses": 2,
           "flat": 0,
           "pending": 0,
           "active": 0,
-          "expired": 1,
-          "cancelled": 0,
+          "expired": 0,
+          "cancelled": 1,
           "unresolved": 0,
-          "winRate": 33.33333333,
+          "winRate": 50,
           "winRateCI95": [
-            6.14919447,
-            79.23403992
+            15.00389892,
+            84.99610108
           ],
-          "netR": 0.00096546,
-          "expectancyR": 0.00032182,
-          "profitFactor": 1.00048273,
+          "netR": 2.00176548,
+          "expectancyR": 0.50044137,
+          "profitFactor": 2.00088279,
           "profitFactorUnbounded": false,
-          "maxDrawdownR": 1.99999955,
+          "maxDrawdownR": 1.00000021,
           "ambiguousBars": 0,
           "targetWinRate": 80,
           "observedAtLeast80": false,
@@ -5945,8 +6181,8 @@
           "1h": {
             "evaluated": 245,
             "patterns": 13,
-            "rejected": 11,
-            "published": 2
+            "rejected": 10,
+            "published": 3
           },
           "4h": {
             "evaluated": 245,

@@ -63,6 +63,17 @@ test('expired simulation is shown as EXPIRED, not a loss or win', () => {
   assert.equal(visual.labels[0].color, '#94a3b8');
 });
 
+test("selected history ends at its recorded resolution on every chart timeframe", () => {
+  for (const period of [300, 1800, 3600]) {
+    const resolved = { ...signal, resolvedAt: 1500 };
+    const visual = signalVisuals([resolved], { bars, period, selectedId: signal.id });
+    assert.ok(visual.lines.every(line => line.x1 === 900000 && line.x2 === 1500000 && line.extend === "none"));
+    assert.ok(visual.boxes.every(box => box.left === 900000 && box.right === 1500000));
+    assert.equal(visual.lines.length, 3);
+    assert.equal(visual.boxes.length, 3);
+  }
+});
+
 test('native replay to actual chart adapter: original snapshots create real markers and fixed lines', async () => {
   const { readFileSync } = await import('node:fs');
   const { evaluateGoldenSignals } = await import('../lib/golden-engine.mjs');

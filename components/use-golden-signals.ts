@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { evaluateGoldenSignals, GOLDEN_FRAMES, candleLimit } from "../lib/golden-engine.mjs";
 import { buildMacroContext } from "../lib/fundamentals.mjs";
+import { applyDollarTrend, measureDollarTrend } from "../lib/dollar-context.mjs";
 import { GOLDEN_VERSION, readGoldenLedger, validateCosts } from "../lib/golden-display.mjs";
-import { frames as durations } from "../lib/instruments.mjs";
+import { byId, frames as durations } from "../lib/instruments.mjs";
 import type { Market } from "../lib/types";
 import type { FundamentalSnapshot, GoldenCosts, GoldenReport, GoldenState } from "../lib/golden-types";
 import { fetchHistory } from "./use-market";
@@ -14,9 +15,11 @@ const sessions = new Map<string, GoldenState>();
 const frameSeconds = durations as Record<string, number>;
 const empty = (key: string, market: Market, source: string): GoldenState => ({
   key, market, source, loading: true, refreshing: false, report: null, snapshot: null,
-  frames: {}, observations: [], error: "", storageError: "", updatedAt: 0, signals: [], ledgerStartedAt: 0, costKey: "",
+  frames: {}, observations: [], dollarObservations: [], error: "", storageError: "", updatedAt: 0, signals: [], ledgerStartedAt: 0, costKey: "",
 });
 const storageKey = (key: string) => "azusa:" + GOLDEN_VERSION + ":ledger:" + key;
+const observationAt = <T extends { observedAt: number }>(items: T[], at: number): T | undefined =>
+  [...items].reverse().find(item => item.observedAt <= at);
 
 export function useGoldenSignals(market: Market, provider: string, source: string, enabled: boolean, costs: GoldenCosts | null) {
   const selectedProvider = market.category === "Crypto" ? source === "OKX Spot" || provider === "okx" ? "okx" : "binance" : "auto";
@@ -56,6 +59,7 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
     current.loading = !current.updatedAt;
     let busy = false;
     let nextNewsAt = 0;
+    let nextDollarAt = 0;
     const publish = () => { if (!signal.aborted) setState({ ...current, frames: { ...current.frames } }); };
     publish();
 
@@ -113,6 +117,25 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
           }
         }
       })());
+      if (market.id === "XAUUSD" && now >= nextDollarAt) tasks.push((async () => {
+        nextDollarAt = now + 60;
+        try {
+          const history = await fetchHistory(byId.DXY, "1h", "auto", undefined,
+            AbortSignal.any([signal, AbortSignal.timeout(10000)]), 48);
+          if (history.stale || history.source !== "biquote MT5" || history.observation) throw new Error("DXY belum segar.");
+          if (signal.aborted) return;
+          const observedAt = Date.now() / 1000;
+          const trend = measureDollarTrend(history.bars, observedAt);
+          current.dollarObservations = [...current.dollarObservations, trend].slice(-256);
+          if (trend.status === "ready" && trend.closedAt !== null) {
+            nextDollarAt = Math.max(observedAt + 30, trend.closedAt + 3600 + 5);
+          }
+        } catch {
+          if (!signal.aborted) current.dollarObservations = [
+            ...current.dollarObservations, measureDollarTrend([], Date.now() / 1000),
+          ].slice(-256);
+        }
+      })());
       // Each promise handles its own failure, so a missing W1 never hides M5 coverage.
       await Promise.allSettled(tasks);
       if (signal.aborted) { busy = false; return; }
@@ -121,9 +144,10 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
         const activeCosts = currentCosts.current;
         if (!validateCosts(activeCosts)) throw new Error("Isi asumsi biaya sebelum mengaktifkan sinyal.");
         const macroAt = (at: number, instrument: Market | string) => {
-          const snapshot = [...current.observations].reverse().find(item => item.observedAt <= at);
-          const context = buildMacroContext(snapshot ?? null, at, instrument);
-          return current.reviewRequired ? { ...context, allowNewSignals: false, blocked: true, reason: current.storageError } : context;
+          const snapshot = observationAt(current.observations, at);
+          const calendar = buildMacroContext(snapshot ?? null, at, instrument);
+          const context = market.id === "XAUUSD" ? applyDollarTrend(calendar, observationAt(current.dollarObservations, at), at) : calendar;
+          return current.reviewRequired ? { ...context, calendarDecision: undefined, allowNewSignals: false, blocked: true, reason: current.storageError } : context;
         };
         const result = evaluateGoldenSignals({ market, frames: Object.fromEntries(GOLDEN_FRAMES.map((frame: string) => [frame, current.frames[frame]?.bars ?? []])),
           frameAvailability: Object.fromEntries(GOLDEN_FRAMES.map((frame: string) => [frame, {
@@ -167,8 +191,10 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
   }, [key]);
   const current = state.key === key ? state : sessions.get(key) ?? empty(key, market, expectedSource);
   const context = useMemo(() => {
-    const macro = buildMacroContext(current.snapshot, Date.now() / 1000, market);
+    const at = Date.now() / 1000;
+    const calendar = buildMacroContext(current.snapshot, at, market);
+    const macro = market.id === "XAUUSD" ? applyDollarTrend(calendar, observationAt(current.dollarObservations, at), at) : calendar;
     return current.reviewRequired ? { ...macro, allowNewSignals: false, blocked: true, reason: current.storageError } : macro;
-  }, [current.snapshot, current.updatedAt, current.reviewRequired, current.storageError, market]);
+  }, [current.snapshot, current.dollarObservations, current.updatedAt, current.reviewRequired, current.storageError, market]);
   return { ...current, enabled, supported, context, refresh };
 }
