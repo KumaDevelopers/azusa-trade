@@ -625,3 +625,8 @@ label input, label select, label textarea { width: 100%; }
 .golden-replay-note { margin: 10px 0; color: var(--muted); font-size: .68rem; line-height: 1.5; }
 .golden-replay-note label { display:flex; gap: 6px; align-items:center; }
 .golden-replay-note p { margin: 4px 0; }
+
+/* Keep the native WATCH checkbox compact inside the indicator manager. */
+.golden-watch-toggle { display: flex; align-items: center; gap: 8px; padding: 0 12px; width: fit-content; }
+.golden-watch-toggle input[type="checkbox"], .golden-replay-note label input[type="checkbox"] { width: 14px; height: 14px; flex: 0 0 14px; margin: 0; padding: 0; accent-color: #dfba74; }
+.golden-trade-status.status-pending, .golden-trade-status.status-active { color: #f59e0b; }

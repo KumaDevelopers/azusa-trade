@@ -79,7 +79,7 @@ export default function Terminal() {
   const [goldenCosts, setGoldenCosts, costsReady] = usePersisted<Record<string, GoldenCosts>>("golden-moment-costs-v3", {});
   const [selectedGolden, setSelectedGolden] = useState("");
   const [showGoldenReplay, setShowGoldenReplay] = useState(true);
-  const [showGoldenWatch, setShowGoldenWatch] = useState(true);
+  const [showGoldenWatch, setShowGoldenWatch] = useState(false);
   const [goldenTab, setGoldenTab] = useState<"signals" | "prediction">("signals");
   const [showDrawingsManager, setShowDrawingsManager] = useState(false);
   const [focusIndicator, setFocusIndicator] = useState("");
@@ -256,7 +256,7 @@ export default function Terminal() {
   function useNativeGolden() {
     const companionIds = new Set(scripts.filter(script => script.language === "pine" && /GOLDEN_MOMENT_V3/.test(script.source)).map(script => script.id));
     setIndicators(items => items.map(item => companionIds.has(item.kind) ? { ...item, visible: false } : item));
-    setGoldenEnabled(true); setShowGoldenReplay(true); setShowGoldenWatch(true); setHideAllIndicators(false);
+    setGoldenEnabled(true); setShowGoldenReplay(true); setShowGoldenWatch(false); setHideAllIndicators(false);
     golden.refresh(); setGoldenTab("signals"); setDialog("golden");
     tell("Golden native aktif. Pine companion dijeda; indikator lain tidak diubah.");
   }
@@ -480,7 +480,7 @@ export default function Terminal() {
             {lower === "editor" && <ScriptEditor runnerKey={runnerKey} onRunnerKey={setRunnerKey} requested={requested} scripts={scripts} onSave={saveScript} onRun={runScript} onStop={id => setIndicators(items => items.map(item => item.kind === id ? { ...item, visible: false } : item))} onDelete={id => {
               setScripts(items => items.filter(item => item.id !== id)); setIndicators(items => items.filter(item => item.kind !== id)); setRequested(null);
             }} onLog={onLog}/>}
-            {lower === "manager" && <><div className="manager-entry"><div className="manager-row"><span className="plot-dot" style={{ background: "#dfba74" }}/><div className="manager-title"><strong>Golden Moment · Native</strong><small>Semua timeframe · fundamental biquote · bukan PineTS</small></div><button className="subtle-button" onClick={useNativeGolden}>Gunakan Golden native</button><button className="icon-btn tiny" title="Visibilitas Golden" onClick={() => setGoldenEnabled(v => !v)}>{goldenEnabled ? <Eye size={16}/> : <EyeOff size={16}/>}</button></div><p className="runtime-error">{golden.loading ? "Memuat candle dan kalender…" : `${golden.signals.length} live · ${golden.replayReport?.signals.length ?? 0} SIM · ${goldenRendered.visuals?.labels.length ?? 0} label chart · ${golden.context.reason}`}</p><label className="golden-replay-note"><input type="checkbox" checked={showGoldenWatch} onChange={e => setShowGoldenWatch(e.target.checked)}/> Tampilkan WATCH (kandidat ditolak, bukan sinyal)</label></div><IndicatorManager focusUid={focusIndicator} configs={indicators} scripts={scripts} stats={indicatorState.stats} onChange={updateIndicator} onRemove={uid => setIndicators(items => items.filter(item => item.uid !== uid))} timezone={prefs.tz}/></>}
+            {lower === "manager" && <><div className="manager-entry"><div className="manager-row"><span className="plot-dot" style={{ background: "#dfba74" }}/><div className="manager-title"><strong>Golden Moment · Native v3.7</strong><small>Semua timeframe · fundamental biquote · bukan PineTS</small></div><button className="subtle-button" onClick={useNativeGolden}>Gunakan Golden native</button><button className="icon-btn tiny" title="Visibilitas Golden" onClick={() => setGoldenEnabled(v => !v)}>{goldenEnabled ? <Eye size={16}/> : <EyeOff size={16}/>}</button></div><p className="runtime-error">{golden.loading ? "Memuat candle dan kalender…" : `${golden.signals.filter(s => s.status === "pending" || s.status === "active").length} live aktif/pending · ${golden.signals.length} total live · ${golden.replayReport?.signals.length ?? 0} SIM · ${goldenRendered.visuals?.labels.filter(l => !l.id.startsWith("watch:")).length ?? 0} label sinyal dalam data chart · ${golden.context.reason}`}</p><label className="golden-replay-note golden-watch-toggle"><input type="checkbox" checked={showGoldenWatch} onChange={e => setShowGoldenWatch(e.target.checked)}/> Tampilkan WATCH (kandidat ditolak, bukan sinyal)</label></div><IndicatorManager focusUid={focusIndicator} configs={indicators} scripts={scripts} stats={indicatorState.stats} onChange={updateIndicator} onRemove={uid => setIndicators(items => items.filter(item => item.uid !== uid))} timezone={prefs.tz}/></>}
             {lower === "paper" && <PaperPanel key={market.id} market={market} last={last} live={live} positions={positions} timezone={prefs.tz} onOpen={item => { setPositions(items => [...items, item]); tell("Posisi simulasi dibuka."); }} onClose={closePosition}/>}
             {lower === "test" && <BacktestPanel key={chartKey} bars={marketState.bars} market={market} frame={frame} timezone={prefs.tz}/>}
             {lower === "journal" && <JournalPanel positions={positions} note={note} onNote={setNote} timezone={prefs.tz}/>}

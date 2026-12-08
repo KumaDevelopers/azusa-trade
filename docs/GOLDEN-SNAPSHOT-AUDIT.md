@@ -1,6 +1,6 @@
 # Audit snapshot asli — Golden Moment
 
-Hasil deskriptif: **8 sinyal, 5 selesai (0 untung / 5 rugi), net -5.00R**. Winrate sampel: **0.00%**. **Target 80% belum terbukti.**
+Hasil deskriptif: **17 sinyal, 13 selesai (4 untung / 9 rugi), net -1.00R**. Winrate sampel: **30.77%**. **Target 80% belum terbukti.**
 
 Audit ini hanya smoke/replay teknikal pada data bawaan. Tidak ada fundamental historis point-in-time maupun data gold; hasil ini tidak menilai performa sinyal live teknikal+fundamental. Tidak ada pencarian parameter, penggandaan candle, agregasi timeframe, atau penggeseran tanggal untuk memperbaiki hasil.
 
@@ -39,15 +39,15 @@ Waktu evaluasi memakai timestamp pengambilan asli per simbol:
 
 | Simbol | Sinyal | Selesai | Untung | Rugi | Winrate | Net R | Pending / aktif | Expired / batal / unresolved |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| BTCUSDT | 3 | 2 | 0 | 2 | 0.00% | -2.00 | 0 / 0 | 1 / 0 / 0 |
-| ETHUSDT | 0 | 0 | 0 | 0 | — | 0.00 | 0 / 0 | 0 / 0 / 0 |
-| SOLUSDT | 2 | 2 | 0 | 2 | 0.00% | -2.00 | 0 / 0 | 0 / 0 / 0 |
-| BNBUSDT | 1 | 0 | 0 | 0 | — | 0.00 | 0 / 0 | 1 / 0 / 0 |
-| XRPUSDT | 2 | 1 | 0 | 1 | 0.00% | -1.00 | 0 / 0 | 1 / 0 / 0 |
+| BTCUSDT | 5 | 4 | 1 | 3 | 25.00% | -1.00 | 0 / 0 | 1 / 0 / 0 |
+| ETHUSDT | 1 | 1 | 0 | 1 | 0.00% | -1.00 | 0 / 0 | 0 / 0 / 0 |
+| SOLUSDT | 5 | 5 | 2 | 3 | 40.00% | 1.00 | 0 / 0 | 0 / 0 / 0 |
+| BNBUSDT | 2 | 0 | 0 | 0 | — | 0.00 | 0 / 0 | 2 / 0 / 0 |
+| XRPUSDT | 4 | 3 | 1 | 2 | 33.33% | 0.00 | 0 / 0 | 1 / 0 / 0 |
 
-Gabungan equal-risk 1R/sinyal: expectancy -1.00R; profit factor 0.00; drawdown urutan hasil 5.00R. Gabungan ini bukan simulasi modal/portofolio. Hasil pending, aktif, expired, batal, dan unresolved tidak dimasukkan sebagai kemenangan.
+Gabungan equal-risk 1R/sinyal: expectancy -0.08R; profit factor 0.89; drawdown urutan hasil 7.00R. Gabungan ini bukan simulasi modal/portofolio. Hasil pending, aktif, expired, batal, dan unresolved tidak dimasukkan sebagai kemenangan.
 
-Interval Wilson 95% deskriptif: 0.00%–43.45%. Karena observasi dapat berkorelasi dan jumlahnya terbatas, interval ini tidak memvalidasi target winrate.
+Interval Wilson 95% deskriptif: 12.68%–57.63%. Karena observasi dapat berkorelasi dan jumlahnya terbatas, interval ini tidak memvalidasi target winrate.
 
 ## Asumsi biaya
 
@@ -66,12 +66,21 @@ Biaya diambil tepat dari `initialGoldenCosts(market, closeM5Terakhir)`, dalam sa
 | Simbol | TF | Metode | Arah | Terbit | Status | Entry | SL | TP | Hasil R |
 | --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | BTCUSDT | 1h | trend-pullback | sell | 2026-11-13 15:00:00 UTC | expired | 69877.13 | 70556.46 | 68085.6 | — |
+| BTCUSDT | 4h | break-retest | sell | 2026-11-15 08:00:00 UTC | tp | 64911.28 | 66389.96 | 61521.05 | 2.00 |
+| BTCUSDT | 4h | break-retest | sell | 2026-11-21 04:00:00 UTC | sl | 59311.85 | 60581.07 | 56340.54 | -1.00 |
 | BTCUSDT | 1h | break-retest | sell | 2026-11-21 06:00:00 UTC | sl | 56349.15 | 57196.7 | 54221.18 | -1.00 |
 | BTCUSDT | 1h | liquidity-sweep | sell | 2026-11-21 16:00:00 UTC | sl | 60240.92 | 61229.29 | 57895 | -1.00 |
+| ETHUSDT | 4h | break-retest | sell | 2026-11-15 08:00:00 UTC | sl | 1808.02 | 1862.55 | 1686.75 | -1.00 |
+| SOLUSDT | 4h | break-retest | sell | 2026-11-10 16:00:00 UTC | tp | 84.92 | 86.56 | 81.12 | 2.00 |
 | SOLUSDT | 1h | trend-pullback | sell | 2026-11-15 05:00:00 UTC | sl | 72.07 | 73.53 | 68.77 | -1.00 |
+| SOLUSDT | 4h | break-retest | sell | 2026-11-15 08:00:00 UTC | sl | 71.53 | 73.87 | 66.33 | -1.00 |
 | SOLUSDT | 15m | break-retest | sell | 2026-11-22 05:45:00 UTC | sl | 69.1 | 69.92 | 66.94 | -1.00 |
+| SOLUSDT | 15m | break-retest | buy | 2026-11-23 06:15:00 UTC | tp | 71.81 | 70.99 | 73.97 | 2.00 |
 | BNBUSDT | 1h | liquidity-sweep | sell | 2026-11-13 15:00:00 UTC | expired | 642.42 | 651.26 | 623.14 | — |
+| BNBUSDT | 4h | break-retest | sell | 2026-11-13 16:00:00 UTC | expired | 649.39 | 661.12 | 623.65 | — |
+| XRPUSDT | 4h | break-retest | sell | 2026-11-14 08:00:00 UTC | tp | 0.996 | 1.0206 | 0.9399 | 2.00 |
 | XRPUSDT | 1h | break-retest | sell | 2026-11-14 19:00:00 UTC | expired | 0.9661 | 0.9795 | 0.9324 | — |
+| XRPUSDT | 4h | break-retest | sell | 2026-11-15 08:00:00 UTC | sl | 0.9651 | 0.9953 | 0.8978 | -1.00 |
 | XRPUSDT | 1h | break-retest | sell | 2026-11-20 21:00:00 UTC | sl | 0.8992 | 0.9136 | 0.8635 | -1.00 |
 
 ## Batas kesimpulan

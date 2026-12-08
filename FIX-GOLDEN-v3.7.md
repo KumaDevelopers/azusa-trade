@@ -1,0 +1,11 @@
+# Golden Moment v3.7 Native
+
+Upgrade from v3.6.1. No dependency changes, no new API key and no Pine script required. Existing live ledger and immutable issued levels remain intact.
+
+- Default score 82 and minimum net RR 1.45 restored after v3.6 overly restrictive filter. Primary HTF must align; secondary may be neutral, but live requires available confirmed data and cannot accept opposite direction. Removed additional 1.85 RR gate for pullbacks. Replay is technical-only and does not require secondary availability; live does. Do not interpret replay as verified live performance.
+- Live evaluates up to three most recent closed source bars (bounded by age; most recent first). Publication is at current time, not historical candle time. No backdated orders or fills. Recheck latest HTF, source direction, last closed M5 price, complete observed M5 path since setup, and reject if that path has touched entry or TP. Original source-based expiry is retained, not extended by late publication. Intrabar movements after last closed M5 are not verified by this test.
+- All previous news, fee, structural stop, limit and target ordering, candle caps (180 gold/forex and 400 crypto) and fixed E/TP/SL remain. No fake signal or conversion of WATCH/SIM to live.
+- Chart keeps orange pending/active, green TP, red SL and selected risk/reward boxes. WATCH hidden by default; toggle still available. Native manager shows v3.7, separate live active/total/SIM/label counts. Panel includes LIVE scan diagnostics and rejection reasons. Checkbox made compact.
+- Test: 68 focused dependency-free tests pass; full suite 107/113 pass, 6 fail due to unavailable Acorn, QuickJS or PineTS dependencies in this environment. No production build or actual Gold live test. Audit: crypto technical-only snapshot 17 plans, 13 closed, 4 wins / 9 losses, 30.77%, net -1.00R. No gold historical snapshot, no historical point-in-time fundamental. The restored filter and scan improve eligibility, not proven win rate. Target 80% is unverified.
+
+Windows: extract ZIP to D:\\Downloads, robocopy azusa-trade-main into repo, run npm run typecheck, npm test, npm run build, then commit/push if all succeed. After deploy use Ctrl+F5 and confirm Native v3.7 in Indicators. Open Golden > Diagnostik scan if no current signal. Do not clear ledger/storage to try to increase signals.

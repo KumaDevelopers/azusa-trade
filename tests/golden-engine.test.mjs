@@ -46,8 +46,8 @@ test("genuine confirmed sweep publishes a limit with structural stop and net RR"
   assert.equal(s.side, "buy"); // M5 crypto is not forcibly reversed.
   assert.equal(s.status, "pending");
   assert.ok(s.sl < s.entry && s.entry < setupFrames()["5m"].at(-1).close && s.entry < s.tp);
-  assert.ok(s.netRR >= 1.70);
-  assert.ok(s.score >= 84);
+  assert.ok(s.netRR >= 1.45);
+  assert.ok(s.score >= 82);
   assert.match(s.scoreMeaning, /bukan probabilitas/);
   assert.equal(s.executionTimeframe, "5m");
 });
@@ -270,7 +270,7 @@ test("failed required HTF fetch cannot approve a candidate using cached confirma
   assert.equal(result.signals.length, 0);
   assert.ok(result.candidates.some(candidate => candidate.htf.some(context => context.timeframe === "15m" && context.status === "unavailable")));
   assert.ok(result.rejections.some(rejection => /timeframe konfirmasi belum cukup/.test(rejection.reason)));
-  // Since v3.6 both configured higher timeframes must confirm, when two exist.
+  // Required higher timeframe data must be available; neutral secondary is allowed.
   const missingSecondary = evaluate({ frameAvailability: { "1h": { available: false, reason: "timeout", checkedAt: NOW } } });
   assert.equal(missingSecondary.signals.length, 0);
   const candidate = missingSecondary.candidates.find(c => c.timeframe === "5m" && c.method === "liquidity-sweep");
@@ -299,4 +299,57 @@ test('native scan stage counters identify real patterns and publications on XAU 
   assert.ok(result.diagnostics['5m'].patterns >= result.diagnostics['5m'].published);
   assert.equal(result.coverage['5m'].cap,180);
   assert.ok(result.signals.every(s=>s.mode==='technical-replay'));
+});
+
+test('recent setup can be published now after a quiet follow-up, never backdated', () => {
+  const original = evaluate().signals[0];
+  const frames = setupFrames();
+  const mid = (original.entry + original.tp) / 2;
+  const margin = Math.min((original.tp-original.entry)/10, .06);
+  frames['5m'].push(bar(mid, mid+margin, mid-margin, mid, NOW));
+  const at = NOW + 300;
+  const result = evaluate({frames, asOf:at, fundamental:macro(at)});
+  const s = result.signals.find(s=>s.id === original.id);
+  assert.ok(s, JSON.stringify(result.candidates.map(c=>c.rejectionReasons)));
+  assert.equal(s.sourceClosedAt,NOW);
+  assert.equal(s.issuedAt,at);
+  assert.equal(s.validFrom,at);
+  assert.equal(s.expiresAt,NOW+6*300);
+  assert.equal(s.status,'pending');
+  assert.equal(s.filledAt,null);
+  assert.deepEqual([s.entry,s.sl,s.tp],[original.entry,original.sl,original.tp]);
+});
+
+test('recent setup already touched entry or target cannot be reissued as a new live plan', () => {
+  const original = evaluate().signals[0];
+  const mid = (original.entry+original.tp)/2;
+  const at = NOW+300;
+  for (const next of [bar(mid,mid+.05,original.entry,mid,NOW),bar(mid,original.tp,mid-.05,mid,NOW)]) {
+    const frames = setupFrames();
+    frames['5m'].push(next);
+    const result = evaluate({frames,asOf:at,fundamental:macro(at)});
+    assert.ok(!result.signals.some(s=>s.id===original.id));
+    assert.ok(result.candidates.some(c=>c.id===original.id && c.rejectionReasons.some(r=>/sudah menyentuh entry atau TP/.test(r))));
+  }
+});
+
+test('recent setup with missing intervening M5 cannot publish', () => {
+  const original = evaluate().signals[0];
+  const frames = setupFrames();
+  const mid = (original.entry+original.tp)/2;
+  frames['5m'].push(bar(mid,mid+.05,mid-.05,mid,NOW+300));
+  const at = NOW+600;
+  const result = evaluate({frames,asOf:at,fundamental:macro(at)});
+  assert.ok(!result.signals.some(s=>s.id===original.id));
+  assert.ok(result.candidates.some(c=>c.id===original.id && c.rejectionReasons.some(r=>/Riwayat M5 setelah setup tidak lengkap/.test(r))));
+});
+
+test('neutral secondary HTF can qualify but opposite or unavailable cannot', () => {
+  const frames = setupFrames();
+  frames['1h'] = frames['1h'].map(b => ({...b,open:100,close:100,high:100.1,low:99.9}));
+  const result = evaluate({frames});
+  assert.ok(result.signals.some(s=>s.timeframe==='5m' && s.htf.some(h=>h.timeframe==='1h' && h.trend===0)), JSON.stringify(result.candidates.map(c=>c.rejectionReasons)));
+  const opposite = {...frames, '1h': trend('1h').map(b=>({...b,open:200-b.open,close:200-b.close,high:200-b.low,low:200-b.high}))};
+  assert.equal(evaluate({frames:opposite}).signals.length,0);
+  assert.equal(evaluate({frames,frameAvailability:{'1h':{available:false}}}).signals.length,0);
 });
