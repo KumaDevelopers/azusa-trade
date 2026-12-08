@@ -11,7 +11,7 @@ import { download } from "./use-persisted";
 import { number, stamp } from "./market-panels";
 
 type EngineState = ReturnType<typeof useGoldenSignals>;
-const methodNames: Record<string, string> = { "structure-retest": "Retest struktur lokal", "impulse-base-retest": "Retest base impuls", "liquidity-sweep": "Sweep & reclaim", "break-retest": "Break & retest", "trend-pullback": "Pullback tren",
+const methodNames: Record<string, string> = { "trend-resume": "Kelanjutan tren setelah pullback", "range-edge-retest": "Rejection batas range", "structure-retest": "Retest struktur lokal", "impulse-base-retest": "Retest base impuls", "liquidity-sweep": "Sweep & reclaim", "break-retest": "Break & retest", "trend-pullback": "Pullback tren",
   "zone-rejection": "Price action SNR/SND", "smc-sweep": "SMC sweep & BOS", "gold-m5-sweep": "M5 range sweep & reclaim", "gold-m15-sweep": "Liquidity sweep & reclaim", "gold-m30-sweep": "M30 range sweep & reclaim", "gold-h1-sweep": "H1 range sweep & reclaim", "gold-h4-sweep": "H4 range sweep & reclaim", "gold-d1-sweep": "D1 range sweep & reclaim", "gold-w1-sweep": "W1 range sweep & reclaim" };
 const statuses = GOLDEN_STATUS as Record<string, string>;
 const tfNames = GOLDEN_LABELS as Record<string, string>;
@@ -33,7 +33,7 @@ export function goldenEmptyReason(state: EngineState, kind: "live" | "sim") {
   const report = live ? state.report : state.replayReport;
   if (live && state.context.blocked) return `${label} · ${state.context.reason}`;
   if (!report) return `${label} · Pemindaian belum selesai.`;
-  const relevantFrames = state.market.id === "XAUUSD" ? ["5m", "15m", "30m", "1h", "4h"] : [];
+  const relevantFrames = state.market.id === "XAUUSD" ? ["5m", "15m", "30m", "1h", "4h", "1d", "1w"] : [];
   const missing = relevantFrames.filter(frame => {
     const coverage = report.coverage[frame] as { sufficient?: boolean; status?: string } | undefined;
     return !coverage?.sufficient || coverage.status === "unavailable" || (live && ["5m", "15m", "30m"].includes(frame) && coverage.status !== "ready");

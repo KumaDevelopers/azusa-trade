@@ -466,11 +466,11 @@ test("XAU ignores incomplete sweep structures and preserves earlier orders", () 
   }));
   frames["4h"] = trend("4h");
   const report = evaluate({ market: "XAUUSD", frames });
-  assert.deepEqual(report.methods, ["structure-retest", "impulse-base-retest", "gold-m5-sweep", "gold-m15-sweep", "gold-m30-sweep", "gold-h1-sweep", "gold-h4-sweep", "gold-d1-sweep", "gold-w1-sweep", "break-retest", "zone-rejection", "smc-sweep", "liquidity-sweep", "trend-pullback"]);
+  assert.deepEqual(report.methods, ["trend-resume", "range-edge-retest", "structure-retest", "impulse-base-retest", "gold-m5-sweep", "gold-m15-sweep", "gold-m30-sweep", "gold-h1-sweep", "gold-h4-sweep", "gold-d1-sweep", "gold-w1-sweep", "break-retest", "zone-rejection", "smc-sweep", "liquidity-sweep", "trend-pullback"]);
   // Incomplete M30 sweep must still fail; the newly enabled M5 route is independent.
   assert.equal(report.signals.filter(signal => signal.timeframe === "30m").length, 0);
 
-  for (const version of ["3.9.0", "4.1.0", "4.2.0", "4.3.0", "4.4.0", "4.5.0", "4.6.0", "4.7.0"]) {
+  for (const version of ["3.9.0", "4.1.0", "4.2.0", "4.3.0", "4.4.0", "4.5.0", "4.6.0", "4.7.0", "4.10.0"]) {
     const previous = issued({ version, market: "XAUUSD", timeframe: "30m" });
     const restored = evaluate({ market: "XAUUSD", frames, previousSignals: [previous] }).signals.find(s => s.id === previous.id);
     assert.deepEqual([restored.entry, restored.sl, restored.tp], [previous.entry, previous.sl, previous.tp]);
@@ -920,4 +920,64 @@ test('v4.10 impulse: neutral HTF permitted, opposing primary vetoed, costly plan
   assert.equal(has(evaluate({...input,frames:{...frames,'15m':opposing}})),false);
   assert.equal(has(evaluate({...input,costs:{spread:5,commission:0,slippage:0}})),false);
   assert.equal(has(evaluate({...input,fundamental:macro(NOW+5,{allowNewSignals:false,blocked:true})})),false);
+});
+
+// A genuine shallow continuation without a wick break or a sweep. No inputs
+// after the decision timestamp are used to choose the plan.
+function v411Resume(frame, side=1) {
+  const frames=Object.fromEntries(GOLDEN_FRAMES.map(tf=>[tf,flatGold(trend(tf))]));
+  const a=frames[frame];
+  for(let i=0;i<a.length;i++) {const c=3700+i*.32;Object.assign(a[i],{open:c-.32,close:c,high:c+.45,low:c-.65});}
+  const base=a.at(-6).close;
+  for(const [j,[o,h,l,c]] of [[-.05,.30,-.75,-.28],[-.28,.15,-.9,-.48],[-.48,.10,-1.05,-.72],[-.72,.85,-.85,-.10],[-.10,.95,-.20,.68]].entries()) {
+    Object.assign(a[a.length-5+j],{open:base+o,high:base+h,low:base+l,close:base+c,volume:130});
+  }
+  if(frame!=="5m") {const c=a.at(-1).close;Object.assign(frames['5m'].at(-1),{open:c-.10,close:c,high:c+.15,low:c-.15});}
+  return side===1?frames:Object.fromEntries(Object.entries(frames).map(([tf,bs])=>[tf,bs.map(b=>({...b,open:7500-b.open,close:7500-b.close,high:7500-b.low,low:7500-b.high}))]));
+}
+for(const frame of GOLDEN_FRAMES) test(`v4.11 ${frame}: fresh trend resumption without a one-candle BOS`,()=>{
+  for(const side of [1,-1]) {
+    const frames=v411Resume(frame,side);
+    const input={market:"XAUUSD",frames,asOf:NOW+5,fundamental:goldNeutral(),costs:goldScalpCosts};
+    const report=evaluate(input);
+    const s=report.signals.find(s=>s.timeframe===frame&&s.method==='trend-resume');
+    assert.ok(s,JSON.stringify({frame,side,candidates:report.candidates.filter(c=>c.timeframe===frame).map(c=>[c.method,c.score,c.netRR,c.rejectionReasons]),signals:report.signals.map(c=>[c.timeframe,c.method])}));
+    assert.equal(s.createdAt,NOW+5);assert.equal(s.sourceClosedAt,NOW);assert.equal(s.filledAt,null);
+    assert.equal(s.side,side===1?'buy':'sell');assert.ok(s.netRR>=1.2);assert.ok(side*(s.entry-s.sl)>0&&side*(s.tp-s.entry)>0);
+    const duration=frame==='5m'||frame==='15m'?3:2;
+    assert.equal(s.expiresAt,NOW+duration*periods[frame]);
+    for(const fundamental of [null,macro(NOW+5,{bias:side===1?'bearish':'bullish'}),macro(NOW+5,{blocked:true,allowNewSignals:false})]) assert.ok(!evaluate({...input,fundamental}).signals.some(c=>c.timeframe===frame&&c.method==='trend-resume'));
+    const parent={'5m':'15m','15m':'1h','30m':'1h','1h':'4h','4h':'1d','1d':'1w'}[frame];
+    if(parent) assert.ok(!evaluate({...input,frameAvailability:{[parent]:{available:false}}}).signals.some(c=>c.timeframe===frame&&c.method==='trend-resume'));
+  }
+});
+
+test('v4.11 a touched entry is not incorrectly reported as a missing M5 path',()=>{
+  const original=evaluate().signals[0];const frames=setupFrames();const mid=(original.entry+original.tp)/2;
+  frames['5m'].push(bar(mid,mid+.03,original.entry,mid,NOW));
+  frames['5m'].push(bar(mid,mid+.03,mid-.03,mid,NOW+300));
+  const result=evaluate({frames,asOf:NOW+600,fundamental:macro(NOW+600)});
+  const c=result.candidates.find(c=>c.id===original.id);
+  assert.ok(c);assert.ok(c.rejectionReasons.some(r=>/sudah menyentuh entry atau TP/.test(r)));
+  assert.ok(!c.rejectionReasons.some(r=>/Jalur M5 setelah setup belum terverifikasi/.test(r)));
+  assert.ok(!result.signals.some(s=>s.id===original.id));
+});
+
+test('v4.11 range edge rejection does not require a new sweep and remains a fresh limit',()=>{
+  const frames=Object.fromEntries(GOLDEN_FRAMES.map(tf=>[tf,flatGold(trend(tf))]));
+  const a=frames['5m'];
+  for(let i=0;i<a.length;i++) {
+    const c=3750+1.6*Math.sin((i+1)*Math.PI*2/9), o=3750+1.6*Math.sin(i*Math.PI*2/9);
+    Object.assign(a[i],{open:o,close:c,high:Math.max(c,o)+.3,low:Math.min(c,o)-.3});
+  }
+  const level=Math.min(...a.slice(-17,-2).map(c=>c.low));
+  Object.assign(a.at(-2),{open:level+1,high:level+1.5,low:level+.25,close:level+.8});
+  Object.assign(a.at(-1),{open:level+.7,high:level+1.8,low:level+.05,close:level+1.65,volume:150});
+  for(const side of [1,-1]) {
+    const data=side===1?frames:Object.fromEntries(Object.entries(frames).map(([tf,bs])=>[tf,bs.map(b=>({...b,open:7500-b.open,close:7500-b.close,high:7500-b.low,low:7500-b.high}))]));
+    const input={market:'XAUUSD',frames:data,asOf:NOW+5,costs:goldScalpCosts,fundamental:goldNeutral()};
+    const report=evaluate(input),s=report.signals.find(s=>s.timeframe==='5m'&&s.method==='range-edge-retest');
+    assert.ok(s,JSON.stringify(report.candidates));assert.equal(s.status,'pending');assert.ok(s.netRR>=1.2);assert.equal(s.side,side===1?'buy':'sell');
+    assert.equal(evaluate({...input,fundamental:null}).signals.some(s=>s.method==='range-edge-retest'),false);
+  }
 });
