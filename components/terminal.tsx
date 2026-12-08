@@ -486,7 +486,7 @@ export default function Terminal() {
               <div className="manager-entry">
                 <div className="manager-row">
                   <span className="plot-dot" style={{ background: "#dfba74" }}/>
-                  <div className="manager-title"><strong>Golden Moment · Native v4.6</strong><small>Semua chart · fundamental biquote</small></div>
+                  <div className="manager-title"><strong>Golden Moment · Native v4.7</strong><small>Semua chart · fundamental biquote</small></div>
                   <button className="subtle-button" onClick={useNativeGolden}>Gunakan Golden native</button>
                   <button className="icon-btn tiny" title="Visibilitas Golden" onClick={() => setGoldenEnabled(v => !v)}>{goldenEnabled ? <Eye size={16}/> : <EyeOff size={16}/>}</button>
                 </div>
@@ -494,9 +494,8 @@ export default function Terminal() {
                   `${golden.signals.filter(s => s.status === "pending" || s.status === "active").length} live aktif/pending · ${golden.replayReport?.signals.length ?? 0} SIM · ${signalLabels} label sinyal`}</p>
                 {golden.enabled && !golden.loading && !golden.error && !golden.signals.length && <p className="golden-replay-note">{goldenEmptyReason(golden, "live")}</p>}
                 {golden.enabled && !golden.loading && !golden.error && !golden.replayReport?.signals.length && <p className="golden-replay-note">{goldenEmptyReason(golden, "sim")}</p>}
-                {golden.enabled && !golden.loading && !golden.error && market.id === "XAUUSD" && <div className="golden-replay-note">
-                  <p>{goldenFrameSummary(golden, "30m", "live")}</p>
-                  <p>{goldenFrameSummary(golden, "30m", "sim")}</p>
+                {golden.enabled && !golden.loading && !golden.error && <div className="golden-replay-note">
+                  {["5m", "15m", "30m", "1h", "4h", "1d", "1w"].map(frame => <div key={frame}><p>{goldenFrameSummary(golden, frame, "live")}</p><p>{goldenFrameSummary(golden, frame, "sim")}</p></div>)}
                 </div>}
                 <label className="golden-replay-note golden-watch-toggle"><input type="checkbox" checked={showGoldenWatch} onChange={e => setShowGoldenWatch(e.target.checked)}/> Tampilkan kandidat WATCH</label>
               </div>

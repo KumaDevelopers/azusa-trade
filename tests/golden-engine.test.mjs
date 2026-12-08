@@ -466,11 +466,11 @@ test("XAU ignores incomplete sweep structures and preserves earlier orders", () 
   }));
   frames["4h"] = trend("4h");
   const report = evaluate({ market: "XAUUSD", frames });
-  assert.deepEqual(report.methods, ["gold-m15-sweep", "gold-m30-sweep", "break-retest", "zone-rejection", "smc-sweep", "liquidity-sweep", "trend-pullback"]);
+  assert.deepEqual(report.methods, ["gold-m15-sweep", "gold-m30-sweep", "gold-h1-sweep", "gold-h4-sweep", "gold-d1-sweep", "gold-w1-sweep", "break-retest", "zone-rejection", "smc-sweep", "liquidity-sweep", "trend-pullback"]);
   // Incomplete M30 sweep must still fail; the newly enabled M5 route is independent.
   assert.equal(report.signals.filter(signal => signal.timeframe === "30m").length, 0);
 
-  for (const version of ["3.9.0", "4.1.0", "4.2.0", "4.3.0", "4.4.0", "4.5.0"]) {
+  for (const version of ["3.9.0", "4.1.0", "4.2.0", "4.3.0", "4.4.0", "4.5.0", "4.6.0"]) {
     const previous = issued({ version, market: "XAUUSD", timeframe: "30m" });
     const restored = evaluate({ market: "XAUUSD", frames, previousSignals: [previous] }).signals.find(s => s.id === previous.id);
     assert.deepEqual([restored.entry, restored.sl, restored.tp], [previous.entry, previous.sl, previous.tp]);
@@ -742,4 +742,54 @@ test("v4.6 M30 trend pullback uses reclaimed structure instead of an already bro
     assert.equal(again.length,1);
     assert.deepEqual([again[0].entry,again[0].sl,again[0].tp],[live.entry,live.sl,live.tp]);
   }
+});
+
+// A real source-frame setup, not a copied M30 signal, for each newly opened horizon.
+function allHorizonPullback(frame, end = NOW) {
+  const make = (tf, step, last) => Array.from({length:90},(_,i)=>{
+    const close=3700+i*step,time=last-(90-i)*periods[tf];
+    return {time,end:time+periods[tf],open:close-step,high:close+1,low:close-1,close,volume:100,closed:true};
+  });
+  const frames=Object.fromEntries(GOLDEN_FRAMES.map(tf=>[tf,make(tf,0,tf==="5m"?NOW:end)]));
+  frames[frame]=make(frame,.15,end);
+  const a=frames[frame],base=a.at(-5).close;
+  Object.assign(a.at(-4),{open:base-1.5,close:base+1,high:base+2,low:base-2});
+  Object.assign(a.at(-3),{open:base+1,close:base-.5,high:base+1.5,low:base-1.5});
+  Object.assign(a.at(-2),{open:base-.5,close:base-1,high:base,low:base-2});
+  Object.assign(a.at(-1),{open:base-1,close:base+3,high:base+3.5,low:base-1.5,volume:200});
+  Object.assign(frames["5m"].at(-1),{open:base+2.9,close:base+3,high:base+3.2,low:base+2.7});
+  return frames;
+}
+for (const frame of ["15m","1h","4h","1d","1w"]) test(`v4.7 ${frame} independent source setup in LIVE and SIM`,()=>{
+  const frames=allHorizonPullback(frame);
+  for (const [side,data] of [["buy",frames],["sell",Object.fromEntries(Object.entries(frames).map(([tf,bs])=>[tf,bs.map(b=>({...b,open:7500-b.open,close:7500-b.close,high:7500-b.low,low:7500-b.high}))]))]]) {
+    const input={market:"XAUUSD",frames:data,asOf:NOW+5,fundamental:goldNeutral(),costs:goldScalpCosts};
+    const report=evaluate(input),live=report.signals.find(s=>s.timeframe===frame&&s.method==="trend-pullback");
+    const sim=evaluate({...input,mode:"technical-replay"}).signals.find(s=>s.timeframe===frame&&s.method==="trend-pullback");
+    assert.ok(live&&sim,JSON.stringify(report.rejections.filter(r=>r.timeframe===frame)));
+    assert.equal(live.side,side); assert.equal(sim.side,side);
+    assert.equal(live.executionTimeframe,"5m");
+    assert.equal(sim.executionTimeframe,frame==="15m"?"5m":frame);
+    assert.equal(live.validFrom,NOW+300);
+    assert.equal(sim.validFrom,frame==="15m"?NOW+300:NOW);
+    assert.equal(sim.status,"pending");
+    assert.deepEqual([live.entry,live.sl,live.tp],[sim.entry,sim.sl,sim.tp]);
+    assert.equal(evaluate({...input,fundamental:null}).signals.some(s=>s.timeframe===frame),false);
+    assert.equal(evaluate({...input,frameAvailability:{"5m":{available:false}}}).signals.some(s=>s.timeframe===frame),false);
+    const parent={"15m":"1h","1h":"4h","4h":"1d","1d":"1w"}[frame];
+    if(parent) assert.equal(evaluate({...input,frameAvailability:{[parent]:{available:false}}}).signals.some(s=>s.timeframe===frame),false);
+  }
+});
+
+test("v4.7 historical H4 SIM outside M5 coverage is never a LIVE signal or retroactive fill",()=>{
+  const frame="4h",end=NOW-10*periods[frame],frames=allHorizonPullback(frame,end);
+  const input={market:"XAUUSD",frames,asOf:NOW+5,fundamental:goldNeutral(),costs:goldScalpCosts};
+  const sim=evaluate({...input,mode:"technical-replay"}).signals.find(s=>s.timeframe===frame&&s.method==="trend-pullback");
+  assert.ok(sim); assert.equal(sim.executionTimeframe,frame); assert.equal(sim.status,"pending");
+  assert.equal(sim.createdAt,end); assert.equal(sim.filledAt,null);
+  assert.equal(evaluate(input).signals.some(s=>s.timeframe===frame),false);
+  const next={time:end,end:end+periods[frame],open:sim.entry,high:sim.tp+.1,low:sim.sl-.1,close:sim.entry,volume:100,closed:true};
+  frames[frame].push(next);
+  const resolved=evaluate({...input,mode:"technical-replay"}).signals.find(s=>s.id===sim.id);
+  assert.equal(resolved.status,"sl"); assert.equal(resolved.ambiguous,true);
 });
