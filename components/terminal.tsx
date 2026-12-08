@@ -139,7 +139,10 @@ export default function Terminal() {
     const bySignal = new Map(chartGoldenSignals.map(signal => [signal.id, signal]));
     for (const label of visuals.labels) {
       const signal = bySignal.get(label.id);
-      if (signal) label.text = goldenResultLabel(signal, market);
+      if (signal) {
+        label.text = goldenResultLabel(signal, market, prefs.tz);
+        label.tooltip = `${label.text}\n${label.tooltip ?? ""}`;
+      }
     }
     const signalLabels = visuals.labels.length;
     const watch = goldenEnabled && showGoldenWatch ? goldenWatchVisuals(
@@ -152,7 +155,7 @@ export default function Terminal() {
       bars: marketState.bars, overlay: true, plots: [], visuals,
     };
     return { rendered, signalLabels };
-  }, [chartGoldenSignals, market, marketState.bars, frame, focusedGolden, goldenEnabled, showGoldenWatch, golden.replayReport, golden.report]);
+  }, [chartGoldenSignals, market, marketState.bars, frame, focusedGolden, goldenEnabled, showGoldenWatch, golden.replayReport, golden.report, prefs.tz]);
   const chartIndicators = useMemo(() => goldenEnabled ? [...indicatorState.rendered, goldenRendered] : indicatorState.rendered, [goldenEnabled, indicatorState.rendered, goldenRendered]);
   const previous = marketState.bars.at(-2);
   const observed = hover ?? last;
@@ -494,7 +497,7 @@ export default function Terminal() {
               <div className="manager-entry">
                 <div className="manager-row">
                   <span className="plot-dot" style={{ background: "#dfba74" }}/>
-                  <div className="manager-title"><strong>Golden Moment · Native v4.12</strong><small>Semua chart · fundamental biquote</small></div>
+                  <div className="manager-title"><strong>Golden Moment · Native v4.12.1</strong><small>Semua chart · fundamental biquote</small></div>
                   <button className="subtle-button" onClick={useNativeGolden}>Gunakan Golden native</button>
                   <button className="icon-btn tiny" title="Visibilitas Golden" onClick={() => setGoldenEnabled(v => !v)}>{goldenEnabled ? <Eye size={16}/> : <EyeOff size={16}/>}</button>
                 </div>

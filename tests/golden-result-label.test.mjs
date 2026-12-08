@@ -20,3 +20,8 @@ test("pending and missing exit never pretend to be a realized gain",()=>{
 test("crypto price change uses quote units, not an invented pip conversion",()=>{
   assert.match(goldenResultLabel(signal,{id:"BTCUSDT",category:"Crypto",precision:2,quote:"USDT"}),/^\+5 USDT - Signal Buy TP/);
 });
+test('chart label displays real publication date, not current time, in selected timezone',()=>{
+  const createdAt=Date.parse('2026-12-08T03:35:00Z')/1000;
+  assert.match(goldenResultLabel({...signal,createdAt},gold,'Asia/Jakarta'),/08\/12\/2026 10:35 WIB$/);
+  assert.match(goldenResultLabel({...signal,createdAt},gold,'UTC'),/08\/12\/2026 03:35$/);
+});

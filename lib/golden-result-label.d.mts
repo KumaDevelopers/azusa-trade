@@ -1,1 +1,1 @@
-export function goldenResultLabel(signal: {side: string; timeframe: string; status: string; entry: number; tp: number; sl: number; exit?: number | null; mode?: string}, market: {id: string; category: string; precision: number; quote?: string}): string;
+export function goldenResultLabel(signal: {side: string; timeframe: string; status: string; entry: number; tp: number; sl: number; createdAt?: number; exit?: number | null; mode?: string}, market: {id: string; category: string; precision: number; quote?: string}, timezone?: string): string;

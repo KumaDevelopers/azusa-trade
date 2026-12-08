@@ -206,7 +206,7 @@ export default memo(forwardRef<ChartApi, ChartProps>(function Chart(props, ref) 
       }
     }
     lastSeries.current = { bars, scene, type };
-    if (latest.current.drawings.length) setLayout(value => value + 1);
+    if (latest.current.drawings.length || latest.current.indicators.some(item => item.config.visible && item.visuals)) setLayout(value => value + 1);
   }, [bars, scene, type, market.precision, bull, bear]);
 
   const paneSignature = indicators.filter(indicator => indicator?.config.visible).map(indicator => indicator.config.uid + ":" + indicator.overlay + ":" + indicator.plots.map(plot => plot.type).join(",")).join("|");
@@ -265,6 +265,8 @@ export default memo(forwardRef<ChartApi, ChartProps>(function Chart(props, ref) 
         entry.count = count;
       });
     }
+    // The SVG reads chart coordinates during render; update it after plots change the time/price scale.
+    if (indicators.some(item => item.config.visible && item.visuals)) setLayout(value => value + 1);
   }, [indicators, scene, paneSignature, period]);
 
   useEffect(() => {
@@ -503,7 +505,7 @@ export default memo(forwardRef<ChartApi, ChartProps>(function Chart(props, ref) 
   };
   return <div className={"chart-frame draw-" + tool} data-repaint={layout}>
     <div ref={canvas} className="chart-canvas" aria-label={"Chart " + market.name}/>
-    <PineDrawingLayer chart={api.current} series={main.current} bars={bars} indicators={indicators} width={width} height={height}/>
+    <PineDrawingLayer chart={api.current} series={main.current} bars={bars} indicators={indicators} width={width} height={height} period={period}/>
     {(tool !== "cursor" || drawings.some(item => item.visible !== false)) && <svg
       className={"chart-drawings" + (tool !== "cursor" ? " drawing-mode" : "")}
       aria-label="Drawing pada chart"

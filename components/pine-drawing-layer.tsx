@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 import type { ReactNode } from "react";
 import type { IChartApi, ISeriesApi, SeriesType, UTCTimestamp, Logical } from "lightweight-charts";
 import type { Bar, PineVisuals, RenderedIndicator } from "../lib/types";
+import { chartTimeCoordinate, placeGoldenLabel } from "../lib/chart-time-coordinate.mjs";
 
 type Props = {
   chart: IChartApi | null;
@@ -12,6 +13,7 @@ type Props = {
   indicators: RenderedIndicator[];
   width: number;
   height: number;
+  period: number;
 };
 
 // Never allow Pine script text to become HTML, SVG markup or a CSS expression.
@@ -26,44 +28,25 @@ const num = (n: unknown): n is number => typeof n === "number" && Number.isFinit
 const dashed = (s: unknown) => typeof s === "string" && /dash|dot/.test(s) ? (/dot/.test(s) ? "2 3" : "6 4") : undefined;
 const xIsTime = (xloc?: string) => xloc === "bt" || xloc === "bar_time" || xloc === "xloc.bar_time";
 const yIsPrice = (yloc?: string) => !yloc || yloc === "pr" || yloc === "price" || yloc === "yloc.price";
-const asTime = (ms: number) => Math.floor(ms / 1000) as UTCTimestamp;
 
-function Layer({ chart, series, bars, indicators, width, height }: Props) {
+function Layer({ chart, series, bars, indicators, width, height, period }: Props) {
+  const clipId = useId();
   const atTime = useMemo(() => new Map(bars.map((bar, index) => [bar.time, index])), [bars]);
   if (!chart || !series || !bars.length || width < 50 || height < 50) return null;
   const visible = indicators.filter(i => i?.config?.visible && i.visuals);
   if (!visible.length) return null;
   const scale = chart.timeScale();
+  const plotWidth = scale.width() || Math.max(0, width - 78);
+  const plotHeight = chart.panes()[0]?.getHeight() || Math.max(0, height - 25);
   const resolveX = (n: number, xloc: string | undefined, visuals: PineVisuals) => {
     if (!num(n)) return null;
     if (xIsTime(xloc)) {
-      const sec = Math.floor(n / 1000);
-      // PineTS xloc.bar_time carries Unix milliseconds. Native MTF labels may
-      // fall *inside* a chart candle. Interpolate their x coordinate instead
-      // of snapping the timestamp or inventing a new chart bar.
-      if (atTime.has(sec)) {
-        const exact = scale.timeToCoordinate(asTime(n));
-        return exact === null ? null : Number(exact);
-      }
-      if (sec < bars[0].time) return null;
-      let lo = 0, hi = bars.length - 1;
-      while (lo <= hi) {
-        const mid = (lo + hi) >>> 1;
-        if (bars[mid].time <= sec) lo = mid + 1;
-        else hi = mid - 1;
-      }
-      const left = Math.max(0, hi);
-      if (left === bars.length - 1) {
-        const duration = bars.length > 1 ? bars.at(-1)!.time - bars.at(-2)!.time : 0;
-        if (duration <= 0 || sec - bars[left].time > 256 * duration) return null;
-        const projected = scale.logicalToCoordinate((left + (sec - bars[left].time) / duration) as Logical);
-        return projected === null ? null : Number(projected);
-      }
-      const span = bars[left + 1].time - bars[left].time;
-      if (span <= 0) return null;
-      const logical = left + (sec - bars[left].time) / span;
-      const px = scale.logicalToCoordinate(logical as Logical);
-      return px === null ? null : Number(px);
+      // Exact time coordinates come from the main chart; interpolate pixels,
+      // not fractional logical indices (which can resolve to x=0).
+      return chartTimeCoordinate(bars, n / 1000, time => {
+        const px = scale.timeToCoordinate(time as UTCTimestamp);
+        return px === null ? null : Number(px);
+      }, period, scale.options().barSpacing);
     }
     const logical = (visuals.barIndexOffset ?? 0) + n;
     const px = scale.logicalToCoordinate(logical as Logical);
@@ -75,22 +58,24 @@ function Layer({ chart, series, bars, indicators, width, height }: Props) {
     return px === null ? null : Number(px);
   };
   const drawings: ReactNode[] = [];
+  const goldenDrawings: ReactNode[] = [];
   const tables: ReactNode[] = [];
   for (const indicator of visible) {
     const v = indicator.visuals!;
     const key = indicator.config.uid;
     const golden = key === "golden-moment-v3";
+    const target = golden ? goldenDrawings : drawings;
     const occupied: { left: number; top: number; width: number; height: number }[] = [];
     for (const [idx, box] of v.boxes.entries()) {
       let x1 = resolveX(box.left, box.xloc, v);
       let x2 = resolveX(box.right, box.xloc, v);
       const y1 = resolveY(box.top), y2 = resolveY(box.bottom);
       if (x1 === null || x2 === null || y1 === null || y2 === null) continue;
-      if (/right|both/.test(box.extend || "")) x2 = width - 78;
+      if (/right|both/.test(box.extend || "")) x2 = plotWidth;
       if (/left|both/.test(box.extend || "")) x1 = 0;
       const x = Math.min(x1, x2), y = Math.min(y1, y2);
       const w = Math.max(1, Math.abs(x2 - x1)), h = Math.max(1, Math.abs(y2 - y1));
-      drawings.push(<g key={`${key}-box-${box.id}-${idx}`}>
+      target.push(<g key={`${key}-box-${box.id}-${idx}`}>
         <rect x={x} y={y} width={w} height={h} stroke={cssColor(box.border_color, "#7ca4bf")}
           strokeWidth={Math.min(4, Math.max(0, box.border_width || 1))} strokeDasharray={dashed(box.border_style)}
           fill={cssColor(box.bgcolor, "#426b8530")}/>
@@ -103,9 +88,9 @@ function Layer({ chart, series, bars, indicators, width, height }: Props) {
       const y1 = resolveY(line.y1), y2 = resolveY(line.y2);
       if (x1 === null || x2 === null || y1 === null || y2 === null) continue;
       // Respect horizontal native Pine lines for extended price levels.
-      if (y1 === y2 && /right|both/.test(line.extend || "")) x2 = width - 78;
+      if (y1 === y2 && /right|both/.test(line.extend || "")) x2 = plotWidth;
       if (y1 === y2 && /left|both/.test(line.extend || "")) x1 = 0;
-      drawings.push(<line key={`${key}-line-${line.id}-${idx}`} x1={x1} y1={y1} x2={x2} y2={y2}
+      target.push(<line key={`${key}-line-${line.id}-${idx}`} x1={x1} y1={y1} x2={x2} y2={y2}
         stroke={cssColor(line.color, "#97b6d6")} strokeWidth={Math.min(5, Math.max(0.5, line.width || 1))}
         strokeDasharray={dashed(line.style)}/>);
     }
@@ -132,27 +117,22 @@ function Layer({ chart, series, bars, indicators, width, height }: Props) {
       const isDown = /down/.test(label.style || "");
       let top = isDown ? y - boxHeight - 6 : y + 6;
       const anchorTop = top;
+      let center = x;
       if (golden) {
-        // Only presentation changes: level coordinates stay anchored to price.
-        // Compact markers are staggered instead of piling full E/TP/SL boxes.
-        if (x < -boxWidth || x > width + boxWidth || y < -50 || y > height + 50) continue;
-        const left = x - boxWidth / 2;
-        for (let attempt = 0; attempt < 16; attempt++) {
-          const offset = Math.ceil(attempt / 2) * (boxHeight + 3) * (attempt % 2 ? -1 : 1);
-          const candidate = Math.max(4, Math.min(height - boxHeight - 25, anchorTop + offset));
-          const overlaps = occupied.some(rect => left < rect.left + rect.width + 3 && left + boxWidth + 3 > rect.left && candidate < rect.top + rect.height + 2 && candidate + boxHeight + 2 > rect.top);
-          top = candidate;
-          if (!overlaps) break;
-        }
-        occupied.push({ left, top, width: boxWidth, height: boxHeight });
+        const placement = placeGoldenLabel({ x, y, width: plotWidth, height: plotHeight, boxWidth, boxHeight, down: isDown, occupied });
+        // Do not pin old off-screen signals to the edge of the chart.
+        if (!placement) continue;
+        top = placement.top;
+        center = placement.left + boxWidth / 2;
+        occupied.push(placement);
       }
       const fill = cssColor(label.color, "#283e59");
-      drawings.push(<g key={`${key}-label-${label.id}-${idx}`}>
+      target.push(<g key={`${key}-label-${label.id}-${idx}`}>
         {label.tooltip && <title>{label.tooltip}</title>}
-        {golden && Math.abs(top - anchorTop) > 3 && <line x1={x} y1={y} x2={x} y2={top + boxHeight / 2} stroke={fill} strokeOpacity={.4} strokeWidth={.8}/>}
-        <rect x={x - boxWidth / 2} y={top} width={boxWidth} height={boxHeight} rx={5}
+        {golden && (Math.abs(top - anchorTop) > 3 || Math.abs(center - x) > 3) && <line x1={x} y1={y} x2={center} y2={top + boxHeight / 2} stroke={fill} strokeOpacity={.4} strokeWidth={.8}/>}
+        <rect x={center - boxWidth / 2} y={top} width={boxWidth} height={boxHeight} rx={5}
           fill={fill} fillOpacity={0.94} stroke={cssColor(label.textcolor, "#ffffff")} strokeOpacity={.20}/>
-        {lines.map((text, lineIndex) => <text key={lineIndex} x={x} y={top + 5 + fontSize + lineIndex * (fontSize + 3)}
+        {lines.map((text, lineIndex) => <text key={lineIndex} x={center} y={top + 5 + fontSize + lineIndex * (fontSize + 3)}
           textAnchor="middle" fontSize={fontSize} fill={cssColor(label.textcolor, "#ffffff")}>{text.slice(0, 55)}</text>)}
       </g>);
     }
@@ -167,7 +147,7 @@ function Layer({ chart, series, bars, indicators, width, height }: Props) {
       const x = Number(xPos), y = priceY + (isBelow ? 13 : -13);
       const tone = cssColor(shape.color, isBelow ? "#51d5a4" : "#ed7b89");
       const isTriangle = /triang|arrow/.test(shape.shape || "");
-      drawings.push(<g key={`${key}-shape-${shape.id}-${idx}`}>
+      target.push(<g key={`${key}-shape-${shape.id}-${idx}`}>
         {isTriangle ? <polygon fill={tone} points={isBelow ? `${x},${y - 6} ${x - 5},${y + 4} ${x + 5},${y + 4}` : `${x},${y + 6} ${x - 5},${y - 4} ${x + 5},${y - 4}`}/>
           : <circle cx={x} cy={y} r={3.7} fill={tone}/>}
         {shape.text && <text x={x} y={y + (isBelow ? 16 : -10)} textAnchor="middle" fontSize={9} fill={tone}>{shape.text}</text>}
@@ -184,10 +164,10 @@ function Layer({ chart, series, bars, indicators, width, height }: Props) {
       </div>);
     }
   }
-  if (!drawings.length && !tables.length) return null;
+  if (!drawings.length && !goldenDrawings.length && !tables.length) return null;
   return <>
-    {!!drawings.length && <svg className="pine-native-drawings" width={width} height={height} viewBox={`0 0 ${width} ${height}`}
-      aria-label="Label, zona dan level hasil asli PineTS" pointerEvents="none">{drawings}</svg>}
+    {!!(drawings.length || goldenDrawings.length) && <svg className="pine-native-drawings" width={width} height={height} viewBox={`0 0 ${width} ${height}`}
+      aria-label="Label, zona dan level hasil asli PineTS" pointerEvents="none"><defs><clipPath id={clipId}><rect width={plotWidth} height={plotHeight}/></clipPath></defs>{drawings}<g clipPath={`url(#${clipId})`}>{goldenDrawings}</g></svg>}
     {tables}
   </>;
 }
