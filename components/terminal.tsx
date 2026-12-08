@@ -14,7 +14,7 @@ import { MarketTabFeeds, MarketTabs, MAX_MARKET_TABS, normalizeMarketTabs, useMa
 import type { MarketTab } from "./market-tabs";
 import { useIndicators } from "./use-indicators";
 import { useGoldenSignals } from "./use-golden-signals";
-import { GoldenPanel, GoldenStatus, NewsPredictionPanel, goldenEmptyReason } from "./golden-panels";
+import { GoldenPanel, GoldenStatus, NewsPredictionPanel, goldenEmptyReason, goldenFrameSummary } from "./golden-panels";
 import { initialGoldenCosts, signalVisuals, goldenWatchVisuals, validateCosts } from "../lib/golden-display.mjs";
 import { activateScriptConfig, normalizeGoldenConfigs } from "../lib/indicator-activation.mjs";
 import type { GoldenCosts } from "../lib/golden-types";
@@ -486,7 +486,7 @@ export default function Terminal() {
               <div className="manager-entry">
                 <div className="manager-row">
                   <span className="plot-dot" style={{ background: "#dfba74" }}/>
-                  <div className="manager-title"><strong>Golden Moment · Native v4.5</strong><small>Semua chart · fundamental biquote</small></div>
+                  <div className="manager-title"><strong>Golden Moment · Native v4.6</strong><small>Semua chart · fundamental biquote</small></div>
                   <button className="subtle-button" onClick={useNativeGolden}>Gunakan Golden native</button>
                   <button className="icon-btn tiny" title="Visibilitas Golden" onClick={() => setGoldenEnabled(v => !v)}>{goldenEnabled ? <Eye size={16}/> : <EyeOff size={16}/>}</button>
                 </div>
@@ -494,6 +494,10 @@ export default function Terminal() {
                   `${golden.signals.filter(s => s.status === "pending" || s.status === "active").length} live aktif/pending · ${golden.replayReport?.signals.length ?? 0} SIM · ${signalLabels} label sinyal`}</p>
                 {golden.enabled && !golden.loading && !golden.error && !golden.signals.length && <p className="golden-replay-note">{goldenEmptyReason(golden, "live")}</p>}
                 {golden.enabled && !golden.loading && !golden.error && !golden.replayReport?.signals.length && <p className="golden-replay-note">{goldenEmptyReason(golden, "sim")}</p>}
+                {golden.enabled && !golden.loading && !golden.error && market.id === "XAUUSD" && <div className="golden-replay-note">
+                  <p>{goldenFrameSummary(golden, "30m", "live")}</p>
+                  <p>{goldenFrameSummary(golden, "30m", "sim")}</p>
+                </div>}
                 <label className="golden-replay-note golden-watch-toggle"><input type="checkbox" checked={showGoldenWatch} onChange={e => setShowGoldenWatch(e.target.checked)}/> Tampilkan kandidat WATCH</label>
               </div>
               <IndicatorManager focusUid={focusIndicator} configs={indicators} scripts={scripts} stats={indicatorState.stats} onChange={updateIndicator} onRemove={uid => setIndicators(items => items.filter(item => item.uid !== uid))} timezone={prefs.tz}/>

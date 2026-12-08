@@ -12,7 +12,7 @@ import { number, stamp } from "./market-panels";
 
 type EngineState = ReturnType<typeof useGoldenSignals>;
 const methodNames: Record<string, string> = { "liquidity-sweep": "Sweep & reclaim", "break-retest": "Break & retest", "trend-pullback": "Pullback tren",
-  "zone-rejection": "Price action SNR/SND", "smc-sweep": "SMC sweep & BOS", "gold-m15-sweep": "Liquidity sweep & reclaim" };
+  "zone-rejection": "Price action SNR/SND", "smc-sweep": "SMC sweep & BOS", "gold-m15-sweep": "Liquidity sweep & reclaim", "gold-m30-sweep": "M30 range sweep & reclaim" };
 const statuses = GOLDEN_STATUS as Record<string, string>;
 const tfNames = GOLDEN_LABELS as Record<string, string>;
 const value = (input: unknown) => typeof input === "number" && Number.isFinite(input) ? input : null;
@@ -42,6 +42,14 @@ export function goldenEmptyReason(state: EngineState, kind: "live" | "sim") {
   const top = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 3);
   if (top.length) return `${label} · ${checked} candle diperiksa / ${patterns} pola · ${top.map(([reason, count]) => `${reason} (${count}x)`).join(" · ")}`;
   return checked ? `${label} · Belum ada pola yang lolos dalam ${checked} candle yang diperiksa.` : `${label} · Belum ada candle tertutup yang bisa diperiksa.`;
+}
+
+export function goldenFrameSummary(state: EngineState, frame: string, kind: "live" | "sim") {
+  const report = kind === "live" ? state.report : state.replayReport;
+  const d = (report?.diagnostics ?? {}) as Record<string, { evaluated: number; patterns: number; published: number }>;
+  const row = d[frame];
+  const reason = (report?.rejections ?? []).filter(r => String(r.timeframe) === frame).slice().sort((a,b) => Number(b.count) - Number(a.count))[0];
+  return `${tfNames[frame] || frame} ${kind.toUpperCase()} · ${row?.evaluated ?? 0} candle · ${row?.patterns ?? 0} pola · ${row?.published ?? 0} terbit pada scan${reason ? ` · ${String(reason.reason)}` : ""}`;
 }
 
 export function GoldenStatus({ state, onOpen }: { state: EngineState; onOpen: () => void }) {

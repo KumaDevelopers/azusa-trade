@@ -466,11 +466,11 @@ test("XAU ignores incomplete sweep structures and preserves earlier orders", () 
   }));
   frames["4h"] = trend("4h");
   const report = evaluate({ market: "XAUUSD", frames });
-  assert.deepEqual(report.methods, ["gold-m15-sweep", "break-retest", "zone-rejection", "smc-sweep", "liquidity-sweep", "trend-pullback"]);
+  assert.deepEqual(report.methods, ["gold-m15-sweep", "gold-m30-sweep", "break-retest", "zone-rejection", "smc-sweep", "liquidity-sweep", "trend-pullback"]);
   // Incomplete M30 sweep must still fail; the newly enabled M5 route is independent.
   assert.equal(report.signals.filter(signal => signal.timeframe === "30m").length, 0);
 
-  for (const version of ["3.9.0", "4.1.0", "4.2.0", "4.3.0", "4.4.0"]) {
+  for (const version of ["3.9.0", "4.1.0", "4.2.0", "4.3.0", "4.4.0", "4.5.0"]) {
     const previous = issued({ version, market: "XAUUSD", timeframe: "30m" });
     const restored = evaluate({ market: "XAUUSD", frames, previousSignals: [previous] }).signals.find(s => s.id === previous.id);
     assert.deepEqual([restored.entry, restored.sl, restored.tp], [previous.entry, previous.sl, previous.tp]);
@@ -666,4 +666,80 @@ test("v4.5 Gold M15: range sweep can qualify with two observed neutral HTFs", ()
   assert.ok(live && sim, JSON.stringify(evaluate(input).rejections));
   assert.ok(live.htf.every(h => h.trend === 0 && h.status === "confirmed"));
   assert.equal(evaluate({...input,frameAvailability:{"4h":{available:false}}}).signals.filter(s => s.method === "gold-m15-sweep").length,0);
+});
+
+
+function goldM30RangeFrames() {
+  const frames = goldScalpFrames();
+  frames["1h"] = flatGold(trend("1h"));
+  frames["4h"] = flatGold(trend("4h"));
+  const m30 = trend("30m").map((b,i) => ({...b, open: 3250+5*(b.open+i*.09), high:3250+5*(b.high+i*.09), low:3250+5*(b.low+i*.09), close:3250+5*(b.close+i*.09)}));
+  const zone = Math.min(...m30.slice(-13,-1).map(c=>c.low));
+  Object.assign(m30.at(-1), {open:zone+.8, high:zone+2.9, low:zone-.7, close:zone+2.6, volume:200});
+  frames["30m"] = m30;
+  const sweep = m30.at(-1);
+  frames["5m"][frames["5m"].length-1] = bar(sweep.open,sweep.high,sweep.low,sweep.close,NOW-300);
+  return frames;
+}
+
+test("v4.6 M30 range sweep produces a fixed limit immediately after close, also in replay", () => {
+  const frames = goldM30RangeFrames();
+  const input = {market:"XAUUSD", frames, asOf:NOW+5, fundamental:goldNeutral(), costs:goldScalpCosts};
+  const report = evaluate(input);
+  const live = report.signals.find(s=>s.method==="gold-m30-sweep");
+  const sim = evaluate({...input, mode:"technical-replay"}).signals.find(s=>s.method==="gold-m30-sweep");
+  assert.ok(live && sim, JSON.stringify(report.rejections));
+  assert.equal(live.timeframe,"30m");
+  assert.equal(live.executionTimeframe,"5m");
+  assert.equal(live.confirmationClosedAt,NOW);
+  assert.equal(live.createdAt,NOW+5);
+  assert.equal(live.validFrom,NOW+300);
+  assert.equal(live.status,"pending");
+  assert.equal(live.filledAt,null);
+  assert.ok(live.netRR>=1.005);
+  assert.deepEqual([live.entry,live.sl,live.tp],[sim.entry,sim.sl,sim.tp]);
+  assert.notEqual(live.id,sim.id);
+  assert.ok(live.htf.every(h=>h.status==="confirmed" && h.trend===0));
+});
+
+test("v4.6 M30 direct range cannot bypass missing/opposing HTF, news or M5 coverage", () => {
+  const frames = goldM30RangeFrames();
+  const input = {market:"XAUUSD",frames,asOf:NOW+5,fundamental:goldNeutral(),costs:goldScalpCosts};
+  const has = overrides=>evaluate({...input,...overrides}).signals.some(s=>s.method==="gold-m30-sweep");
+  assert.equal(has({}),true);
+  assert.equal(has({frameAvailability:{"4h":{available:false}}}),false);
+  assert.equal(has({fundamental:null}),false);
+  assert.equal(has({fundamental:macro(NOW+5,{bias:"bearish"})}),false);
+  assert.equal(has({fundamental:macro(NOW+5,{blocked:true,allowNewSignals:false})}),false);
+  const opposite = frames["4h"].map((b,i)=>({...b,open:3800-i*.2,close:3800-i*.2,high:3801-i*.2,low:3799-i*.2}));
+  assert.equal(has({frames:{...frames,"4h":opposite}}),false);
+  assert.equal(has({frames:{...frames,"5m":frames["5m"].slice(0,-1)},mode:"technical-replay"}),false);
+});
+
+
+test("v4.6 M30 trend pullback uses reclaimed structure instead of an already broken pivot as target barrier", () => {
+  const make = (tf, step) => Array.from({length:90},(_,i)=>{
+    const close=3700+i*step, time=NOW-(90-i)*periods[tf];
+    return {time,end:time+periods[tf],open:close-step,high:close+1,low:close-1,close,volume:100,closed:true};
+  });
+  const frames={"5m":make("5m",.5),"15m":make("15m",.5),"30m":make("30m",.15),"1h":make("1h",0),"4h":make("4h",0)};
+  const a=frames["30m"], base=a.at(-5).close;
+  Object.assign(a.at(-4),{open:base-1.5,close:base+1,high:base+2,low:base-2});
+  Object.assign(a.at(-3),{open:base+1,close:base-.5,high:base+1.5,low:base-1.5});
+  Object.assign(a.at(-2),{open:base-.5,close:base-1,high:base,low:base-2});
+  Object.assign(a.at(-1),{open:base-1,close:base+3,high:base+3.5,low:base-1.5,volume:200});
+  Object.assign(frames["5m"].at(-1),{open:base+2.9,close:base+3,high:base+3.2,low:base+2.7});
+  for (const [side,data] of [["buy",frames],["sell",Object.fromEntries(Object.entries(frames).map(([tf,bs])=>[tf,bs.map(b=>({...b,open:7500-b.open,close:7500-b.close,high:7500-b.low,low:7500-b.high}))]))]]) {
+    const input={market:"XAUUSD",frames:data,asOf:NOW+5,fundamental:goldNeutral(),costs:goldScalpCosts};
+    const live=evaluate(input).signals.find(s=>s.timeframe==="30m"&&s.method==="trend-pullback");
+    const sim=evaluate({...input,mode:"technical-replay"}).signals.find(s=>s.timeframe==="30m"&&s.method==="trend-pullback");
+    assert.ok(live && sim, JSON.stringify(evaluate(input).rejections));
+    assert.equal(live.side,side);
+    assert.equal(live.validFrom,NOW+300);
+    assert.ok(live.netRR>=1.45);
+    assert.deepEqual([live.entry,live.sl,live.tp],[sim.entry,sim.sl,sim.tp]);
+    const again=evaluate({...input,previousSignals:[live]}).signals.filter(s=>s.id===live.id);
+    assert.equal(again.length,1);
+    assert.deepEqual([again[0].entry,again[0].sl,again[0].tp],[live.entry,live.sl,live.tp]);
+  }
 });
