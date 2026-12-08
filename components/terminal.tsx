@@ -486,7 +486,7 @@ export default function Terminal() {
               <div className="manager-entry">
                 <div className="manager-row">
                   <span className="plot-dot" style={{ background: "#dfba74" }}/>
-                  <div className="manager-title"><strong>Golden Moment · Native v4.4</strong><small>Semua chart · fundamental biquote</small></div>
+                  <div className="manager-title"><strong>Golden Moment · Native v4.5</strong><small>Semua chart · fundamental biquote</small></div>
                   <button className="subtle-button" onClick={useNativeGolden}>Gunakan Golden native</button>
                   <button className="icon-btn tiny" title="Visibilitas Golden" onClick={() => setGoldenEnabled(v => !v)}>{goldenEnabled ? <Eye size={16}/> : <EyeOff size={16}/>}</button>
                 </div>

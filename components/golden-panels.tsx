@@ -31,10 +31,16 @@ export function goldenEmptyReason(state: EngineState, kind: "live" | "sim") {
     return !coverage?.sufficient || coverage.status === "unavailable" || (live && ["5m", "15m", "30m"].includes(frame) && coverage.status !== "ready");
   });
   if (missing.length) return `${label} · Candle belum siap di ${missing.map(frame => tfNames[frame]).join(", ")}.`;
-  const top = [...report.rejections].sort((a, b) => Number(b.count) - Number(a.count))[0];
-  if (top) return `${label} · Alasan penolakan terbanyak: ${String(top.reason)}`;
-  const diagnostic = Object.values(report.diagnostics ?? {}) as { evaluated: number }[];
+  const diagnostic = Object.values(report.diagnostics ?? {}) as { evaluated: number; patterns: number; published: number }[];
   const checked = diagnostic.reduce((total, item) => total + item.evaluated, 0);
+  const patterns = diagnostic.reduce((total, item) => total + item.patterns, 0);
+  const counts = new Map<string, number>();
+  for (const row of report.rejections) {
+    const reason = String(row.reason);
+    counts.set(reason, (counts.get(reason) ?? 0) + Number(row.count || 0));
+  }
+  const top = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 3);
+  if (top.length) return `${label} · ${checked} candle diperiksa / ${patterns} pola · ${top.map(([reason, count]) => `${reason} (${count}x)`).join(" · ")}`;
   return checked ? `${label} · Belum ada pola yang lolos dalam ${checked} candle yang diperiksa.` : `${label} · Belum ada candle tertutup yang bisa diperiksa.`;
 }
 
@@ -68,7 +74,7 @@ export function GoldenPanel({ state, market, timezone, selectedId, onSelect, ena
     note: "Observasi forward di browser ini; bukan broker fill. Target 80% belum diverifikasi out-of-sample. Data yang terputus dilaporkan sebagai unresolved." }, null, 2), "application/json");
   return <section className="golden-panel">
     <div className="golden-panel-heading"><div><span className="golden-eyebrow">TEKNIKAL + FUNDAMENTAL</span><h3><Sparkles size={18}/>Golden Moment</h3></div><button className="icon-btn" onClick={state.refresh} disabled={!enabled || state.refreshing} title="Periksa data terbaru"><RefreshCw size={15} className={state.refreshing ? "golden-spin" : ""}/></button></div>
-    <div className="golden-summary"><span>{market.id} · {market.id === "XAUUSD" ? "Setup M15 / M30 · limit M5" : "Semua timeframe"}</span><button className={"golden-toggle " + (enabled ? "on" : "")} onClick={onToggle} aria-pressed={enabled}>{enabled ? "Aktif" : "Dijeda"}</button></div>
+    <div className="golden-summary"><span>{market.id} · {market.id === "XAUUSD" ? "Setup M5 / M15 / M30 · limit M5" : "Semua timeframe"}</span><button className={"golden-toggle " + (enabled ? "on" : "")} onClick={onToggle} aria-pressed={enabled}>{enabled ? "Aktif" : "Dijeda"}</button></div>
     {!state.supported && <p className="golden-notice">Mesin ini tersedia untuk crypto, logam, dan forex. Data yield / indeks belum digunakan sebagai setup.</p>}
     <div className={"golden-context " + (state.context.blocked ? "waiting" : "ready")}>
       <ShieldCheck size={17}/><div><strong>{!enabled ? "Pemindaian dijeda" : state.loading ? "Memeriksa candle dan kalender" : state.context.blocked ? "Sinyal baru ditahan" : "Konteks siap diperiksa"}</strong><p>{!enabled ? "Riwayat tetap tersimpan. Aktifkan untuk memeriksa setup dan hasil berikutnya." : state.context.reason}</p></div>

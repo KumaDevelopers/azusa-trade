@@ -466,12 +466,13 @@ test("XAU ignores incomplete sweep structures and preserves earlier orders", () 
   }));
   frames["4h"] = trend("4h");
   const report = evaluate({ market: "XAUUSD", frames });
-  assert.deepEqual(report.methods, ["gold-m15-sweep", "break-retest", "zone-rejection", "smc-sweep"]);
-  assert.equal(report.signals.length, 0);
+  assert.deepEqual(report.methods, ["gold-m15-sweep", "break-retest", "zone-rejection", "smc-sweep", "liquidity-sweep", "trend-pullback"]);
+  // Incomplete M30 sweep must still fail; the newly enabled M5 route is independent.
+  assert.equal(report.signals.filter(signal => signal.timeframe === "30m").length, 0);
 
-  for (const version of ["3.9.0", "4.1.0", "4.2.0", "4.3.0"]) {
+  for (const version of ["3.9.0", "4.1.0", "4.2.0", "4.3.0", "4.4.0"]) {
     const previous = issued({ version, market: "XAUUSD", timeframe: "30m" });
-    const restored = evaluate({ market: "XAUUSD", frames, previousSignals: [previous] }).signals[0];
+    const restored = evaluate({ market: "XAUUSD", frames, previousSignals: [previous] }).signals.find(s => s.id === previous.id);
     assert.deepEqual([restored.entry, restored.sl, restored.tp], [previous.entry, previous.sl, previous.tp]);
     assert.equal(restored.version, version);
     assert.equal(restored.status, "pending");
@@ -604,4 +605,65 @@ test('neutral secondary HTF can qualify but opposite or unavailable cannot', () 
   const opposite = {...frames, '1h': trend('1h').map(b=>({...b,open:200-b.open,close:200-b.close,high:200-b.low,low:200-b.high}))};
   assert.equal(evaluate({frames:opposite}).signals.length,0);
   assert.equal(evaluate({frames,frameAvailability:{'1h':{available:false}}}).signals.length,0);
+});
+
+
+function goldScalpFrames() {
+  return Object.fromEntries(Object.entries(setupFrames()).map(([frame, bars]) => [frame, bars.map(b => ({...b,
+    open: 3250 + b.open * 5, high: 3250 + b.high * 5, low: 3250 + b.low * 5, close: 3250 + b.close * 5
+  }))]));
+}
+const goldScalpCosts = { spread: .14, commission: .10, slippage: .10 };
+const goldNeutral = (at = NOW + 5) => macro(at, { bias: "neutral" });
+const flatGold = bars => bars.map(b => ({ ...b, open: 3750, close: 3750, high: 3751, low: 3749 }));
+
+test("v4.5 Gold M5: neutral news permits confirmed sweep in LIVE and SIM, never backdated", () => {
+  const frames = goldScalpFrames();
+  const input = { market: "XAUUSD", frames, asOf: NOW + 5, fundamental: goldNeutral(), costs: goldScalpCosts };
+  const live = evaluate(input).signals.find(s => s.timeframe === "5m");
+  const sim = evaluate({ ...input, mode: "technical-replay" }).signals.find(s => s.timeframe === "5m" && s.sourceClosedAt === NOW);
+  assert.ok(live && sim, JSON.stringify(evaluate(input).rejections));
+  assert.equal(live.method, "liquidity-sweep");
+  assert.equal(live.createdAt, NOW + 5);
+  assert.equal(live.validFrom, NOW + 300);
+  assert.equal(live.status, "pending");
+  assert.equal(live.filledAt, null);
+  assert.ok(live.netRR >= 1.45);
+  assert.ok(live.sl < live.entry && live.entry < live.tp);
+  assert.deepEqual([sim.entry, sim.tp, sim.sl], [live.entry, live.tp, live.sl]);
+  assert.notEqual(sim.id, live.id);
+  assert.equal(evaluate({...input, fundamental: null}).signals.filter(s => s.timeframe === "5m").length, 0);
+  assert.equal(evaluate({...input, fundamental: goldNeutral(), asOf: NOW, mode: "technical-replay"}).signals.filter(s => s.sourceClosedAt === NOW).length, 0);
+});
+
+test("v4.5 Gold M5: observed neutral secondary is allowed, missing or opposing HTF is not", () => {
+  const frames = goldScalpFrames();
+  frames["1h"] = flatGold(frames["1h"]);
+  const input = { market: "XAUUSD", frames, asOf: NOW + 5, fundamental: goldNeutral(), costs: goldScalpCosts };
+  assert.ok(evaluate(input).signals.some(s => s.timeframe === "5m"));
+  const missing = evaluate({...input, frameAvailability: { "1h": { available: false } }});
+  assert.equal(missing.signals.filter(s => s.timeframe === "5m").length, 0);
+  const opposite = frames["1h"].map((b, i) => ({...b, open: 3800-i*.2, close: 3800-i*.2, high: 3801-i*.2, low: 3799-i*.2}));
+  assert.equal(evaluate({...input, frames: {...frames, "1h": opposite}}).signals.filter(s => s.timeframe === "5m").length, 0);
+  assert.equal(evaluate({...input, fundamental: goldNeutral(NOW+5), frames: {...frames, "15m": flatGold(frames["15m"])}}).signals.filter(s => s.timeframe === "5m").length, 0);
+  assert.equal(evaluate({...input, fundamental: macro(NOW+5, {bias: "neutral", blocked: true, allowNewSignals: false})}).signals.filter(s => s.timeframe === "5m").length, 0);
+  assert.equal(evaluate({...input, fundamental: macro(NOW+5, {bias: "bearish"})}).signals.filter(s => s.timeframe === "5m").length, 0);
+});
+
+test("v4.5 Gold M15: range sweep can qualify with two observed neutral HTFs", () => {
+  const frames = setupFrames();
+  frames["1h"] = trend("1h").map(b => ({...b,open:110,close:110,high:110.2,low:109.8}));
+  frames["4h"] = trend("4h").map(b => ({...b,open:110,close:110,high:110.2,low:109.8}));
+  const m15 = frames["15m"].map((candle, i) => { const shift = i*.09; return {...candle, open:candle.open+shift, high:candle.high+shift, low:candle.low+shift, close:candle.close+shift}; });
+  const zone = Math.min(...m15.slice(-13,-1).map(c => c.low));
+  const sweep = m15.at(-1);
+  Object.assign(sweep, {open:zone+.16, high:zone+.58, low:zone-.14, close:zone+.52, volume:200});
+  frames["15m"] = m15;
+  frames["5m"][frames["5m"].length-1] = bar(sweep.open,sweep.high,sweep.low,sweep.close,NOW-300);
+  const input = {market:"XAUUSD",frames,asOf:NOW+5,fundamental:goldNeutral(), costs:COSTS};
+  const live = evaluate(input).signals.find(s => s.method === "gold-m15-sweep");
+  const sim = evaluate({...input, mode:"technical-replay"}).signals.find(s => s.method === "gold-m15-sweep");
+  assert.ok(live && sim, JSON.stringify(evaluate(input).rejections));
+  assert.ok(live.htf.every(h => h.trend === 0 && h.status === "confirmed"));
+  assert.equal(evaluate({...input,frameAvailability:{"4h":{available:false}}}).signals.filter(s => s.method === "gold-m15-sweep").length,0);
 });
