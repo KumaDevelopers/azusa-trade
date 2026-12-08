@@ -494,7 +494,7 @@ export default function Terminal() {
               <div className="manager-entry">
                 <div className="manager-row">
                   <span className="plot-dot" style={{ background: "#dfba74" }}/>
-                  <div className="manager-title"><strong>Golden Moment · Native v4.9</strong><small>Semua chart · fundamental biquote</small></div>
+                  <div className="manager-title"><strong>Golden Moment · Native v4.10</strong><small>Semua chart · fundamental biquote</small></div>
                   <button className="subtle-button" onClick={useNativeGolden}>Gunakan Golden native</button>
                   <button className="icon-btn tiny" title="Visibilitas Golden" onClick={() => setGoldenEnabled(v => !v)}>{goldenEnabled ? <Eye size={16}/> : <EyeOff size={16}/>}</button>
                 </div>
@@ -505,6 +505,13 @@ export default function Terminal() {
                 {golden.enabled && !golden.loading && !golden.error && <div className="golden-replay-note">
                   {["5m", "15m", "30m", "1h", "4h", "1d", "1w"].map(frame => <div key={frame}><p>{goldenFrameSummary(golden, frame, "live")}</p><p>{goldenFrameSummary(golden, frame, "sim")}</p></div>)}
                 </div>}
+                <button className="subtle-button" disabled={!golden.report || golden.loading} onClick={() => {
+                  const report = golden.report;
+                  if (!report) return;
+                  const frames = Object.fromEntries(Object.entries(golden.frames).map(([tf, data]) => [tf, data.bars.slice(-(market.category === "Crypto" ? 400 : 180)).map(b => ({time:b.time,end:b.end,open:b.open,high:b.high,low:b.low,close:b.close,volume:b.volume,closed:b.closed}))]));
+                  const frameAvailability = Object.fromEntries(Object.entries(golden.frames).map(([tf, data]) => [tf, {available:!data.error,checkedAt:data.checkedAt}]));
+                  download(`Golden-Diagnostic-${market.id}-${Math.floor(report.evaluatedAt)}.json`, JSON.stringify({market:market.id, source:golden.source, asOf:report.evaluatedAt, frames, frameAvailability, costs:selectedCosts, fundamental:report.fundamental, diagnostics:report.diagnostics, rejections:report.rejections, coverage:report.coverage, signals:report.signals}, null, 2), "application/json");
+                }}>Unduh diagnostik OHLC Golden</button>
                 <label className="golden-replay-note golden-watch-toggle"><input type="checkbox" checked={showGoldenWatch} onChange={e => setShowGoldenWatch(e.target.checked)}/> Tampilkan kandidat WATCH</label>
               </div>
               <IndicatorManager focusUid={focusIndicator} configs={indicators} scripts={scripts} stats={indicatorState.stats} onChange={updateIndicator} onRemove={uid => setIndicators(items => items.filter(item => item.uid !== uid))} timezone={prefs.tz}/>

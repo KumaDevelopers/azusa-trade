@@ -466,7 +466,7 @@ test("XAU ignores incomplete sweep structures and preserves earlier orders", () 
   }));
   frames["4h"] = trend("4h");
   const report = evaluate({ market: "XAUUSD", frames });
-  assert.deepEqual(report.methods, ["structure-retest", "gold-m5-sweep", "gold-m15-sweep", "gold-m30-sweep", "gold-h1-sweep", "gold-h4-sweep", "gold-d1-sweep", "gold-w1-sweep", "break-retest", "zone-rejection", "smc-sweep", "liquidity-sweep", "trend-pullback"]);
+  assert.deepEqual(report.methods, ["structure-retest", "impulse-base-retest", "gold-m5-sweep", "gold-m15-sweep", "gold-m30-sweep", "gold-h1-sweep", "gold-h4-sweep", "gold-d1-sweep", "gold-w1-sweep", "break-retest", "zone-rejection", "smc-sweep", "liquidity-sweep", "trend-pullback"]);
   // Incomplete M30 sweep must still fail; the newly enabled M5 route is independent.
   assert.equal(report.signals.filter(signal => signal.timeframe === "30m").length, 0);
 
@@ -868,4 +868,56 @@ test('v4.9 live scanner recovers an untouched fourth recent close without backda
   assert.equal(signal.issuedAt,at);
   assert.equal(signal.filledAt,null);
   assert.deepEqual([signal.entry,signal.tp,signal.sl],[original.entry,original.tp,original.sl]);
+});
+
+// Several moderate directional candles, no single-candle sweep/BOS at the final close.
+function sustainedGoldImpulse(frame, side = 1) {
+  const frames = Object.fromEntries(GOLDEN_FRAMES.map(tf => [tf, trend(tf).map(c => ({...c,open:c.open+3600,close:c.close+3600,high:c.high+3600,low:c.low+3600}))]));
+  const bars=frames[frame];
+  for(let i=0;i<bars.length;i++) {
+    const c=3700+i*.24;
+    Object.assign(bars[i],{open:c-.24,close:c,high:c+.4,low:c-.55});
+  }
+  const base=bars.at(-8).close;
+  for(let j=0;j<4;j++) Object.assign(bars[bars.length-7+j],{open:base,close:base+(j%2)*.05,high:base+.40,low:base-.45});
+  for(let j=0;j<3;j++) {
+    const c=base+.48*(j+1);
+    Object.assign(bars[bars.length-3+j],{open:c-.48,close:c,high:c+.65,low:c-.55,volume:120});
+  }
+  if(frame!=="5m") {
+    const c=bars.at(-1).close;
+    Object.assign(frames['5m'].at(-1),{open:c-.10,close:c,high:c+.15,low:c-.15});
+  }
+  if(side===-1) return Object.fromEntries(Object.entries(frames).map(([tf,bs])=>[tf,bs.map(b=>({...b,open:7500-b.open,close:7500-b.close,high:7500-b.low,low:7500-b.high}))]));
+  return frames;
+}
+for(const frame of GOLDEN_FRAMES) test(`v4.10 ${frame}: distributed impulse generates new limit without a one-candle BOS`,()=>{
+  for(const direction of [1,-1]) {
+    const frames=sustainedGoldImpulse(frame,direction);
+    const input={market:'XAUUSD',frames,asOf:NOW+5,fundamental:goldNeutral(),costs:goldScalpCosts};
+    const report=evaluate(input);
+    const s=report.signals.find(s=>s.timeframe===frame&&s.method==='impulse-base-retest');
+    assert.ok(s,JSON.stringify({frame,direction,candidates:report.candidates.filter(c=>c.timeframe===frame).map(c=>[c.method,c.score,c.rejectionReasons]),signals:report.signals.map(c=>[c.timeframe,c.method])}));
+    assert.equal(s.side,direction===1?'buy':'sell');
+    assert.equal(s.issuedAt,NOW+5);
+    assert.equal(s.filledAt,null);
+    assert.ok(direction*(s.entry-s.sl)>0&&direction*(s.tp-s.entry)>0&&s.netRR>=1.2);
+    assert.equal(evaluate({...input,fundamental:null}).signals.some(c=>c.method==='impulse-base-retest'&&c.timeframe===frame),false);
+    assert.equal(evaluate({...input,fundamental:macro(NOW+5,{bias:direction===1?'bearish':'bullish'})}).signals.some(c=>c.method==='impulse-base-retest'&&c.timeframe===frame),false);
+    const parent={'5m':'15m','15m':'1h','30m':'1h','1h':'4h','4h':'1d','1d':'1w'}[frame];
+    if(parent) assert.equal(evaluate({...input,frameAvailability:{[parent]:{available:false}}}).signals.some(c=>c.method==='impulse-base-retest'&&c.timeframe===frame),false);
+  }
+});
+
+test('v4.10 impulse: neutral HTF permitted, opposing primary vetoed, costly plan rejected',()=>{
+  const frames=sustainedGoldImpulse('5m');
+  frames['15m']=flatGold(frames['15m']);
+  frames['1h']=flatGold(frames['1h']);
+  const input={market:'XAUUSD',frames,asOf:NOW+5,fundamental:goldNeutral(),costs:goldScalpCosts};
+  const has=result=>result.signals.some(s=>s.method==='impulse-base-retest'&&s.timeframe==='5m');
+  assert.ok(has(evaluate(input)));
+  const opposing=sustainedGoldImpulse('15m',-1)['15m'];
+  assert.equal(has(evaluate({...input,frames:{...frames,'15m':opposing}})),false);
+  assert.equal(has(evaluate({...input,costs:{spread:5,commission:0,slippage:0}})),false);
+  assert.equal(has(evaluate({...input,fundamental:macro(NOW+5,{allowNewSignals:false,blocked:true})})),false);
 });
