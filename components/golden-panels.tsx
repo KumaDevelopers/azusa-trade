@@ -12,12 +12,31 @@ import { number, stamp } from "./market-panels";
 
 type EngineState = ReturnType<typeof useGoldenSignals>;
 const methodNames: Record<string, string> = { "liquidity-sweep": "Sweep & reclaim", "break-retest": "Break & retest", "trend-pullback": "Pullback tren",
-  "zone-rejection": "Price action SNR/SND", "smc-sweep": "SMC sweep & BOS" };
+  "zone-rejection": "Price action SNR/SND", "smc-sweep": "SMC sweep & BOS", "gold-m15-sweep": "Liquidity sweep & reclaim" };
 const statuses = GOLDEN_STATUS as Record<string, string>;
 const tfNames = GOLDEN_LABELS as Record<string, string>;
 const value = (input: unknown) => typeof input === "number" && Number.isFinite(input) ? input : null;
 const metric = (state: EngineState, name: string) => value(state.report?.metrics?.[name]);
 const time = (seconds: number, timezone: string) => stamp(seconds * 1000, timezone);
+
+export function goldenEmptyReason(state: EngineState, kind: "live" | "sim") {
+  const live = kind === "live";
+  const label = live ? "LIVE" : "SIM";
+  const report = live ? state.report : state.replayReport;
+  if (live && state.context.blocked) return `${label} · ${state.context.reason}`;
+  if (!report) return `${label} · Pemindaian belum selesai.`;
+  const relevantFrames = state.market.id === "XAUUSD" ? ["5m", "15m", "30m", "1h", "4h"] : [];
+  const missing = relevantFrames.filter(frame => {
+    const coverage = report.coverage[frame] as { sufficient?: boolean; status?: string } | undefined;
+    return !coverage?.sufficient || coverage.status === "unavailable" || (live && ["5m", "15m", "30m"].includes(frame) && coverage.status !== "ready");
+  });
+  if (missing.length) return `${label} · Candle belum siap di ${missing.map(frame => tfNames[frame]).join(", ")}.`;
+  const top = [...report.rejections].sort((a, b) => Number(b.count) - Number(a.count))[0];
+  if (top) return `${label} · Alasan penolakan terbanyak: ${String(top.reason)}`;
+  const diagnostic = Object.values(report.diagnostics ?? {}) as { evaluated: number }[];
+  const checked = diagnostic.reduce((total, item) => total + item.evaluated, 0);
+  return checked ? `${label} · Belum ada pola yang lolos dalam ${checked} candle yang diperiksa.` : `${label} · Belum ada candle tertutup yang bisa diperiksa.`;
+}
 
 export function GoldenStatus({ state, onOpen }: { state: EngineState; onOpen: () => void }) {
   const active = state.signals.filter(signal => ["pending", "active"].includes(signal.status)).length;
@@ -30,7 +49,9 @@ export function GoldenPanel({ state, market, timezone, selectedId, onSelect, ena
   state: EngineState; market: Market; timezone: string; selectedId: string; onSelect: (id: string) => void;
   enabled: boolean; onToggle: () => void; showReplay: boolean; onToggleReplay: () => void; costs: GoldenCosts | null; onCosts: (costs: GoldenCosts) => void;
 }) {
-  const [filter, setFilter] = useState("sim");
+  const [selectedFilter, setFilter] = useState<string | null>(null);
+  const active = state.signals.filter(signal => ["pending", "active"].includes(signal.status)).length;
+  const filter = selectedFilter ?? (active ? "open" : "sim");
   const [shown, setShown] = useState(30);
   const replay = state.replayReport?.signals ?? [];
   const replayMetrics = state.replayReport?.metrics;
@@ -39,6 +60,7 @@ export function GoldenPanel({ state, market, timezone, selectedId, onSelect, ena
   const wr = metric(state, "winRate"), closed = metric(state, "closed") ?? 0;
   const ci = state.report?.metrics?.winRateCI95 as number[] | null | undefined;
   const dollar = state.context.dollarTrend;
+  const recentCandidates = state.report?.candidates?.length ? state.report.candidates : state.replayReport?.candidates ?? [];
   const dollarLabel = dollar?.direction === 1 ? "Menguat · prioritas SELL XAUUSD" :
     dollar?.direction === -1 ? "Melemah · prioritas BUY XAUUSD" : "Netral";
   const exportLedger = () => download("Golden-Moment-" + market.id + "-ledger.json", JSON.stringify({ version: "golden-v3.0", market: market.id, source: state.source, startedAt: state.ledgerStartedAt,
@@ -46,7 +68,7 @@ export function GoldenPanel({ state, market, timezone, selectedId, onSelect, ena
     note: "Observasi forward di browser ini; bukan broker fill. Target 80% belum diverifikasi out-of-sample. Data yang terputus dilaporkan sebagai unresolved." }, null, 2), "application/json");
   return <section className="golden-panel">
     <div className="golden-panel-heading"><div><span className="golden-eyebrow">TEKNIKAL + FUNDAMENTAL</span><h3><Sparkles size={18}/>Golden Moment</h3></div><button className="icon-btn" onClick={state.refresh} disabled={!enabled || state.refreshing} title="Periksa data terbaru"><RefreshCw size={15} className={state.refreshing ? "golden-spin" : ""}/></button></div>
-    <div className="golden-summary"><span>{market.id} · {market.id === "XAUUSD" ? "Setup M30 · konfirmasi M5 · target 0,5R" : "Semua timeframe"}</span><button className={"golden-toggle " + (enabled ? "on" : "")} onClick={onToggle} aria-pressed={enabled}>{enabled ? "Aktif" : "Dijeda"}</button></div>
+    <div className="golden-summary"><span>{market.id} · {market.id === "XAUUSD" ? "Setup M15 / M30 · limit M5" : "Semua timeframe"}</span><button className={"golden-toggle " + (enabled ? "on" : "")} onClick={onToggle} aria-pressed={enabled}>{enabled ? "Aktif" : "Dijeda"}</button></div>
     {!state.supported && <p className="golden-notice">Mesin ini tersedia untuk crypto, logam, dan forex. Data yield / indeks belum digunakan sebagai setup.</p>}
     <div className={"golden-context " + (state.context.blocked ? "waiting" : "ready")}>
       <ShieldCheck size={17}/><div><strong>{!enabled ? "Pemindaian dijeda" : state.loading ? "Memeriksa candle dan kalender" : state.context.blocked ? "Sinyal baru ditahan" : "Konteks siap diperiksa"}</strong><p>{!enabled ? "Riwayat tetap tersimpan. Aktifkan untuk memeriksa setup dan hasil berikutnya." : state.context.reason}</p></div>
@@ -66,16 +88,16 @@ export function GoldenPanel({ state, market, timezone, selectedId, onSelect, ena
       const error = state.frames[frame]?.error;
       return <span key={frame} className={!error && coverage?.status === "ready" ? "ready" : "waiting"} title={error || `${coverage?.bars ?? 0}/${market.category === "Crypto" ? 400 : 180} candle · ${coverage?.status ?? "memuat"}`}>{tfNames[frame]}<i/></span>;
     })}</div>
-    <div className="golden-list-toolbar"><div className="golden-filters">{[["open", "Aktif"], ["closed", "Hasil"], ["all", "Semua"], ["sim", "Simulasi"]].map(([id, title]) => <button key={id} className={filter === id ? "selected" : ""} onClick={() => { setFilter(id); setShown(30); }}>{title}</button>)}</div><button className="icon-btn tiny" title="Unduh ledger lengkap" onClick={exportLedger} disabled={!state.report}><Download size={15}/></button></div>
+    <div className="golden-list-toolbar"><div className="golden-filters">{[["open", `Aktif (${active})`], ["closed", "Hasil"], ["all", "Semua"], ["sim", `SIM (${replay.length})`]].map(([id, title]) => <button key={id} className={filter === id ? "selected" : ""} onClick={() => { setFilter(id); setShown(30); }}>{title}</button>)}</div><button className="icon-btn tiny" title="Unduh ledger lengkap" onClick={exportLedger} disabled={!state.report}><Download size={15}/></button></div>
     <div className="golden-replay-note"><label><input type="checkbox" checked={showReplay} onChange={onToggleReplay}/> Tampilkan riwayat SIM di chart</label><p>Replay teknikal tanpa {market.id === "XAUUSD" ? "DXY atau kalender historis" : "fundamental historis"}. {replayClosed ? `${replayMetrics?.wins} TP · ${replayMetrics?.losses} SL · Net ${number(value(replayMetrics?.netR), 2)}R setelah biaya.` : "Belum ada hasil SIM yang selesai."} {replay.filter(s => ["pending", "active"].includes(s.status)).length} rencana SIM terbuka.</p></div>
     <div className="golden-signal-list">
       {visible.slice(0, shown).map(signal => <SignalCard key={signal.id} signal={signal} selected={signal.id === selectedId} market={market} timezone={timezone} onClick={() => onSelect(signal.id)}/>)}
-      {!visible.length && <div className="golden-empty"><Clock3 size={22}/><strong>{state.loading ? "Memeriksa tujuh timeframe" : filter === "open" ? "Belum ada setup Golden aktif" : "Belum ada hasil pada filter ini"}</strong><p>{filter === "open" ? "Sinyal terbit setelah struktur, arah TF atas, biaya, ruang target, dan news lolos. Maksimum tiga candle terbaru diperiksa; setup lama tidak diterbitkan jika entry/TP sudah tersentuh." : "Pending, kedaluwarsa, dan data hasil yang belum lengkap tidak dihitung sebagai win."}</p></div>}
+      {!visible.length && <div className="golden-empty"><Clock3 size={22}/><strong>{state.loading ? "Memeriksa tujuh timeframe" : filter === "open" ? "Belum ada setup Golden aktif" : "Belum ada hasil pada filter ini"}</strong><p>{!enabled ? "Aktifkan Golden Moment untuk memindai candle." : state.error || (filter === "sim" ? goldenEmptyReason(state, "sim") : filter === "closed" && state.signals.length ? "Menunggu trade LIVE mencapai TP atau SL." : goldenEmptyReason(state, "live"))}</p></div>}
       {visible.length > shown && <button className="subtle-button golden-more" onClick={() => setShown(count => count + 30)}>Tampilkan {Math.min(30, visible.length - shown)} lainnya<ChevronDown size={14}/></button>}
     </div>
-    <details className="golden-details"><summary>Kandidat teknikal terbaru (belum menjadi sinyal)</summary>
-      {(state.report?.candidates ?? []).slice(0, 12).map((row, i) => <div key={String(row.id ?? i)} className="golden-replay-note"><strong>{tfNames[String(row.timeframe)] ?? String(row.timeframe)} · {String(row.side).toUpperCase()} · {methodNames[String(row.method)] ?? String(row.method)} · {number(value(row.score), 0)}/100</strong><p>{Array.isArray(row.rejectionReasons) ? row.rejectionReasons.join(" · ") : "Belum terkonfirmasi"}</p></div>)}
-      {!state.report?.candidates?.length && <p>Belum ada kandidat baru dalam maksimum tiga candle tertutup terakhir per TF. Periksa kesiapan data di bawah.</p>}
+    <details className="golden-details"><summary>Kandidat WATCH terbaru</summary>
+      {[...recentCandidates].sort((a, b) => Number(b.sourceClosedAt) - Number(a.sourceClosedAt)).slice(0, 12).map((row, i) => <div key={String(row.id ?? i)} className="golden-replay-note"><strong>{tfNames[String(row.timeframe)] ?? String(row.timeframe)} · {String(row.side).toUpperCase()} · {methodNames[String(row.method)] ?? String(row.method)} · {number(value(row.score), 0)}/100</strong><p>{Array.isArray(row.rejectionReasons) ? row.rejectionReasons.join(" · ") : "Belum terkonfirmasi"}</p></div>)}
+      {!recentCandidates.length && <p>Belum ada kandidat WATCH dari candle yang dipindai.</p>}
     </details>
     <details className="golden-details" open={!state.signals.length}><summary>Diagnostik scan &amp; alasan setup ditahan</summary>
       <p>WATCH di chart adalah kandidat yang ditolak, bukan order atau hasil trade.</p>

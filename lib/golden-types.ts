@@ -17,6 +17,7 @@ export type GoldenReport = {
   version: string; market: string; evaluatedAt: number; signals: GoldenSignal[];
   candidates: Record<string, unknown>[]; rejections: Record<string, unknown>[];
   metrics: Record<string, unknown>; coverage: Record<string, unknown>;
+  diagnostics: Record<string, { evaluated: number; patterns: number; rejected: number; published: number }>;
   limits: Record<string, unknown>; warnings: string[];
   [key: string]: unknown;
 };

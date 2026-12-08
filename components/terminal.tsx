@@ -14,7 +14,7 @@ import { MarketTabFeeds, MarketTabs, MAX_MARKET_TABS, normalizeMarketTabs, useMa
 import type { MarketTab } from "./market-tabs";
 import { useIndicators } from "./use-indicators";
 import { useGoldenSignals } from "./use-golden-signals";
-import { GoldenPanel, GoldenStatus, NewsPredictionPanel } from "./golden-panels";
+import { GoldenPanel, GoldenStatus, NewsPredictionPanel, goldenEmptyReason } from "./golden-panels";
 import { initialGoldenCosts, signalVisuals, goldenWatchVisuals, validateCosts } from "../lib/golden-display.mjs";
 import { activateScriptConfig, normalizeGoldenConfigs } from "../lib/indicator-activation.mjs";
 import type { GoldenCosts } from "../lib/golden-types";
@@ -130,19 +130,21 @@ export default function Terminal() {
   const chartGoldenSignals = useMemo(() => [...golden.signals, ...(showGoldenReplay ? (golden.replayReport?.signals ?? []).filter(s => !golden.signals.some(live => live.sourceClosedAt === s.sourceClosedAt && live.timeframe === s.timeframe && live.side === s.side && live.method === s.method)) : [])], [golden.signals, golden.replayReport, showGoldenReplay]);
   const focusedGolden = chartGoldenSignals.some(signal => signal.id === selectedGolden) ? selectedGolden
     : golden.signals.filter(signal => ["pending", "active"].includes(signal.status)).at(-1)?.id || golden.signals.at(-1)?.id || chartGoldenSignals.filter(signal => signal.createdAt >= (marketState.bars[0]?.time ?? Infinity)).at(-1)?.id || "";
-  const goldenRendered = useMemo<RenderedIndicator>(() => ({
-    config: { uid: "golden-moment-v3", kind: "golden-moment-v3", length: 1, multiplier: 1, color: "#dfba74", width: 1, opacity: 100, visible: goldenEnabled, frame: "" },
-    bars: marketState.bars, overlay: true, plots: [],
-    visuals: (() => {
-      const period = frames[frame as keyof typeof frames];
-      const visual = signalVisuals(chartGoldenSignals, { bars: marketState.bars, period, selectedId: focusedGolden, enabled: goldenEnabled });
-      if (goldenEnabled && showGoldenWatch) {
-        const candidates = [...(golden.replayReport?.candidates ?? []), ...(golden.report?.candidates ?? [])].filter(c => !chartGoldenSignals.some(s => s.timeframe === c.timeframe && s.sourceClosedAt === c.sourceClosedAt && s.side === c.side && s.method === c.method));
-        visual.labels.push(...goldenWatchVisuals(candidates, marketState.bars, period));
-      }
-      return visual;
-    })(),
-  }), [chartGoldenSignals, marketState.bars, frame, focusedGolden, goldenEnabled, showGoldenWatch, golden.replayReport, golden.report]);
+  const { rendered: goldenRendered, signalLabels } = useMemo(() => {
+    const period = frames[frame as keyof typeof frames];
+    const visuals = signalVisuals(chartGoldenSignals, { bars: marketState.bars, period, selectedId: focusedGolden, enabled: goldenEnabled });
+    const signalLabels = visuals.labels.length;
+    const watch = goldenEnabled && showGoldenWatch ? goldenWatchVisuals(
+      [...(golden.report?.candidates ?? []), ...(golden.replayReport?.candidates ?? [])].filter(c =>
+        !chartGoldenSignals.some(s => s.timeframe === c.timeframe && s.sourceClosedAt === c.sourceClosedAt && s.side === c.side && s.method === c.method)),
+      marketState.bars, period) : [];
+    visuals.labels.push(...watch);
+    const rendered: RenderedIndicator = {
+      config: { uid: "golden-moment-v3", kind: "golden-moment-v3", length: 1, multiplier: 1, color: "#dfba74", width: 1, opacity: 100, visible: goldenEnabled, frame: "" },
+      bars: marketState.bars, overlay: true, plots: [], visuals,
+    };
+    return { rendered, signalLabels };
+  }, [chartGoldenSignals, marketState.bars, frame, focusedGolden, goldenEnabled, showGoldenWatch, golden.replayReport, golden.report]);
   const chartIndicators = useMemo(() => goldenEnabled ? [...indicatorState.rendered, goldenRendered] : indicatorState.rendered, [goldenEnabled, indicatorState.rendered, goldenRendered]);
   const previous = marketState.bars.at(-2);
   const observed = hover ?? last;
@@ -480,7 +482,22 @@ export default function Terminal() {
             {lower === "editor" && <ScriptEditor runnerKey={runnerKey} onRunnerKey={setRunnerKey} requested={requested} scripts={scripts} onSave={saveScript} onRun={runScript} onStop={id => setIndicators(items => items.map(item => item.kind === id ? { ...item, visible: false } : item))} onDelete={id => {
               setScripts(items => items.filter(item => item.id !== id)); setIndicators(items => items.filter(item => item.kind !== id)); setRequested(null);
             }} onLog={onLog}/>}
-            {lower === "manager" && <><div className="manager-entry"><div className="manager-row"><span className="plot-dot" style={{ background: "#dfba74" }}/><div className="manager-title"><strong>Golden Moment · Native v4.2</strong><small>Semua chart · fundamental biquote</small></div><button className="subtle-button" onClick={useNativeGolden}>Gunakan Golden native</button><button className="icon-btn tiny" title="Visibilitas Golden" onClick={() => setGoldenEnabled(v => !v)}>{goldenEnabled ? <Eye size={16}/> : <EyeOff size={16}/>}</button></div><p className="runtime-error">{golden.loading ? "Memuat candle dan kalender…" : `${golden.signals.filter(s => s.status === "pending" || s.status === "active").length} live aktif/pending · ${golden.signals.length} total live · ${golden.replayReport?.signals.length ?? 0} SIM · ${goldenRendered.visuals?.labels.filter(l => !l.id.startsWith("watch:")).length ?? 0} label sinyal dalam data chart · ${golden.context.reason}`}</p><label className="golden-replay-note golden-watch-toggle"><input type="checkbox" checked={showGoldenWatch} onChange={e => setShowGoldenWatch(e.target.checked)}/> Tampilkan WATCH (kandidat ditolak, bukan sinyal)</label></div><IndicatorManager focusUid={focusIndicator} configs={indicators} scripts={scripts} stats={indicatorState.stats} onChange={updateIndicator} onRemove={uid => setIndicators(items => items.filter(item => item.uid !== uid))} timezone={prefs.tz}/></>}
+            {lower === "manager" && <>
+              <div className="manager-entry">
+                <div className="manager-row">
+                  <span className="plot-dot" style={{ background: "#dfba74" }}/>
+                  <div className="manager-title"><strong>Golden Moment · Native v4.4</strong><small>Semua chart · fundamental biquote</small></div>
+                  <button className="subtle-button" onClick={useNativeGolden}>Gunakan Golden native</button>
+                  <button className="icon-btn tiny" title="Visibilitas Golden" onClick={() => setGoldenEnabled(v => !v)}>{goldenEnabled ? <Eye size={16}/> : <EyeOff size={16}/>}</button>
+                </div>
+                <p className="runtime-error">{!golden.enabled ? "Pemindaian dijeda." : golden.loading ? "Memuat candle dan kalender…" : golden.error ||
+                  `${golden.signals.filter(s => s.status === "pending" || s.status === "active").length} live aktif/pending · ${golden.replayReport?.signals.length ?? 0} SIM · ${signalLabels} label sinyal`}</p>
+                {golden.enabled && !golden.loading && !golden.error && !golden.signals.length && <p className="golden-replay-note">{goldenEmptyReason(golden, "live")}</p>}
+                {golden.enabled && !golden.loading && !golden.error && !golden.replayReport?.signals.length && <p className="golden-replay-note">{goldenEmptyReason(golden, "sim")}</p>}
+                <label className="golden-replay-note golden-watch-toggle"><input type="checkbox" checked={showGoldenWatch} onChange={e => setShowGoldenWatch(e.target.checked)}/> Tampilkan kandidat WATCH</label>
+              </div>
+              <IndicatorManager focusUid={focusIndicator} configs={indicators} scripts={scripts} stats={indicatorState.stats} onChange={updateIndicator} onRemove={uid => setIndicators(items => items.filter(item => item.uid !== uid))} timezone={prefs.tz}/>
+            </>}
             {lower === "paper" && <PaperPanel key={market.id} market={market} last={last} live={live} positions={positions} timezone={prefs.tz} onOpen={item => { setPositions(items => [...items, item]); tell("Posisi simulasi dibuka."); }} onClose={closePosition}/>}
             {lower === "test" && <BacktestPanel key={chartKey} bars={marketState.bars} market={market} frame={frame} timezone={prefs.tz}/>}
             {lower === "journal" && <JournalPanel positions={positions} note={note} onNote={setNote} timezone={prefs.tz}/>}

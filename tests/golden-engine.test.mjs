@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { advanceGoldenSignal, candleLimit, defaultCosts, evaluateGoldenSignals, GOLDEN_FRAMES, GOLDEN_VERSION, summarizeGoldenSignals } from "../lib/golden-engine.mjs";
 import { frames as periods } from "../lib/instruments.mjs";
 import { applyDollarTrend } from "../lib/dollar-context.mjs";
+import { signalVisuals } from "../lib/golden-display.mjs";
 
 const NOW = 1_700_000_100; // An exact M5 close.
 const COSTS = { spread: .01, commission: 0, slippage: .01 };
@@ -360,7 +361,7 @@ test('technical replay and live plans cannot share an ID or enter each other led
   assert.equal(evaluate({previousSignals: [replay]}).signals[0].mode, 'live');
 });
 
-test("XAU setup comes from M30, with no separate M5 setup", () => {
+test("XAU M30 breakout retest uses M5 for execution", () => {
   const result = evaluate({ market: "XAUUSD", frames: goldFrames(), asOf: NOW + 305, mode: "technical-replay" });
   assert.ok(result.signals.length > 0);
   assert.equal(result.diagnostics["5m"].published, 0);
@@ -398,17 +399,77 @@ test("XAU publishes a confirmed breakout and retest as a limit before observing 
   assert.ok(observed.r > 0);
 });
 
-test("XAU does not issue a sweep alone, and pending orders from earlier versions keep their original levels", () => {
+test("XAU waits for the next closed M5 candle if the first retest leaves insufficient room", () => {
+  const frames = goldFrames();
+  const first = frames["5m"].at(-1);
+  const retest = { ...first, time: NOW + 300, end: NOW + 600 };
+  first.high = first.close + .16;
+  first.close += .13;
+  frames["5m"].push(retest);
+
+  for (const mode of ["live", "technical-replay"]) {
+    const scan = asOf => evaluate({ market: "XAUUSD", frames, asOf, mode, fundamental: macro(asOf) });
+    const early = scan(NOW + 305);
+    assert.equal(early.signals.length, 0);
+    assert.ok(early.rejections.some(row => /Ruang entry dan TP setelah konfirmasi/.test(row.reason)));
+    assert.equal(early.candidates.filter(candidate => candidate.method === "break-retest" && candidate.sourceClosedAt === NOW).length, 1);
+    const confirmed = scan(NOW + 605);
+    const signal = confirmed.signals.find(candidate => candidate.sourceClosedAt === NOW);
+    assert.equal(signal.confirmationClosedAt, NOW + 600);
+    assert.equal(signal.validFrom, NOW + 900);
+    assert.equal(signal.status, "pending");
+    assert.ok(!confirmed.candidates.some(candidate => candidate.id === signal.id));
+  }
+});
+
+test("XAU M15 sweep publishes a real limit in live and replay, then records a confirmed fill", () => {
+  const frames = setupFrames();
+  frames["4h"] = trend("4h");
+  const m15 = frames["15m"].map((candle, i) => {
+    const shift = i * .09;
+    return { ...candle, open: candle.open + shift, high: candle.high + shift, low: candle.low + shift, close: candle.close + shift };
+  });
+  const zone = Math.min(...m15.slice(-13, -1).map(candle => candle.low));
+  const sweep = m15.at(-1);
+  Object.assign(sweep, { open: zone + .16, high: zone + .58, low: zone - .14, close: zone + .52, volume: 200 });
+  frames["15m"] = m15;
+  frames["5m"][frames["5m"].length - 1] = bar(sweep.open, sweep.high, sweep.low, sweep.close, NOW - 300);
+  const asOf = NOW + 5;
+  const fundamental = macro(asOf, { bias: "neutral", dollarTrend: { direction: 0 } });
+  const input = { market: "XAUUSD", frames, asOf, fundamental };
+  const live = evaluate(input).signals.find(signal => signal.method === "gold-m15-sweep");
+  const replay = evaluate({ ...input, mode: "technical-replay" }).signals.find(signal => signal.method === "gold-m15-sweep");
+  assert.ok(live && replay);
+  assert.deepEqual([live.entry, live.tp, live.sl], [replay.entry, replay.tp, replay.sl]);
+  assert.equal(live.timeframe, "15m");
+  assert.equal(live.executionTimeframe, "5m");
+  assert.equal(live.status, "pending");
+  assert.equal(live.validFrom, NOW + 300);
+  assert.ok(live.sl < live.entry && live.entry < sweep.close && sweep.close < live.tp);
+  assert.equal(evaluate({ ...input, fundamental: null }).signals.length, 0);
+  const withoutClose = { ...frames, "5m": frames["5m"].slice(0, -1) };
+  assert.equal(evaluate({ ...input, frames: withoutClose, mode: "technical-replay" }).signals.length, 0);
+
+  frames["5m"].push(bar(live.entry, live.tp + .1, live.sl - .1, live.tp, NOW));
+  frames["5m"].push(bar(live.entry - .03, live.tp + .05, live.entry - .06, live.tp, NOW + 300));
+  const result = evaluate({ ...input, asOf: NOW + 600, mode: "technical-replay" }).signals.find(signal => signal.id === replay.id);
+  assert.equal(result.status, "tp");
+  assert.equal(result.filledAt, NOW + 300);
+  const { labels } = signalVisuals([result], { bars: frames["5m"], period: 300, selectedId: result.id });
+  assert.match(labels[0].text, /^SIM · Signal BUY TP/);
+});
+
+test("XAU ignores incomplete sweep structures and preserves earlier orders", () => {
   const frames = setupFrames();
   frames["30m"] = frames["5m"].map(candle => ({
     ...candle, time: NOW - (NOW - candle.time) * 6, end: NOW - (NOW - candle.end) * 6,
   }));
   frames["4h"] = trend("4h");
   const report = evaluate({ market: "XAUUSD", frames });
-  assert.deepEqual(report.methods, ["break-retest", "zone-rejection", "smc-sweep"]);
+  assert.deepEqual(report.methods, ["gold-m15-sweep", "break-retest", "zone-rejection", "smc-sweep"]);
   assert.equal(report.signals.length, 0);
 
-  for (const version of ["3.9.0", "4.1.0"]) {
+  for (const version of ["3.9.0", "4.1.0", "4.2.0", "4.3.0"]) {
     const previous = issued({ version, market: "XAUUSD", timeframe: "30m" });
     const restored = evaluate({ market: "XAUUSD", frames, previousSignals: [previous] }).signals[0];
     assert.deepEqual([restored.entry, restored.sl, restored.tp], [previous.entry, previous.sl, previous.tp]);
