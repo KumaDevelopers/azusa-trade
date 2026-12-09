@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { GOLDEN_VERSION, signalVisuals, readGoldenLedger, isLegacyGoldGuard } from "../lib/golden-display.mjs";
+import { GOLDEN_VERSION, signalVisuals, readGoldenLedger, isLegacyGoldGuard, visibleGoldenSignals } from "../lib/golden-display.mjs";
 
 const signal = { id: "gm3:XAUUSD:5m:900:buy:liquidity-sweep", timeframe: "5m", side: "buy", method: "liquidity-sweep", createdAt: 900, expiresAt: 3000,
   entry: 100, entryLow: 99.8, entryHigh: 100.2, sl: 98, tp: 104, netRR: 1.5, score: 90, status: "sl", r: -1 };
@@ -104,7 +104,7 @@ test('native replay to actual chart adapter: original snapshots create real mark
 test('v3.6 status colors, pending vs active, and risk/reward boxes retain frozen levels for both sides', () => {
   for (const side of ['buy', 'sell']) {
     const trade = side === 'buy' ? signal : {...signal, side, sl: 102, tp: 96};
-    for (const [status, color, name] of [['pending','#f59e0b','PENDING'], ['active','#f59e0b','ACTIVE'], ['tp','#22c55e','TP'], ['sl','#ef5350','SL']]) {
+    for (const [status, color, name] of [['pending','#3b82f6','PENDING'], ['active','#f59e0b','ACTIVE'], ['tp','#22c55e','TP'], ['sl','#ef5350','SL']]) {
       const sample = {...trade, status, mode:'technical-replay'};
       const v = signalVisuals([sample], {bars, period:300, selectedId:sample.id});
       assert.equal(v.labels[0].color,color);
@@ -120,3 +120,14 @@ test('v3.6 status colors, pending vs active, and risk/reward boxes retain frozen
     }
   }
 });
+
+ test('grey terminal signals disappear three days after resolution; no TP/SL or pending records lost',()=>{
+ const asOf=1000000, boundary=asOf-3*86400;
+ const grey=['cancelled','expired','unresolved'].flatMap(status=>[
+ {...signal,id:status+'old',status,createdAt:boundary-100,resolvedAt:boundary},
+ {...signal,id:status+'new',status,createdAt:boundary-200,resolvedAt:boundary+1}]);
+ const keep=['tp','sl','pending','active'].map(status=>({...signal,id:status,status,createdAt:boundary-200,resolvedAt:boundary}));
+ const all=[...grey,...keep];const v=visibleGoldenSignals(all,asOf);assert.equal(v.length,7);assert.equal(all.length,10);assert.ok(v.every(s=>!s.id.endsWith('old')));
+ const selected={...signal,status:'expired',resolvedAt:boundary}; const visual=signalVisuals([selected],{bars,period:300,selectedId:selected.id,asOf});assert.equal(visual.labels.length,0);assert.equal(visual.lines.length,0);
+ const pending=signalVisuals([{...signal,status:'pending'}],{bars,period:300,selectedId:signal.id,asOf});assert.equal(pending.labels[0].color,'#3b82f6');assert.equal(pending.lines[0].color,'#3b82f6');
+ });
