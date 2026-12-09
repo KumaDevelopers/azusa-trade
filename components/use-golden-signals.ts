@@ -89,7 +89,8 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
       current.refreshing = true;
       publish();
       const now = Date.now() / 1000;
-      const dueFrames = GOLDEN_FRAMES.filter((frame: string) => !current.frames[frame] || current.frames[frame].nextCheckAt <= now);
+      const scanFrames = market.id === "XAUUSD" ? [...GOLDEN_FRAMES,"1m"] : GOLDEN_FRAMES;
+      const dueFrames = scanFrames.filter((frame: string) => !current.frames[frame] || current.frames[frame].nextCheckAt <= now);
       const tasks: Promise<void>[] = dueFrames.map(async (frame: string) => {
         try {
           const history = await fetchHistory(market, frame, selectedProvider, undefined, signal, candleLimit(market));
@@ -166,8 +167,8 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
           const context = market.id === "XAUUSD" ? applyDollarTrend(calendar, observationAt(current.dollarObservations, at), at) : calendar;
           return current.reviewRequired ? { ...context, calendarDecision: undefined, allowNewSignals: false, blocked: true, reason: current.storageError } : context;
         };
-        const result = evaluateGoldenSignals({ market, frames: Object.fromEntries(GOLDEN_FRAMES.map((frame: string) => [frame, current.frames[frame]?.bars ?? []])),
-          frameAvailability: Object.fromEntries(GOLDEN_FRAMES.map((frame: string) => [frame, {
+        const result = evaluateGoldenSignals({ market, frames: Object.fromEntries(scanFrames.map((frame: string) => [frame, current.frames[frame]?.bars ?? []])),
+          frameAvailability: Object.fromEntries(scanFrames.map((frame: string) => [frame, {
             available: Boolean(current.frames[frame] && !current.frames[frame].error),
             reason: current.frames[frame]?.error ?? null, checkedAt: current.frames[frame]?.checkedAt ?? 0,
           }])), asOf, macroAt, previousSignals: current.signals, costs: activeCosts, mode: "live", options: {forexTargetProfile:profileSignature} }) as unknown as GoldenReport;
@@ -175,7 +176,7 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
         // Replay is a separate technical-only report; never passed into the live ledger.
         // Already accepted real, same-feed historical bars remain valid for SIM if a later refresh fails.
         // Live eligibility above still requires a fresh response.
-        if(replayDirty || dueFrames.length > 0 || !current.replayReport) current.replayReport = evaluateGoldenSignals({ market, frames: Object.fromEntries(GOLDEN_FRAMES.map(frame => [frame, current.frames[frame]?.bars ?? []])), asOf, costs: activeCosts, mode: "technical-replay", options:{forexTargetProfile:profileSignature}, frameAvailability: Object.fromEntries(GOLDEN_FRAMES.map(frame => [frame, { available: Boolean(current.frames[frame]?.bars.length), reason: current.frames[frame]?.error ?? null }])) });
+        if(replayDirty || dueFrames.length > 0 || !current.replayReport) current.replayReport = evaluateGoldenSignals({ market, frames: Object.fromEntries(scanFrames.map(frame => [frame, current.frames[frame]?.bars ?? []])), asOf, costs: activeCosts, mode: "technical-replay", options:{forexTargetProfile:profileSignature}, frameAvailability: Object.fromEntries(scanFrames.map(frame => [frame, { available: Boolean(current.frames[frame]?.bars.length), reason: current.frames[frame]?.error ?? null }])) });
         replayDirty=false;
         current.signals = result.signals;
         const m5 = current.frames["5m"];

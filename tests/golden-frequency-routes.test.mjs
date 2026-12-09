@@ -62,7 +62,7 @@ for(const tf of ['5m','15m']) for(const side of [1,-1]) test(`forex ${tf} ${side
 
 test("crypto swing uses a closed lower-timeframe structure and exchange volume", () => {
  const frames=framesFor('1h');
- const input={market:'BTCUSDT',frames,asOf:NOW+5,fundamental:macro,costs};
+ const input={market:'BTCUSDT',frames,asOf:NOW+5,fundamental:macro,costs,options:{cryptoStrategy:'legacy-v428'}};
  const find=result=>result.signals.find(signal=>signal.method==='crypto-swing-trigger'&&signal.timeframe==='1h');
  const live=find(evaluateGoldenSignals(input));
  assert.ok(live);
@@ -83,7 +83,7 @@ test("LIVE can publish an untouched swing after missing its trigger poll", () =>
  const timeframe='1h';
  const frames=framesFor(timeframe);
  const find=result=>result.signals.find(signal=>signal.method==='crypto-swing-trigger'&&signal.timeframe===timeframe);
- const input={market:'BTCUSDT',frames,asOf:NOW+5,fundamental:macro,costs};
+ const input={market:'BTCUSDT',frames,asOf:NOW+5,fundamental:macro,costs,options:{cryptoStrategy:'legacy-v428'}};
  const first=find(evaluateGoldenSignals(input));
  assert.ok(first);
  const mid=(first.entry+first.tp)/2, width=(first.tp-first.entry)/8;
@@ -111,7 +111,7 @@ test("crypto swing requires closed higher support when the primary frame is neut
  const frames=framesFor('1h');
  const flat=bars=>bars.map(b=>({...b,open:116,close:116,high:116.25,low:115.75}));
  frames['4h']=flat(frames['4h']);
- const input={market:'BTCUSDT',frames,asOf:NOW+5,fundamental:macro,costs};
+ const input={market:'BTCUSDT',frames,asOf:NOW+5,fundamental:macro,costs,options:{cryptoStrategy:'legacy-v428'}};
  const find=result=>result.signals.find(signal=>signal.method==='crypto-swing-trigger'&&signal.timeframe==='1h');
  const signal=find(evaluateGoldenSignals(input));
  assert.ok(signal);

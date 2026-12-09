@@ -29,7 +29,7 @@ function fxRange(tf,side,large=true,narrowScale=1){
 for(const [market,profile,method,fixture,spread] of [['XAUUSD','gold',GOLD_CHANNEL,compression,.005],['EURUSD','forex',FX_RANGE,fxRange,.00001],['BTCUSDT','crypto',CRYPTO_BREAK,compression,.005]]){
  for(const tf of GOLDEN_FRAMES.filter(t=>profile!=='gold'||t!=='5m'))test(`v4.13 ${profile} ${tf}: isolated market route, frozen fresh limit BUY and SELL`,()=>{
   for(const side of [1,-1]){
-   const frames=fixture(tf,side),input={market,frames,asOf:NOW+5,fundamental:macro,costs:{spread,commission:0,slippage:0}};
+   const frames=fixture(tf,side),input={market,frames,asOf:NOW+5,fundamental:macro,costs:{spread,commission:0,slippage:0},options:{cryptoStrategy:"legacy-v428"}};
    const report=evaluateGoldenSignals(input),find=r=>r.signals.find(s=>s.method===method&&s.timeframe===tf),s=find(report);
    assert.ok(s,JSON.stringify(report.candidates.filter(c=>c.timeframe===tf)));
    assert.equal(report.profile,profile);assert.equal(s.side,side===1?'buy':'sell');assert.equal(s.status,'pending');assert.equal(s.createdAt,NOW+5);assert.equal(s.filledAt,null);assert.ok(side*(s.entry-s.sl)>0&&side*(s.tp-s.entry)>0);assert.ok(s.netRR>=1.2);if(profile==='forex')assert.ok(s.plannedNetPips>=FOREX_MIN_NET_PIPS[tf]-1e-6);
@@ -42,7 +42,7 @@ for(const [market,profile,method,fixture,spread] of [['XAUUSD','gold',GOLD_CHANN
  });
 }
 test('crypto compression route does not assume volume or ignore exchange fees',()=>{
- const frames=compression('5m',1),input={market:'BTCUSDT',frames,asOf:NOW+5,fundamental:macro,costs:{spread:.005,commission:0,slippage:0}};const has=r=>r.signals.some(s=>s.method===CRYPTO_BREAK);
+ const frames=compression('5m',1),input={market:'BTCUSDT',frames,asOf:NOW+5,fundamental:macro,costs:{spread:.005,commission:0,slippage:0},options:{cryptoStrategy:'legacy-v428'}};const has=r=>r.signals.some(s=>s.method===CRYPTO_BREAK);
  assert.ok(has(evaluateGoldenSignals(input)));assert.ok(!has(evaluateGoldenSignals({...input,costs:{spread:5,commission:0,slippage:0}})));
  frames['5m'].at(-1).volume=0;assert.ok(!has(evaluateGoldenSignals(input)));
 });

@@ -36,7 +36,7 @@ function goldFrames() {
   return frames;
 }
 function evaluate(overrides = {}) {
-  return evaluateGoldenSignals({ market: "BTCUSDT", frames: setupFrames(), asOf: NOW, fundamental: macro(), costs: COSTS, ...overrides });
+  return evaluateGoldenSignals({ market: "BTCUSDT", frames: setupFrames(), asOf: NOW, fundamental: macro(), costs: COSTS, ...overrides, options: { ...overrides.options, cryptoStrategy: "legacy-v428" } });
 }
 function issued(overrides = {}) {
   return { id: "issued-fixture", version: GOLDEN_VERSION, market: "BTCUSDT", timeframe: "1h", executionTimeframe: "5m", setupKey: "fixed-fixture", mode: "live", side: "buy", method: "liquidity-sweep", status: "pending", createdAt: NOW, issuedAt: NOW, sourceClosedAt: NOW, validFrom: NOW, expiresAt: NOW + 3600,
@@ -524,7 +524,7 @@ test("XAU ignores incomplete sweep structures and preserves earlier orders", () 
   }));
   frames["4h"] = trend("4h");
   const report = evaluate({ market: "XAUUSD", frames });
-  assert.deepEqual(report.methods, ["regime-pullback-v428", "regime-reclaim-v428", "gold-m5-compact-retest", "gold-m5-micro-retest", "trend-resume", "range-edge-retest", "structure-retest", "impulse-base-retest", "gold-m5-sweep", "gold-m15-sweep", "gold-m30-sweep", "gold-h1-sweep", "gold-h4-sweep", "gold-d1-sweep", "gold-w1-sweep", "break-retest", "zone-rejection", "smc-sweep", "liquidity-sweep", "trend-pullback", "range-rotation", "gold-swing-pullback", "gold-swing-range", "gold-channel-reclaim", "gold-directional-retest", "gold-channel-correction", "gold-swing-structure", "gold-swing-rotation", "gold-swing-trigger"]);
+  assert.deepEqual(report.methods, ["regime-pullback-v428", "regime-reclaim-v428", "gold-m5-compact-retest", "gold-m5-micro-retest", "trend-resume", "range-edge-retest", "structure-retest", "impulse-base-retest", "gold-m5-sweep", "gold-m15-sweep", "gold-m30-sweep", "gold-h1-sweep", "gold-h4-sweep", "gold-d1-sweep", "gold-w1-sweep", "break-retest", "zone-rejection", "smc-sweep", "liquidity-sweep", "trend-pullback", "range-rotation", "gold-swing-pullback", "gold-swing-range", "gold-channel-reclaim", "gold-directional-retest", "gold-channel-correction", "gold-swing-structure", "gold-swing-rotation", "gold-swing-trigger", "gold-m5-structure-v430", "gold-m5-edge-v430"]);
   // Incomplete M30 sweep must still fail; the newly enabled M5 route is independent.
   assert.equal(report.signals.filter(signal => signal.timeframe === "30m").length, 0);
 
@@ -851,7 +851,12 @@ test("v4.7 historical H4 SIM outside M5 coverage is never a LIVE signal or retro
   const frame="4h",end=NOW-10*periods[frame],frames=allHorizonPullback(frame,end);
   const input={market:"XAUUSD",frames,asOf:NOW+5,fundamental:goldNeutral(),costs:goldScalpCosts};
   const sim=evaluate({...input,mode:"technical-replay"}).signals.find(s=>s.timeframe===frame&&s.method==="trend-pullback");
-  assert.ok(sim); assert.equal(sim.executionTimeframe,frame); assert.equal(sim.status,"pending");
+  assert.ok(sim); assert.equal(sim.executionTimeframe,frame); assert.equal(sim.status,"unresolved");
+  // v4.30 observes the later M5 tail. The missing interval between the
+  // source setup and that tail is unknown, not a safely pending order.
+  assert.match(sim.resolution,/interval candle/);
+  const sourceOnly=evaluate({...input,mode:"technical-replay",frameAvailability:{"5m":{available:false}}}).signals.find(s=>s.id===sim.id);
+  assert.equal(sourceOnly.status,"pending");
   assert.equal(sim.createdAt,end); assert.equal(sim.filledAt,null);
   assert.equal(evaluate(input).signals.some(s=>s.timeframe===frame),false);
   const next={time:end,end:end+periods[frame],open:sim.entry,high:sim.tp+.1,low:sim.sl-.1,close:sim.entry,volume:100,closed:true};

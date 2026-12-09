@@ -7,7 +7,8 @@ export type GoldenSignal = {
   id: string; version?: string; market?: string; timeframe: string; side: "buy" | "sell";
   method: string; createdAt: number; issuedAt?: number; sourceClosedAt?: number; expiresAt: number; validFrom?: number; executionTimeframe?: string; outcomeTimeframe?: string;
   entry: number; entryLow: number; entryHigh: number; sl: number; tp: number;
-  netRR: number; score: number; status: string; filledAt?: number | null;
+  netRR: number; score: number; status: string; filledAt?: number | null; fillObservedAt?: number | null;
+  fillEvidence?: { from:number;to:number;low:number;high:number;open:number;price:number;periodSeconds:number;observedAt:number;kind:string };
   resolvedAt?: number | null; exit?: number | null; r?: number | null;
   reason?: string; reasons?: string[]; ambiguity?: string; mode?: string;
   priceAction?: { microPullback?: boolean; confirmationClosedAt?: number; pivot?: number; zone?: { kind: string; low: number; high: number }; sweep?: number; bos?: number; fvg?: number };

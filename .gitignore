@@ -18,3 +18,5 @@ manual-history/*.csv
 
 # Local diagnostic replay output
 /golden-v428-local-audit.json
+
+/golden-v429-local-audit.json
