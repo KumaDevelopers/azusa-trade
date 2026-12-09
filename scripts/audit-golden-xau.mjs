@@ -11,6 +11,9 @@ if (raw.market !== 'XAUUSD' || !raw.frames || !Number.isFinite(raw.asOf)) throw 
 const input = { market: raw.market, asOf: raw.asOf, frames: raw.frames, costs: raw.costs, frameAvailability: raw.frameAvailability };
 const replay = { ...input, mode: 'technical-replay' };
 const previous = evaluateGoldenSignals({ ...replay, options: { goldStrategy: 'legacy-v434' } });
+const v435 = evaluateGoldenSignals({ ...replay, options: { goldConflictPolicy: false, goldProfitProtection: false, goldEntryConfirmation: false } });
+const v436 = evaluateGoldenSignals({ ...replay, options: { goldProfitProtection: false, goldEntryConfirmation: false } });
+const v437 = evaluateGoldenSignals({ ...replay, options: { goldEntryConfirmation: false } });
 const current = evaluateGoldenSignals(replay);
 const capturedDay = (signals, mode, asOf, coverage) =>
   goldenDailyReport(signals ?? [], asOf, summarizeGoldenSignals, mode, GOLDEN_FRAMES, coverage ?? {});
@@ -21,6 +24,9 @@ const comparisons = {
   'LIVE diagnostic': capturedLive,
   'SIM diagnostic': capturedSim,
   'SIM v4.34': previous.daily,
+  'SIM v4.35': v435.daily,
+  'SIM v4.36': v436.daily,
+  'SIM v4.37': v437.daily,
   [`SIM v${GOLDEN_VERSION}`]: current.daily,
 };
 const rows = [];
@@ -31,7 +37,7 @@ for (const [label, report] of Object.entries(comparisons)) {
     if (!row) continue;
     const m = row.outcomes;
     rows.push({ basis: label, WIB: date, issued: row.issued.totalSignals, fills: row.fills,
-      TP: m.wins, SL: m.losses, WR: m.winRate, netR: m.netR,
+      TP: m.takeProfits, SL: m.stopLosses, cutLoss: m.cutLosses, cutProfit: m.cutProfits, be: m.breakEvenExits, WR: m.winRate, netR: m.netR,
       cancel: m.cancelled, expired: m.expired, unresolved: m.unresolved });
   }
 }

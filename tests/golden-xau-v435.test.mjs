@@ -50,7 +50,7 @@ test('extra same-side signal needs a distinct invalidation after the first trade
 test('default Gold scanner is causal, keeps v4.34 ledger, and honors news and costs', () => {
   const raw = JSON.parse(readFileSync(new URL('./fixtures/xau-snr-dec09.json', import.meta.url)));
   const replay = evaluateGoldenSignals({ ...raw, mode: 'technical-replay' });
-  const signal = replay.signals.find(row => row.method === GOLD_AUCTION_METHODS.micro && row.timeframe === '5m');
+  const signal = replay.signals.find(row => row.method === GOLD_AUCTION_METHODS.fvg && row.timeframe === '5m');
   assert.ok(signal);
   assert.equal(replay.config.goldStrategy, 'xau-v435');
   assert.equal(replay.limits.perTimeframe, 180);

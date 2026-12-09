@@ -566,6 +566,8 @@ label input, label select, label textarea { width: 100%; }
 .golden-trade-status { font-size: .57rem; color: var(--muted); text-align: right; }
 .golden-trade-status.status-tp { color: #53cead; }
 .golden-trade-status.status-sl { color: #e7838f; }
+.golden-trade-status.status-cut-loss { color: #fff; background: #7f1d1d; border-radius: 4px; padding: 3px 5px; }
+.golden-trade-status.status-cut { color: #78d9c7; }
 .golden-card-title { color: var(--muted); font-size: .67rem; margin-top: 8px; }
 .golden-card-title > span { font-size: .61rem; color: #c3a66f; }
 .golden-card-levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 11px 0 9px; font-variant-numeric: tabular-nums; }

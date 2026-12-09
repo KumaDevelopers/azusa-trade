@@ -45,7 +45,7 @@ test('Gold reentry uses only past resolved losses and new structure; no rewritin
  assert.match(goldReentryIssue([old],s,{structureSide:0},300),/struktur baru/);
  assert.equal(goldReentryIssue([{...old,resolvedAt:T+30}],s,{structureSide:0},300),null);
  const next={...s,confirmationClosedAt:T+20,createdAt:T+30};
- assert.match(goldReentryIssue([old,{...old,resolvedAt:T-5}],next,{structureSide:0},300),/dua SL/);
+ assert.match(goldReentryIssue([old,{...old,resolvedAt:T-5}],next,{structureSide:0},300),/dua posisi rugi/);
  assert.equal(goldReentryIssue([old,{...old,resolvedAt:T-5}],next,{structureSide:1},300),null);
 });
 test('Gold labels distinguish LIVE from SIM and show fill observation instead of invented exact fill',()=>{
@@ -56,9 +56,9 @@ test('Gold labels distinguish LIVE from SIM and show fill observation instead of
  assert.match(goldenResultLabel(s,market),/Fill teramati.*\(M1\)/);
 });
 const flat=(tf,end=T)=>Array.from({length:100},(_,i)=>bar(end-(100-i)*periods[tf],3750,3750.8,3749.2,3750,periods[tf]));
-function rangeFixture(){const fs=Object.fromEntries(GOLDEN_FRAMES.map(f=>[f,flat(f)]));const a=fs['5m'];for(let i=0;i<a.length;i++){const close=3750+3.3*Math.sin((i+1)*Math.PI*2/10),open=3750+3.3*Math.sin(i*Math.PI*2/10);Object.assign(a[i],{open,close,high:Math.max(close,open)+.55,low:Math.min(close,open)-.55});}Object.assign(a.at(-1),{open:a.at(-2).close,close:3748.7,high:3749.05,low:Math.min(a.at(-2).close,3748.7)-.4});return fs;}
+function rangeFixture(){const fs=Object.fromEntries(GOLDEN_FRAMES.map(f=>[f,flat(f)]));const a=fs['5m'];for(let i=0;i<a.length;i++){const close=3750+3.3*Math.sin((i+1)*Math.PI*2/10),open=3750+3.3*Math.sin(i*Math.PI*2/10);Object.assign(a[i],{open,close,high:Math.max(close,open)+.55,low:Math.min(close,open)-.55});}Object.assign(a.at(-1),{open:a.at(-2).close,close:3748.9,high:3749.08,low:Math.min(a.at(-2).close,3748.9)-.4});return fs;}
 test('Gold publication uses fresh contiguous M1, fallback M5, and no extra M1 signals',()=>{
- const fs=rangeFixture(),m1=Array.from({length:20},(_,i)=>bar(T-(20-i)*60,3748.7,3748.8,3748.6,3748.7));
+ const fs=rangeFixture(),m1=Array.from({length:20},(_,i)=>bar(T-(20-i)*60,3748.9,3749,3748.8,3748.9));
  const input={market:'XAUUSD',frames:{...fs,'1m':m1},asOf:T+5,macroAt:macro,costs:{spread:.01,commission:.01,slippage:.01},mode:'live'};
  const fresh=evaluateGoldenSignals({...input,frameAvailability:{'1m':{available:true,checkedAt:T+3}}});
  const sig=fresh.signals.find(x=>x.timeframe==='5m');assert.ok(sig);assert.equal(sig.executionTimeframe,'1m');assert.equal(sig.validFrom,T+60);assert.equal(sig.status,'pending');assert.equal(sig.filledAt,null);assert.ok(sig.netRR>=1.3);assert.equal(fresh.coverage['1m'].cap,180);assert.ok(fresh.signals.every(x=>x.timeframe!=='1m'));
@@ -66,7 +66,7 @@ test('Gold publication uses fresh contiguous M1, fallback M5, and no extra M1 si
 });
 test('Gold SIM M5 uses only M1 history available at decision, not a later arrival',()=>{
  const fs=rangeFixture();fs['5m']=fs['5m'].slice(-55);
- const m1=Array.from({length:20},(_,i)=>bar(T-(20-i)*60,3748.7,3748.8,3748.6,3748.7));
+ const m1=Array.from({length:20},(_,i)=>bar(T-(20-i)*60,3748.9,3749,3748.8,3748.9));
  const input={market:'XAUUSD',frames:fs,asOf:T+5,costs:{spread:.01,commission:.01,slippage:.01},mode:'technical-replay'};
  const run=fine=>evaluateGoldenSignals({...input,frames:{...fs,'1m':fine}}).signals.filter(x=>x.timeframe==='5m');
  const ready=run(m1);assert.ok(ready.length);assert.ok(ready.some(x=>x.executionTimeframe==='1m'));

@@ -3,6 +3,7 @@ import type { GoldenCosts, GoldenSignal } from "./golden-types";
 export const GOLDEN_VERSION: string;
 export const GOLDEN_LABELS: Record<string, string>;
 export const GOLDEN_STATUS: Record<string, string>;
+export function goldenCutLabel(signal: { r?: number | null }): string;
 export function isGoldenOutcome(signal: { status: string }): boolean;
 export function isOpenGoldenSignal(signal: { status: string }): boolean;
 export const GOLDEN_GREY_RETENTION_SECONDS: number;
