@@ -835,25 +835,61 @@ test("v4.8 M5 eight-bar range detects a fresh sweep even if the older twelve-bar
   assert.equal(evaluate({...input,options:{minScore:100}}).signals.some(s=>s.method==="gold-m5-sweep"),false);
 });
 
-for (const frame of GOLDEN_FRAMES) test(`v4.9 ${frame} local structure retest is a new independent setup`, () => {
-  const frames = allHorizonPullback(frame);
+function confirmedLocalStructureFrames(frame, side, phase = 'resumption') {
+  const frames=Object.fromEntries(GOLDEN_FRAMES.map(tf=>[tf,trend(tf,100).map(b=>({
+    ...b,open:b.open+3600,close:b.close+3600,high:b.high+3600,low:b.low+3600,
+  }))]));
   const a=frames[frame];
-  for (let i=0;i<a.length;i++) {const c=3700+i*.32; Object.assign(a[i],{open:c-.32,close:c,high:c+.45,low:c-.65});}
-  const base=a.at(-3).close;
-  Object.assign(a.at(-2),{open:base,close:base-.30,high:base+.15,low:base-.65});
-  Object.assign(a.at(-1),{open:base-.30,close:base+.90,high:base+1.05,low:base-.40,volume:200});
+  for(let i=0;i<a.length;i++) {
+    const close=3700+i*.12;
+    Object.assign(a[i],{open:close-.12,close,high:close+.75,low:close-.75});
+  }
+  const sequence=[
+    [3711.60,3712.25,3711.40,3712.00],
+    [3712.00,3712.15,3711.45,3711.70],
+    [3711.70,3712.10,3711.55,3711.85],
+    [3711.85,3712.90,3711.75,3712.75], // Closed break, no retest yet.
+    [3712.70,3712.78,3712.08,3712.42], // Later held test, still retracing.
+    [3712.38,3712.95,3712.18,3712.85], // Resumption after the held test.
+  ].slice(0,phase==='break'?4:phase==='retest'?5:6);
+  for(const [j,shape] of sequence.entries()) {
+    const [open,high,low,close]=shape;
+    Object.assign(a[a.length-sequence.length+j],{open,high,low,close});
+  }
+  if(frame!=='5m') {
+    const close=a.at(-1).close;
+    Object.assign(frames['5m'].at(-1),{open:close-.1,close,high:close+.1,low:close-.2});
+  }
+  return side===1?frames:Object.fromEntries(Object.entries(frames).map(([tf,bars])=>[tf,bars.map(b=>({
+    ...b,open:7500-b.open,close:7500-b.close,high:7500-b.low,low:7500-b.high,
+  }))]));
+}
+
+for(const frame of GOLDEN_FRAMES) test(`v4.17 ${frame} structure retest waits for a later held test and resumption`,()=>{
   const parent={'5m':'15m','15m':'1h','30m':'1h','1h':'4h','4h':'1d','1d':'1w'}[frame];
-  if(parent) frames[parent] = trend(parent).map(b=>({...b,open:b.open+3610,close:b.close+3610,high:b.high+3610,low:b.low+3610}));
-  if(frame!=='5m') Object.assign(frames['5m'].at(-1),{open:base+.8,close:base+.9,high:base+1,low:base+.7});
-  const input={market:'XAUUSD',frames,asOf:NOW+5,fundamental:goldNeutral(),costs:goldScalpCosts};
-  const report=evaluate(input);
-  const signal=report.signals.find(s=>s.method==='structure-retest' && s.timeframe===frame);
-  assert.ok(signal, JSON.stringify(report.rejections));
-  assert.equal(signal.createdAt,NOW+5);
-  assert.ok(signal.sl<signal.entry && signal.entry<signal.tp);
-  assert.equal(evaluate({...input,fundamental:null}).signals.some(s=>s.method==='structure-retest'&&s.timeframe===frame),false);
-  assert.equal(evaluate({...input,fundamental:macro(NOW+5,{bias:'bearish'})}).signals.some(s=>s.method==='structure-retest'&&s.timeframe===frame),false);
-  if(parent) assert.equal(evaluate({...input,frameAvailability:{[parent]:{available:false}}}).signals.some(s=>s.method==='structure-retest'&&s.timeframe===frame),false);
+  const find=report=>report.signals.find(s=>s.method==='structure-retest'&&s.timeframe===frame);
+  for(const side of [1,-1]) {
+    const input={market:'XAUUSD',frames:confirmedLocalStructureFrames(frame,side),asOf:NOW+5,fundamental:goldNeutral(),costs:goldScalpCosts};
+    for(const phase of ['break','retest']) {
+      assert.equal(find(evaluate({...input,frames:confirmedLocalStructureFrames(frame,side,phase)})),undefined,`${side} ${phase}`);
+    }
+    const report=evaluate(input),signal=find(report);
+    assert.ok(signal,JSON.stringify(report.rejections));
+    assert.equal(signal.side,side===1?'buy':'sell');
+    assert.equal(signal.status,'pending');
+    assert.equal(signal.createdAt,NOW+5);
+    assert.equal(signal.filledAt,null);
+    assert.ok(side*(signal.entry-signal.sl)>0&&side*(signal.tp-signal.entry)>0);
+    assert.ok(signal.priceAction.breakoutClosedAt<signal.priceAction.retestClosedAt);
+    assert.ok(signal.priceAction.retestClosedAt<signal.priceAction.confirmationClosedAt);
+    assert.equal(signal.priceAction.confirmationClosedAt,NOW);
+    assert.equal(find(evaluate({...input,fundamental:null})),undefined);
+    assert.equal(find(evaluate({...input,fundamental:macro(NOW+5,{bias:side===1?'bearish':'bullish'})})),undefined);
+    assert.equal(find(evaluate({...input,costs:{spread:10,commission:0,slippage:0}})),undefined);
+    if(parent) assert.equal(find(evaluate({...input,frameAvailability:{[parent]:{available:false}}})),undefined);
+    const again=evaluate({...input,asOf:NOW+15,previousSignals:[signal]}).signals.find(s=>s.id===signal.id);
+    assert.deepEqual([again.createdAt,again.entry,again.sl,again.tp],[signal.createdAt,signal.entry,signal.sl,signal.tp]);
+  }
 });
 
 test('v4.9 live scanner recovers an untouched fourth recent close without backdating', () => {

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { evaluateGoldenSignals, GOLDEN_FRAMES } from '../lib/golden-engine.mjs';
 import { frames as periods } from '../lib/instruments.mjs';
+import { FOREX_MIN_NET_PIPS } from '../lib/golden-forex-targets.mjs';
 import { marketProfile, rotationPressureIssue, GOLD_CHANNEL, FX_RANGE, CRYPTO_BREAK } from '../lib/golden-market-strategies.mjs';
 const NOW=1700000100;
 const macro={available:true,fresh:true,allowNewSignals:true,blocked:false,bias:'neutral',knownAt:NOW,validUntil:NOW+60};
@@ -15,10 +16,13 @@ function compression(tf,side){
  Object.assign(a.at(-1),{open:base+.03,close:base+.95,high:base+1.05,low:base-.05,volume:180});
  alignM5(frames,tf);return side===1?frames:mirror(frames,240);
 }
-function fxRange(tf,side){
+function fxRange(tf,side,large=true){
  const frames=Object.fromEntries(GOLDEN_FRAMES.map(k=>[k,Array.from({length:100},(_,i)=>{const time=NOW-(100-i)*periods[k];return{time,end:time+periods[k],open:1.1,close:1.1,high:1.1004,low:1.0996,volume:100,closed:true};})]));
  const a=frames[tf];for(let i=0;i<a.length;i++){const c=1.1+.0016*Math.sin((i+1)*Math.PI*2/9),o=1.1+.0016*Math.sin(i*Math.PI*2/9);Object.assign(a[i],{open:o,close:c,high:Math.max(c,o)+.0003,low:Math.min(c,o)-.0003});}
  const level=Math.min(...a.slice(-20,-2).map(c=>c.low));Object.assign(a.at(-2),{open:level+.001,high:level+.0015,low:level+.00025,close:level+.0008});Object.assign(a.at(-1),{open:level+.0003,high:level+.0013,low:level+.00005,close:level+.0012,volume:150});
+ // Preserve the same dimensionless setup while providing enough measured
+ // room for the new policy. The original narrow fixture is tested separately.
+ if(large){const scale=FOREX_MIN_NET_PIPS[tf]/16*1.3;for(const a of Object.values(frames))for(const c of a)for(const k of ['open','high','low','close'])c[k]=1.1+(c[k]-1.1)*scale;}
  alignM5(frames,tf);return side===1?frames:mirror(frames,2.2);
 }
 for(const [market,profile,method,fixture,spread] of [['XAUUSD','gold',GOLD_CHANNEL,compression,.005],['EURUSD','forex',FX_RANGE,fxRange,.00001],['BTCUSDT','crypto',CRYPTO_BREAK,compression,.005]]){
@@ -27,7 +31,7 @@ for(const [market,profile,method,fixture,spread] of [['XAUUSD','gold',GOLD_CHANN
    const frames=fixture(tf,side),input={market,frames,asOf:NOW+5,fundamental:macro,costs:{spread,commission:0,slippage:0}};
    const report=evaluateGoldenSignals(input),find=r=>r.signals.find(s=>s.method===method&&s.timeframe===tf),s=find(report);
    assert.ok(s,JSON.stringify(report.candidates.filter(c=>c.timeframe===tf)));
-   assert.equal(report.profile,profile);assert.equal(s.side,side===1?'buy':'sell');assert.equal(s.status,'pending');assert.equal(s.createdAt,NOW+5);assert.equal(s.filledAt,null);assert.ok(side*(s.entry-s.sl)>0&&side*(s.tp-s.entry)>0);assert.ok(s.netRR>=1.2);
+   assert.equal(report.profile,profile);assert.equal(s.side,side===1?'buy':'sell');assert.equal(s.status,'pending');assert.equal(s.createdAt,NOW+5);assert.equal(s.filledAt,null);assert.ok(side*(s.entry-s.sl)>0&&side*(s.tp-s.entry)>0);assert.ok(s.netRR>=1.2);if(profile==='forex')assert.ok(s.plannedNetPips>=FOREX_MIN_NET_PIPS[tf]-1e-6);
    assert.equal(find(evaluateGoldenSignals({...input,fundamental:null})),undefined);assert.equal(find(evaluateGoldenSignals({...input,fundamental:{...macro,bias:side===1?'bearish':'bullish'}})),undefined);
    if(higher[tf])assert.equal(find(evaluateGoldenSignals({...input,frameAvailability:{[higher[tf]]:{available:false}}})),undefined);
    const wrong=market==='BTCUSDT'?'EURUSD':'BTCUSDT';assert.equal(find(evaluateGoldenSignals({...input,market:wrong})),undefined);
@@ -44,4 +48,10 @@ test('crypto compression route does not assume volume or ignore exchange fees',(
 test('Gold rotation pressure rejects a sustained move against the intended range entry',()=>{
  const bars=[4,3,2,1].map((close,time)=>({close,time})),values=bars.map(()=>({atr:1,trend:-1,efficiency:.6}));
  assert.ok(rotationPressureIssue(bars,values,3,{direction:1,anchor:0}));assert.equal(rotationPressureIssue(bars,values,3,{direction:-1,anchor:0}),null);
+});
+
+for(const tf of GOLDEN_FRAMES)test(`Forex narrow range ${tf} rejects undersized TP`,()=>{
+ for(const side of [1,-1]){const report=evaluateGoldenSignals({market:'EURUSD',frames:fxRange(tf,side,false),asOf:NOW+5,fundamental:macro,costs:{spread:.00001,commission:0,slippage:0}});
+ assert.ok(!report.signals.some(s=>s.method===FX_RANGE&&s.timeframe===tf));
+ assert.ok(report.candidates.some(s=>s.method===FX_RANGE&&s.timeframe===tf&&s.rejectionReasons.some(r=>r.includes('pip bersih'))));}
 });

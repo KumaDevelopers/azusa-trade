@@ -16,6 +16,7 @@ import { useIndicators } from "./use-indicators";
 import { useGoldenSignals } from "./use-golden-signals";
 import { GoldenPanel, GoldenStatus, NewsPredictionPanel, goldenEmptyReason, goldenFrameSummary, recentGoldenSignals, goldenRecentAsOf, useGoldenVisibilityClock } from "./golden-panels";
 import { initialGoldenCosts, signalVisuals, goldenWatchVisuals, validateCosts, visibleGoldenSignals } from "../lib/golden-display.mjs";
+import { GOLDEN_VERSION } from "../lib/golden-engine.mjs";
 import { goldenResultLabel } from "../lib/golden-result-label.mjs";
 import { activateScriptConfig, normalizeGoldenConfigs } from "../lib/indicator-activation.mjs";
 import type { GoldenCosts } from "../lib/golden-types";
@@ -501,7 +502,7 @@ export default function Terminal() {
               <div className="manager-entry">
                 <div className="manager-row">
                   <span className="plot-dot" style={{ background: "#dfba74" }}/>
-                  <div className="manager-title"><strong>Golden Moment · Native v4.15</strong><small>Semua chart · fundamental biquote</small></div>
+                  <div className="manager-title"><strong>Golden Moment · Native v{GOLDEN_VERSION}</strong><small>Semua chart · fundamental biquote</small></div>
                   <button className="subtle-button" onClick={useNativeGolden}>Gunakan Golden native</button>
                   <button className="icon-btn tiny" title="Visibilitas Golden" onClick={() => setGoldenEnabled(v => !v)}>{goldenEnabled ? <Eye size={16}/> : <EyeOff size={16}/>}</button>
                 </div>
@@ -517,7 +518,18 @@ export default function Terminal() {
                   if (!report) return;
                   const frames = Object.fromEntries(Object.entries(golden.frames).map(([tf, data]) => [tf, data.bars.slice(-(market.category === "Crypto" ? 400 : 180)).map(b => ({time:b.time,end:b.end,open:b.open,high:b.high,low:b.low,close:b.close,volume:b.volume,closed:b.closed}))]));
                   const frameAvailability = Object.fromEntries(Object.entries(golden.frames).map(([tf, data]) => [tf, {available:!data.error,checkedAt:data.checkedAt}]));
-                  download(`Golden-Diagnostic-${market.id}-${Math.floor(report.evaluatedAt)}.json`, JSON.stringify({market:market.id, source:golden.source, asOf:report.evaluatedAt, frames, frameAvailability, costs:selectedCosts, fundamental:report.fundamental, diagnostics:report.diagnostics, rejections:report.rejections, coverage:report.coverage, signals:report.signals}, null, 2), "application/json");
+                  const replayReport = golden.replayReport;
+                  download(`Golden-Diagnostic-${market.id}-${Math.floor(report.evaluatedAt)}.json`, JSON.stringify({
+                    schemaVersion: 2, engineVersion: GOLDEN_VERSION, reportVersion: report.version,
+                    market: market.id, source: golden.source, asOf: report.evaluatedAt,
+                    frames, frameAvailability, costs: selectedCosts, fundamental: report.fundamental,
+                    diagnostics: report.diagnostics, rejections: report.rejections, coverage: report.coverage,
+                    metrics: report.metrics, signals: report.signals,
+                    replay: replayReport ? { version: replayReport.version, mode: "technical-replay", asOf: replayReport.evaluatedAt,
+                      metrics: replayReport.metrics, signals: replayReport.signals, diagnostics: replayReport.diagnostics,
+                      rejections: replayReport.rejections, coverage: replayReport.coverage, assumptions: replayReport.assumptions } : null,
+                    note: "signals dan metrics adalah ledger LIVE semua versi penerbitan; replay adalah simulasi teknikal terpisah. Skor konfluensi bukan probabilitas win. Target 70–80% belum terverifikasi."
+                  }, null, 2), "application/json");
                 }}>Unduh diagnostik OHLC Golden</button>
                 <label className="golden-replay-note golden-watch-toggle"><input type="checkbox" checked={showGoldenWatch} onChange={e => setShowGoldenWatch(e.target.checked)}/> Tampilkan kandidat WATCH</label>
               </div>
