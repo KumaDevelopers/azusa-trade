@@ -59,3 +59,64 @@ for(const tf of ['5m','15m']) for(const side of [1,-1]) test(`forex ${tf} ${side
  const r=evaluateGoldenSignals({market:'EURUSD',frames,asOf:NOW+5,fundamental:macro,costs});
  const s=r.signals.find(s=>s.timeframe===tf&&s.method==='forex-micro-retest');assert.ok(s);assert.equal(s.side,side===1?'buy':'sell');assert.ok(s.netRR>=1.2);
 });
+
+test("crypto swing uses a closed lower-timeframe structure and exchange volume", () => {
+ const frames=framesFor('1h');
+ const input={market:'BTCUSDT',frames,asOf:NOW+5,fundamental:macro,costs};
+ const find=result=>result.signals.find(signal=>signal.method==='crypto-swing-trigger'&&signal.timeframe==='1h');
+ const live=find(evaluateGoldenSignals(input));
+ assert.ok(live);
+ assert.equal(live.triggerTimeframe,'15m');
+ assert.equal(live.executionTimeframe,'5m');
+ assert.equal(live.confirmationClosedAt,NOW);
+ assert.ok(live.sourceClosedAt<live.triggerClosedAt&&live.triggerClosedAt<live.createdAt);
+ assert.equal(live.expiresAt,NOW+4*periods['1h']);
+ assert.equal(find(evaluateGoldenSignals({...input,mode:'technical-replay'})).executionTimeframe,'15m');
+ const missingVolume=structuredClone(frames);
+ missingVolume['15m'].at(-1).volume=null;
+ assert.equal(find(evaluateGoldenSignals({...input,frames:missingVolume})),undefined);
+ assert.equal(find(evaluateGoldenSignals({...input,frameAvailability:{'15m':{available:false}}})),undefined);
+ assert.equal(find(evaluateGoldenSignals({...input,fundamental:{...macro,allowNewSignals:false}})),undefined);
+});
+
+test("LIVE can publish an untouched swing after missing its trigger poll", () => {
+ const timeframe='1h';
+ const frames=framesFor(timeframe);
+ const find=result=>result.signals.find(signal=>signal.method==='crypto-swing-trigger'&&signal.timeframe===timeframe);
+ const input={market:'BTCUSDT',frames,asOf:NOW+5,fundamental:macro,costs};
+ const first=find(evaluateGoldenSignals(input));
+ assert.ok(first);
+ const mid=(first.entry+first.tp)/2, width=(first.tp-first.entry)/8;
+ const quiet=(time,period)=>({time,end:time+period,open:mid,close:mid,high:mid+width,low:mid-width,volume:100,closed:true});
+ frames['15m'].push(quiet(NOW,900));
+ frames['5m'].push(quiet(NOW,300),quiet(NOW+300,300),quiet(NOW+600,300));
+ const asOf=NOW+905;
+ const delayed={...input,asOf,fundamental:{...macro,knownAt:asOf-1,validUntil:asOf+60}};
+ const recovered=find(evaluateGoldenSignals(delayed));
+ assert.ok(recovered);
+ assert.equal(recovered.id,first.id);
+ assert.equal(recovered.createdAt,asOf);
+ assert.equal(recovered.validFrom,NOW+1200);
+ assert.equal(recovered.status,'pending');
+ assert.equal(recovered.filledAt,null);
+ assert.deepEqual([recovered.entry,recovered.tp,recovered.sl],[first.entry,first.tp,first.sl]);
+ const touched=structuredClone(frames);
+ touched['5m'].at(-2).low=first.entry;
+ const rejected=evaluateGoldenSignals({...delayed,frames:touched});
+ assert.equal(find(rejected),undefined);
+ assert.ok(rejected.candidates.some(signal=>signal.id===first.id&&signal.rejectionReasons.some(reason=>reason.includes('menyentuh entry'))));
+});
+
+test("crypto swing requires closed higher support when the primary frame is neutral", () => {
+ const frames=framesFor('1h');
+ const flat=bars=>bars.map(b=>({...b,open:116,close:116,high:116.25,low:115.75}));
+ frames['4h']=flat(frames['4h']);
+ const input={market:'BTCUSDT',frames,asOf:NOW+5,fundamental:macro,costs};
+ const find=result=>result.signals.find(signal=>signal.method==='crypto-swing-trigger'&&signal.timeframe==='1h');
+ const signal=find(evaluateGoldenSignals(input));
+ assert.ok(signal);
+ assert.deepEqual(signal.htf.map(item=>item.trend),[0,1]);
+ assert.equal(find(evaluateGoldenSignals({...input,frames:{...frames,'1d':flat(frames['1d'])}})),undefined);
+ const opposite=frames['1d'].map(b=>({...b,open:240-b.open,close:240-b.close,high:240-b.low,low:240-b.high}));
+ assert.equal(find(evaluateGoldenSignals({...input,frames:{...frames,'1d':opposite}})),undefined);
+});

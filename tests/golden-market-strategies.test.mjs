@@ -50,8 +50,8 @@ test('Gold rotation pressure rejects a sustained move against the intended range
  assert.ok(rotationPressureIssue(bars,values,3,{direction:1,anchor:0}));assert.equal(rotationPressureIssue(bars,values,3,{direction:-1,anchor:0}),null);
 });
 
-for(const tf of GOLDEN_FRAMES)test(`Forex narrow range ${tf} rejects undersized TP`,()=>{
- for(const side of [1,-1]){const report=evaluateGoldenSignals({market:'EURUSD',frames:fxRange(tf,side,false),asOf:NOW+5,fundamental:macro,costs:{spread:.00001,commission:0,slippage:0}});
+for(const tf of GOLDEN_FRAMES)test(`Forex Extended narrow range ${tf} rejects undersized TP`,()=>{
+ for(const side of [1,-1]){const report=evaluateGoldenSignals({market:'EURUSD',frames:fxRange(tf,side,false),asOf:NOW+5,fundamental:macro,options:{forexTargetProfile:'extended'},costs:{spread:.00001,commission:0,slippage:0}});
  assert.ok(!report.signals.some(s=>s.method===FX_RANGE&&s.timeframe===tf));
  assert.ok(report.candidates.some(s=>s.method===FX_RANGE&&s.timeframe===tf&&s.rejectionReasons.some(r=>r.includes('pip bersih'))));}
 });

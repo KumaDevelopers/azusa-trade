@@ -665,6 +665,14 @@ test("v4.5 Gold M15: range sweep can qualify with two observed neutral HTFs", ()
   const sim = evaluate({...input, mode:"technical-replay"}).signals.find(s => s.method === "gold-m15-sweep");
   assert.ok(live && sim, JSON.stringify(evaluate(input).rejections));
   assert.ok(live.htf.every(h => h.trend === 0 && h.status === "confirmed"));
+  const sourceOnly = { ...input, frames: { ...frames, "5m": [] } };
+  const coarse = evaluate({ ...sourceOnly, mode: "technical-replay" }).signals.find(s => s.method === "gold-m15-sweep");
+  assert.ok(coarse);
+  assert.equal(coarse.executionTimeframe, "15m");
+  assert.equal(coarse.createdAt, NOW);
+  assert.equal(coarse.status, "pending");
+  assert.deepEqual([coarse.entry, coarse.sl, coarse.tp], [live.entry, live.sl, live.tp]);
+  assert.ok(!evaluate(sourceOnly).signals.some(s => s.method === "gold-m15-sweep"));
   assert.equal(evaluate({...input,frameAvailability:{"4h":{available:false}}}).signals.filter(s => s.method === "gold-m15-sweep").length,0);
 });
 
@@ -1025,4 +1033,55 @@ test('Gold M5 wide stop is rejected before issuance, with no artificial SL clipp
   const result=evaluate(input);
   assert.ok(result.candidates.some(s=>s.timeframe==='5m'&&s.rejectionReasons.some(r=>/batas 80 pip/.test(r))));
   assert.ok(result.signals.filter(s=>s.timeframe==='5m').every(s=>s.riskWithCosts<=8+1e-8));
+});
+
+test("a v4.22 active limit resolves from a same-feed coarse candle covering the full M5 gap", () => {
+  const prior = issued({ version: "4.22.0", status: "active", filledAt: NOW - 300 });
+  const coarse = { ...bar(100, 106, 99, 104), end: NOW + 900 };
+  const later = bar(102, 103, 101, 102, NOW + 900);
+  const frames = { "5m": [later], "15m": [coarse] };
+  const input = { frames, previousSignals: [prior], asOf: NOW + 1200 };
+  const result = evaluate(input).signals[0];
+  assert.equal(result.status, "tp");
+  assert.equal(result.outcomeTimeframe, "15m");
+  assert.equal(result.resolvedAt, NOW + 900);
+  assert.equal(result.version, "4.22.0");
+  assert.deepEqual([result.entry, result.sl, result.tp], [prior.entry, prior.sl, prior.tp]);
+  assert.equal(evaluate({ ...input, frameAvailability: { "15m": { available: false } } }).signals[0].status, "unresolved");
+  const contradicts = bar(101, 102, 97, 99, NOW + 600);
+  assert.equal(evaluate({ ...input, frames: { ...frames, "5m": [contradicts, later] } }).signals[0].status, "unresolved");
+  assert.equal(evaluate({ ...input, previousSignals: [issued()] }).signals[0].status, "unresolved");
+  const both = { ...coarse, low: 97 };
+  const loss = evaluate({ ...input, frames: { ...frames, "15m": [both] } }).signals[0];
+  assert.equal(loss.status, "sl");
+  assert.equal(loss.ambiguous, true);
+});
+
+test("replay crosses only the core Gold or Forex weekend and preserves opening gap loss", () => {
+  const saturday = Date.UTC(2026, 11, 5) / 1000;
+  const sunday20 = saturday + 44 * 3600;
+  const resume = { ...bar(95, 101, 94, 100, sunday20), end: sunday20 + 14400 };
+  const prior = issued({
+    version: "4.23.0", mode: "technical-replay", status: "active",
+    timeframe: "4h", executionTimeframe: "4h",
+    createdAt: saturday - 43200, validFrom: saturday - 43200,
+    filledAt: saturday - 14400, expiresAt: saturday, lastEvaluatedAt: saturday,
+  });
+  const replay = (market, overrides = {}) => evaluateGoldenSignals({
+    market, frames: { "4h": [resume] }, asOf: resume.end, mode: "technical-replay",
+    previousSignals: [{ ...prior, market }], ...overrides,
+  }).signals[0];
+  for (const market of ["XAUUSD", "EURUSD"]) {
+    const loss = replay(market);
+    assert.equal(loss.status, "sl");
+    assert.equal(loss.exit, 94.95);
+    assert.equal(loss.replayWeekendGaps, 1);
+    assert.equal(loss.version, "4.23.0");
+  }
+  assert.equal(replay("BTCUSDT").status, "unresolved");
+  const weekdayExposure = { ...prior, market: "EURUSD", lastEvaluatedAt: saturday - 300 };
+  assert.equal(replay("EURUSD", { previousSignals: [weekdayExposure] }).status, "unresolved");
+  assert.equal(replay("EURUSD", { frames: { "4h": [{ ...resume, time: sunday20 + 900 }] } }).status, "unresolved");
+  const observed = bar(100, 101, 99, 100, saturday + 3600);
+  assert.equal(replay("EURUSD", { frames: { "4h": [resume], "5m": [observed] } }).status, "unresolved");
 });

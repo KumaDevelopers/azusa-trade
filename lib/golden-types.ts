@@ -1,11 +1,11 @@
 import type { Bar, Market } from "./types";
 import type { DollarTrend } from "./dollar-context.mjs";
 
-export type ForexTargetProfile = "extended" | "intraday";
+export type ForexTargetProfile = "balanced" | "extended" | "intraday";
 export type GoldenCosts = { spread: number; commission: number; slippage: number; rateModel?: "crypto-default-rate-v1" };
 export type GoldenSignal = {
   id: string; version?: string; market?: string; timeframe: string; side: "buy" | "sell";
-  method: string; createdAt: number; issuedAt?: number; sourceClosedAt?: number; expiresAt: number; validFrom?: number; executionTimeframe?: string;
+  method: string; createdAt: number; issuedAt?: number; sourceClosedAt?: number; expiresAt: number; validFrom?: number; executionTimeframe?: string; outcomeTimeframe?: string;
   entry: number; entryLow: number; entryHigh: number; sl: number; tp: number;
   netRR: number; score: number; status: string; filledAt?: number | null;
   resolvedAt?: number | null; exit?: number | null; r?: number | null;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { evaluateGoldenSignals, GOLDEN_FRAMES, candleLimit } from "../lib/golden-engine.mjs";
+import { evaluateGoldenSignals, GOLDEN_FRAMES, candleLimit, defaultForexTargetProfile } from "../lib/golden-engine.mjs";
 import { buildMacroContext } from "../lib/fundamentals.mjs";
 import { applyDollarTrend, measureDollarTrend } from "../lib/dollar-context.mjs";
 import { GOLDEN_VERSION, readGoldenLedger, validateCosts } from "../lib/golden-display.mjs";
@@ -39,7 +39,7 @@ const storageKey = (key: string) => "azusa:" + GOLDEN_VERSION + ":ledger:" + key
 const observationAt = <T extends { observedAt: number }>(items: T[], at: number): T | undefined =>
   [...items].reverse().find(item => item.observedAt <= at);
 
-export function useGoldenSignals(market: Market, provider: string, source: string, enabled: boolean, costs: GoldenCosts | null, forexTargetProfile: ForexTargetProfile = "extended") {
+export function useGoldenSignals(market: Market, provider: string, source: string, enabled: boolean, costs: GoldenCosts | null, forexTargetProfile: ForexTargetProfile = defaultForexTargetProfile(market)) {
   const selectedProvider = market.category === "Crypto" ? source === "OKX Spot" || provider === "okx" ? "okx" : "binance" : "auto";
   const expectedSource = market.category === "Crypto" ? selectedProvider === "okx" ? "OKX Spot" : "Binance Spot" : "biquote MT5";
   const supported = market.category === "Crypto" || market.category === "Metals" || market.category === "Forex";
@@ -200,7 +200,18 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
     const delay = [...market.id].reduce((sum,c)=>sum+c.charCodeAt(0)*97,0)%3500;
     let timer: ReturnType<typeof setInterval> | undefined;
     const start=setTimeout(()=>{if(!signal.aborted){void tick();timer=setInterval(()=>void tick(),15000);}},delay);
-    return () => { controller.abort(); clearTimeout(start); if(timer!==undefined)clearInterval(timer); };
+    const resume = () => {
+      if (document.visibilityState === "visible") void tick();
+    };
+    document.addEventListener("visibilitychange", resume);
+    window.addEventListener("online", resume);
+    return () => {
+      controller.abort();
+      clearTimeout(start);
+      if (timer !== undefined) clearInterval(timer);
+      document.removeEventListener("visibilitychange", resume);
+      window.removeEventListener("online", resume);
+    };
     // Frame selection is intentionally not an effect dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, enabled, supported, selectedProvider, refreshIndex, costSignature, profileSignature]);
@@ -221,7 +232,7 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
   return useMemo(()=>({ ...current, enabled, supported, context, refresh, forexTargetProfile:profileSignature }),[current,enabled,supported,context,refresh,profileSignature]);
 }
 
-export function emptyGoldenView(market: Market, source: string, enabled: boolean, forexTargetProfile: ForexTargetProfile = "extended"): ReturnType<typeof useGoldenSignals> {
+export function emptyGoldenView(market: Market, source: string, enabled: boolean, forexTargetProfile: ForexTargetProfile = defaultForexTargetProfile(market)): ReturnType<typeof useGoldenSignals> {
   const base=empty(market.id+":"+source,market,source);
   return {...base,enabled,supported:["Crypto","Forex","Metals"].includes(market.category),context:buildMacroContext(null,Date.now()/1000,market),refresh:()=>{},forexTargetProfile};
 }

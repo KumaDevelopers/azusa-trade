@@ -131,3 +131,15 @@ test('v3.6 status colors, pending vs active, and risk/reward boxes retain frozen
  const selected={...signal,status:'expired',resolvedAt:boundary}; const visual=signalVisuals([selected],{bars,period:300,selectedId:selected.id,asOf});assert.equal(visual.labels.length,0);assert.equal(visual.lines.length,0);
  const pending=signalVisuals([{...signal,status:'pending'}],{bars,period:300,selectedId:signal.id,asOf});assert.equal(pending.labels[0].color,'#3b82f6');assert.equal(pending.lines[0].color,'#3b82f6');
  });
+
+test("TP and SL remain on the chart when their entry predates the visible candles", () => {
+  const chart = bars.slice(1);
+  const tp = { ...signal, status: "tp", mode: "technical-replay", resolvedAt: 2100, exit: 104 };
+  const sl = { ...signal, id: "live-loss", resolvedAt: 2100, exit: 97.5 };
+  const old = { ...signal, id: "outside-chart", resolvedAt: 1500 };
+  const visual = signalVisuals([tp, sl, old], { bars: chart, period: 300 });
+  assert.deepEqual(visual.labels.map(({ x, y, color }) => ({ x, y, color })), [
+    { x: 2099000, y: 104, color: "#22c55e" },
+    { x: 2099000, y: 97.5, color: "#ef5350" },
+  ]);
+});

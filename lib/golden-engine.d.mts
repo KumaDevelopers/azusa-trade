@@ -3,6 +3,7 @@ import type { GoldenCosts, GoldenReport, GoldenSignal, ForexTargetProfile } from
 import type { MacroContext } from "./fundamentals.mjs";
 export const GOLDEN_VERSION: string;
 export const GOLDEN_FRAMES: readonly string[];
+export function defaultForexTargetProfile(market: Market | string): ForexTargetProfile;
 export function candleLimit(market: Market | string): 180 | 400;
 export function defaultCosts(market: Market | string, referencePrice?: number): GoldenCosts & { assumed: boolean; description: string };
 export function advanceGoldenSignal(signal: GoldenSignal, bar: Bar): GoldenSignal;

@@ -1,6 +1,7 @@
 "use client";
 
 import {memo,useCallback,useEffect,useLayoutEffect,useMemo,useState,useSyncExternalStore} from "react";
+import {defaultForexTargetProfile} from "../lib/golden-engine.mjs";
 import {byId} from "../lib/instruments.mjs";
 import {initialGoldenCosts,validateCosts} from "../lib/golden-display.mjs";
 import type {ForexTargetProfile,GoldenCosts} from "../lib/golden-types";
@@ -61,5 +62,5 @@ export function GoldenTabWorkers({tabs,provider,feedStore,store,enabled,costs,pr
  tabs:MarketTab[];provider:string;feedStore:MarketFeedStore;store:Store;enabled:boolean;costs:Record<string,GoldenCosts>;profiles:Record<string,ForexTargetProfile>;onInitialCosts:(id:string,costs:GoldenCosts)=>void;
 }){
  if(!enabled)return null;
- return tabs.map(tab=><GoldenWorker key={tab.symbol+":"+provider} {...tab} provider={provider} feedStore={feedStore} store={store} enabled={enabled} costs={validateCosts(costs[tab.symbol])?costs[tab.symbol]:null} profile={profiles[tab.symbol]==="intraday"?"intraday":"extended"} onInitialCosts={onInitialCosts}/>);
+ return tabs.map(tab=><GoldenWorker key={tab.symbol+":"+provider} {...tab} provider={provider} feedStore={feedStore} store={store} enabled={enabled} costs={validateCosts(costs[tab.symbol])?costs[tab.symbol]:null} profile={profiles[tab.symbol] ?? defaultForexTargetProfile(tab.symbol)} onInitialCosts={onInitialCosts}/>);
 }

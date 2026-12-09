@@ -9,7 +9,7 @@ import type { Bar, DrawPoint, Drawing, Market, RenderedIndicator, Tool } from ".
 import PineDrawingLayer from "./pine-drawing-layer";
 
 export type ViewMode = "candles" | "line" | "area" | "bars" | "hollow";
-export type ChartApi = { reset: () => void; fit: () => void; capture: () => void; zoom: (factor: number) => void; live: () => void };
+export type ChartApi = { reset: () => void; fit: () => void; capture: () => void; zoom: (factor: number) => void; live: () => void; focusTime: (time: number) => void };
 type ChartProps = {
   market: Market; period: number; scene: string; bars: Bar[]; type: ViewMode; theme: string;
   timezone: string; bull?: string; bear?: string; indicators: RenderedIndicator[]; drawings: Drawing[]; tool: Tool;
@@ -435,6 +435,16 @@ export default memo(forwardRef<ChartApi, ChartProps>(function Chart(props, ref) 
     },
     fit() { api.current?.timeScale().fitContent(); },
     live() { api.current?.timeScale().scrollToRealTime(); },
+    focusTime(time) {
+      const scale = api.current?.timeScale();
+      const range = scale?.getVisibleLogicalRange();
+      const bar = latest.current.bars.findLast(item => item.time <= time);
+      if (!scale || !range || !bar) return;
+      const index = scale.timeToIndex(utc(bar.time));
+      if (index === null || (index > range.from + 8 && index < range.to - 8)) return;
+      const half = Math.max(12, (range.to - range.from) / 2);
+      scale.setVisibleLogicalRange({ from: index - half, to: index + half });
+    },
     zoom(factor) {
       const line = api.current?.timeScale();
       const range = line?.getVisibleLogicalRange();
