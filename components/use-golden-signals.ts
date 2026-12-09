@@ -104,7 +104,10 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
           const stale = latestEnd < observedAt - frameSeconds[frame] * 1.5 - 90;
           current.frames[frame] = {
             bars, source: history.source, checkedAt: observedAt,
-            nextCheckAt: stale ? observedAt + 60 : Math.max(observedAt + 15, Math.min(latestEnd + 2, observedAt + frameSeconds[frame])),
+            // XAU M1 and M5 are price/limit evidence. Poll both at the
+            // regular 15 s cadence even before a pending exists; do not
+            // wait for a forming M5 to close to refresh its current price.
+            nextCheckAt: stale ? observedAt + 60 : market.id === "XAUUSD" && (frame === "1m" || frame === "5m") ? Math.max(now + 15, observedAt) : Math.max(observedAt + 15, Math.min(latestEnd + 2, observedAt + frameSeconds[frame])),
             error: stale ? "Data belum mencapai periode terbaru; sinyal baru ditahan." : undefined,
           };
         } catch (error) {

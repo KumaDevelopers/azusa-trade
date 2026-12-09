@@ -121,14 +121,14 @@ test('v3.6 status colors, pending vs active, and risk/reward boxes retain frozen
   }
 });
 
- test('grey terminal signals disappear three days after resolution; no TP/SL or pending records lost',()=>{
- const asOf=1000000, boundary=asOf-3*86400;
+ test('grey terminal signals disappear three hours after publication; no TP/SL or pending records lost',()=>{
+ const asOf=1000000, boundary=asOf-3*3600;
  const grey=['cancelled','expired','unresolved'].flatMap(status=>[
- {...signal,id:status+'old',status,createdAt:boundary-100,resolvedAt:boundary},
- {...signal,id:status+'new',status,createdAt:boundary-200,resolvedAt:boundary+1}]);
+ {...signal,id:status+'old',status,createdAt:boundary,resolvedAt:boundary+100},
+ {...signal,id:status+'new',status,createdAt:boundary+1,resolvedAt:boundary+200}]);
  const keep=['tp','sl','pending','active'].map(status=>({...signal,id:status,status,createdAt:boundary-200,resolvedAt:boundary}));
  const all=[...grey,...keep];const v=visibleGoldenSignals(all,asOf);assert.equal(v.length,7);assert.equal(all.length,10);assert.ok(v.every(s=>!s.id.endsWith('old')));
- const selected={...signal,status:'expired',resolvedAt:boundary}; const visual=signalVisuals([selected],{bars,period:300,selectedId:selected.id,asOf});assert.equal(visual.labels.length,0);assert.equal(visual.lines.length,0);
+ const selected={...signal,status:'expired',createdAt:boundary,resolvedAt:boundary+100}; const visual=signalVisuals([selected],{bars,period:300,selectedId:selected.id,asOf});assert.equal(visual.labels.length,0);assert.equal(visual.lines.length,0);
  const pending=signalVisuals([{...signal,status:'pending'}],{bars,period:300,selectedId:signal.id,asOf});assert.equal(pending.labels[0].color,'#3b82f6');assert.equal(pending.lines[0].color,'#3b82f6');
  });
 
