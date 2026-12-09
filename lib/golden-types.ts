@@ -1,7 +1,7 @@
 import type { Bar, Market } from "./types";
 import type { DollarTrend } from "./dollar-context.mjs";
 
-export type GoldenCosts = { spread: number; commission: number; slippage: number };
+export type GoldenCosts = { spread: number; commission: number; slippage: number; rateModel?: "crypto-default-rate-v1" };
 export type GoldenSignal = {
   id: string; version?: string; market?: string; timeframe: string; side: "buy" | "sell";
   method: string; createdAt: number; issuedAt?: number; sourceClosedAt?: number; expiresAt: number; validFrom?: number; executionTimeframe?: string;
@@ -9,7 +9,7 @@ export type GoldenSignal = {
   netRR: number; score: number; status: string; filledAt?: number | null;
   resolvedAt?: number | null; exit?: number | null; r?: number | null;
   reason?: string; reasons?: string[]; ambiguity?: string; mode?: string;
-  priceAction?: { zone?: { kind: string; low: number; high: number }; sweep?: number; bos?: number; fvg?: number };
+  priceAction?: { microPullback?: boolean; confirmationClosedAt?: number; pivot?: number; zone?: { kind: string; low: number; high: number }; sweep?: number; bos?: number; fvg?: number };
   fundamental?: { bias?: string; reason?: string; dollarTrend?: DollarTrend };
   [key: string]: unknown;
 };
