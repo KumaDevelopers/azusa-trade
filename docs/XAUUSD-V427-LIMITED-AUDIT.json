@@ -1,0 +1,72 @@
+{
+  "scope": "Existing LIVE ledger correction and old M5 candidate checks, not a fresh replay",
+  "oldLive": {
+    "total": 5,
+    "tp": 0,
+    "sl": 2,
+    "pending": 1,
+    "active": 0,
+    "cancelled": 1,
+    "expired": 0,
+    "unresolved": 1
+  },
+  "correctedLive": {
+    "total": 5,
+    "tp": 0,
+    "sl": 1,
+    "pending": 1,
+    "active": 0,
+    "cancelled": 2,
+    "expired": 0,
+    "unresolved": 1
+  },
+  "corrections": [
+    {
+      "id": "gm3:XAUUSD:5m:1796801700:sell:gold-m5-sweep",
+      "status": "cancelled",
+      "correction": {
+        "policy": "xau-preactivation-v4.27",
+        "priorStatus": "sl",
+        "priorR": -1.17341463,
+        "priorExit": 3765.071,
+        "priorFilledAt": 1796802000,
+        "priorFillObservedAt": 1796802300,
+        "priorFillPrice": 3760.66,
+        "priorResolvedAt": 1796802300,
+        "priorResolution": "SL tetap tersentuh; gap/slippage dihitung.",
+        "priorAmbiguous": false,
+        "evidence": {
+          "preActivationClose": 3764.912,
+          "firstEligibleOpen": 3764.971,
+          "validFrom": 1796802000
+        }
+      }
+    }
+  ],
+  "oldSweepChecks": [
+    {
+      "entry": 3756.44,
+      "side": "buy",
+      "originalStatus": "sl",
+      "oldRR": 3.31062124,
+      "pressureIssue": "XAU: tekanan tiga candle masih berlawanan; reclaim terlalu lemah untuk limit reversal.",
+      "oldPlanBelowNewRR": false
+    },
+    {
+      "entry": 3752.72,
+      "side": "buy",
+      "originalStatus": "tp",
+      "oldRR": 1.03811659,
+      "pressureIssue": null,
+      "oldPlanBelowNewRR": true
+    },
+    {
+      "entry": 3760.66,
+      "side": "sell",
+      "originalStatus": "sl",
+      "oldRR": 1.1,
+      "pressureIssue": null,
+      "oldPlanBelowNewRR": true
+    }
+  ]
+}

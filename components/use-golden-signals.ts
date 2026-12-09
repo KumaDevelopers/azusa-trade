@@ -180,7 +180,7 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
         current.signals = result.signals;
         const m5 = current.frames["5m"];
         if (m5 && !m5.error && result.signals.some(signal => signal.status === "pending")) {
-          m5.nextCheckAt = Math.min(m5.nextCheckAt, m5.checkedAt + 30);
+          m5.nextCheckAt = Math.min(m5.nextCheckAt, m5.checkedAt + (market.id === "XAUUSD" ? 15 : 30));
         }
         current.error = "";
         current.updatedAt = asOf;

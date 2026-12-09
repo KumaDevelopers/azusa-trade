@@ -502,7 +502,13 @@ test("XAU M15 sweep publishes a real limit in live and replay, then records a co
   const withoutClose = { ...frames, "5m": frames["5m"].slice(0, -1) };
   assert.equal(evaluate({ ...input, frames: withoutClose, mode: "technical-replay" }).signals.length, 0);
 
-  frames["5m"].push(bar(live.entry, live.tp + .1, live.sl - .1, live.tp, NOW));
+  // Price reached TP before validity: this is not a filled position.
+  const invalidFrames = structuredClone(frames);
+  invalidFrames["5m"].push(bar(live.entry, live.tp + .1, live.sl - .1, live.tp, NOW));
+  const invalid = evaluate({ ...input, frames: invalidFrames, asOf: NOW + 300, mode: "technical-replay" }).signals.find(signal => signal.id === replay.id);
+  assert.equal(invalid.status, "cancelled");
+  assert.equal(invalid.filledAt, null);
+  frames["5m"].push(bar(live.entry, live.entry + .03, live.entry - .03, live.entry, NOW));
   frames["5m"].push(bar(live.entry - .03, live.tp + .05, live.entry - .06, live.tp, NOW + 300));
   const result = evaluate({ ...input, asOf: NOW + 600, mode: "technical-replay" }).signals.find(signal => signal.id === replay.id);
   assert.equal(result.status, "tp");
@@ -518,7 +524,7 @@ test("XAU ignores incomplete sweep structures and preserves earlier orders", () 
   }));
   frames["4h"] = trend("4h");
   const report = evaluate({ market: "XAUUSD", frames });
-  assert.deepEqual(report.methods, ["gold-m5-compact-retest", "gold-m5-micro-retest", "trend-resume", "range-edge-retest", "structure-retest", "impulse-base-retest", "gold-m5-sweep", "gold-m15-sweep", "gold-m30-sweep", "gold-h1-sweep", "gold-h4-sweep", "gold-d1-sweep", "gold-w1-sweep", "break-retest", "zone-rejection", "smc-sweep", "liquidity-sweep", "trend-pullback", "range-rotation", "gold-swing-pullback", "gold-swing-range", "gold-channel-reclaim", "gold-directional-retest", "gold-channel-correction", "gold-swing-structure", "gold-swing-rotation", "gold-swing-trigger"]);
+  assert.deepEqual(report.methods, ["regime-pullback-v428", "regime-reclaim-v428", "gold-m5-compact-retest", "gold-m5-micro-retest", "trend-resume", "range-edge-retest", "structure-retest", "impulse-base-retest", "gold-m5-sweep", "gold-m15-sweep", "gold-m30-sweep", "gold-h1-sweep", "gold-h4-sweep", "gold-d1-sweep", "gold-w1-sweep", "break-retest", "zone-rejection", "smc-sweep", "liquidity-sweep", "trend-pullback", "range-rotation", "gold-swing-pullback", "gold-swing-range", "gold-channel-reclaim", "gold-directional-retest", "gold-channel-correction", "gold-swing-structure", "gold-swing-rotation", "gold-swing-trigger"]);
   // Incomplete M30 sweep must still fail; the newly enabled M5 route is independent.
   assert.equal(report.signals.filter(signal => signal.timeframe === "30m").length, 0);
 
@@ -1136,4 +1142,19 @@ test("replay crosses only the core Gold or Forex weekend and preserves opening g
   assert.equal(replay("EURUSD", { frames: { "4h": [{ ...resume, time: sunday20 + 900 }] } }).status, "unresolved");
   const observed = bar(100, 101, 99, 100, saturday + 3600);
   assert.equal(replay("EURUSD", { frames: { "4h": [resume], "5m": [observed] } }).status, "unresolved");
+});
+
+// v4.27 regression: reproduce the exact pending SL case in the full evaluator.
+test("XAU pre-validity invalidation and auditable old SL correction in LIVE evaluator", () => {
+  const t = 1796802000;
+  const prior = issued({ market: "XAUUSD", version:"4.25.0", side:"sell", timeframe:"5m", executionTimeframe:"5m", method:"gold-m5-sweep", createdAt:t-248.767, issuedAt:t-248.767, sourceClosedAt:t-300,
+    validFrom:t, lastEvaluatedAt:t-248.767, expiresAt:t+1500, entry:3760.66, sl:3764.26, tp:3755.75, tick:.01, riskWithCosts:4.1, filledAt:null, exit:null, r:null });
+  const candles = [bar(3757.911,3765.45,3757.323,3764.912,t-300),bar(3764.971,3768.144,3764.556,3766.864,t)];
+  const options = { market:"XAUUSD", frames:{"5m":candles}, asOf:t+300, fundamental:macro(t+300,{bias:"neutral"}) };
+  const result=evaluateGoldenSignals({...options,previousSignals:[prior]});
+  assert.equal(result.signals[0].status,"cancelled");assert.equal(result.metrics.losses,0);assert.equal(result.signals[0].filledAt,null);
+  const legacy={...prior,status:"sl",filledAt:t,fillObservedAt:t+300,fillPrice:prior.entry,resolvedAt:t+300,lastEvaluatedAt:t+300,exit:3765.071,r:-1.17341463};
+  const fixed=evaluateGoldenSignals({...options,previousSignals:[legacy]});
+  assert.equal(fixed.metrics.losses,0);assert.equal(fixed.metrics.cancelled,1);assert.equal(fixed.signals[0].outcomeCorrection.priorR,legacy.r);
+  assert.deepEqual([fixed.signals[0].entry,fixed.signals[0].sl,fixed.signals[0].tp],[legacy.entry,legacy.sl,legacy.tp]);
 });

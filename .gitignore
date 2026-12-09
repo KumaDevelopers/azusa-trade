@@ -15,3 +15,6 @@ download-history/
 
 # Manually exported CSV sources are local only; JSON archives go to public/historical/
 manual-history/*.csv
+
+# Local diagnostic replay output
+/golden-v428-local-audit.json

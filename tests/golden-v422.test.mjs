@@ -52,7 +52,7 @@ test("Balanced shortens the objective within the same higher-timeframe range", (
 test("Forex defaults are selected per pair", () => {
  assert.equal(defaultForexTargetProfile("EURUSD"),"balanced");
  assert.equal(defaultForexTargetProfile({id:"USDJPY"}),"balanced");
- assert.equal(defaultForexTargetProfile("GBPUSD"),"extended");
+ assert.equal(defaultForexTargetProfile("GBPUSD"),"balanced");
 });
 
 test("Balanced H1 uses an attainable source target and otherwise retains the position floor", () => {
