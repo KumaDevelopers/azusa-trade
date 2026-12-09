@@ -1017,3 +1017,12 @@ test('v4.11 range edge rejection does not require a new sweep and remains a fres
     assert.equal(evaluate({...input,fundamental:null}).signals.some(s=>s.method==='range-edge-retest'),false);
   }
 });
+
+test('Gold M5 wide stop is rejected before issuance, with no artificial SL clipping',()=>{
+  const frames=v411Resume('5m',-1);
+  for(const bars of Object.values(frames))for(const b of bars){for(const k of ['open','high','low','close'])b[k]=3750+(b[k]-3750)*25;}
+  const input={market:'XAUUSD',frames,asOf:NOW+5,fundamental:goldNeutral(),costs:goldScalpCosts};
+  const result=evaluate(input);
+  assert.ok(result.candidates.some(s=>s.timeframe==='5m'&&s.rejectionReasons.some(r=>/batas 80 pip/.test(r))));
+  assert.ok(result.signals.filter(s=>s.timeframe==='5m').every(s=>s.riskWithCosts<=8+1e-8));
+});
