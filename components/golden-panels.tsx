@@ -6,7 +6,7 @@ import { GOLDEN_LABELS, GOLDEN_STATUS, visibleGoldenSignals } from "../lib/golde
 import { CRYPTO_COST_MODEL, cryptoRateCosts, looksLikeLegacyCryptoDefault, toCryptoRateModel } from "../lib/golden-crypto-costs.mjs";
 import { GOLDEN_VERSION, summarizeGoldenSignals } from "../lib/golden-engine.mjs";
 import { predictionScenarios } from "../lib/fundamentals.mjs";
-import type { GoldenCosts, GoldenSignal } from "../lib/golden-types";
+import type { GoldenCosts, GoldenSignal, ForexTargetProfile } from "../lib/golden-types";
 import type { Market } from "../lib/types";
 import type { useGoldenSignals } from "./use-golden-signals";
 import { download } from "./use-persisted";
@@ -76,9 +76,9 @@ export function GoldenStatus({ state, onOpen }: { state: EngineState; onOpen: ()
   </button>;
 }
 
-export function GoldenPanel({ state, market, timezone, selectedId, onSelect, enabled, onToggle, costs, onCosts, showReplay, onToggleReplay }: {
+export function GoldenPanel({ state, market, timezone, selectedId, onSelect, enabled, onToggle, costs, onCosts, showReplay, onToggleReplay,onForexProfile }: {
   state: EngineState; market: Market; timezone: string; selectedId: string; onSelect: (id: string) => void;
-  enabled: boolean; onToggle: () => void; showReplay: boolean; onToggleReplay: () => void; costs: GoldenCosts | null; onCosts: (costs: GoldenCosts) => void;
+  enabled: boolean; onToggle: () => void; showReplay: boolean; onToggleReplay: () => void; costs: GoldenCosts | null; onCosts: (costs: GoldenCosts) => void; onForexProfile: (profile:ForexTargetProfile)=>void;
 }) {
   const [selectedFilter, setFilter] = useState<string | null>(null);
   const active = state.signals.filter(signal => ["pending", "active"].includes(signal.status)).length;
@@ -153,6 +153,7 @@ export function GoldenPanel({ state, market, timezone, selectedId, onSelect, ena
       {(state.report?.rejections ?? []).length ? <ul>{(state.report?.rejections ?? []).map((row, i) => <li key={i}><strong>{tfNames[String(row.timeframe)] || String(row.timeframe)}</strong> {String(row.reason ?? "Menunggu konfirmasi")}</li>)}</ul> : <p>Tidak ada alasan penolakan baru pada scan ini (setup bisa belum terbentuk atau sudah tercatat). Tidak ada kuota sinyal harian.</p>}
       {state.report?.warnings?.map((warning, i) => <p key={i}>{warning}</p>)}
     </details>
+    {market.category==="Forex" && <details className="golden-details" open><summary>Profil target forex</summary><p>Extended adalah default: M5 30, M15 40, M30 60, H1 100 pip bersih. Intraday eksperimental memakai minimum lokal M5 8, M15 12, M30 18 pip; target swing tetap sama. Target kecil bukan jaminan lebih sering TP.</p><label>Profil per pair <select value={state.forexTargetProfile} onChange={e=>onForexProfile(e.target.value==="intraday"?"intraday":"extended")}><option value="extended">Extended (30+ pip)</option><option value="intraday">Intraday (eksperimental)</option></select></label><p>Perubahan hanya berlaku untuk rencana baru; level ledger lama tidak diubah.</p></details>}
     <details className="golden-details"><summary>Biaya &amp; metode penghitungan</summary><p>Asumsi dalam satuan harga {market.quote || "USD"}; sesuaikan dengan broker / bursa. Spread dan komisi adalah biaya round-trip. Biaya setiap sinyal dikunci saat terbit.</p>
       {costs && market.category === "Crypto" && <><p>{costs.rateModel === CRYPTO_COST_MODEL ? "Mode persentase otomatis: spread 0,015%, komisi round-trip 0,20%, slippage stop 0,02% dari harga setiap entry. Ini asumsi default, bukan tarif bursa terverifikasi." : looksLikeLegacyCryptoDefault(costs) ? "Biaya nominal tersimpan cocok dengan pola default lama dan mungkin dihitung pada harga BTC/crypto yang berbeda. Konfirmasi perubahan mode jika sesuai tarifmu." : "Mode nominal manual: biaya tersimpan tidak diubah otomatis."}</p>{costs.rateModel === CRYPTO_COST_MODEL ? <button className="subtle-button" onClick={() => { const price=state.frames["5m"]?.bars.at(-1)?.close; const fixed=typeof price === "number" ? cryptoRateCosts(price,10 ** -(market.precision ?? 2)) : null; onCosts(fixed ?? {spread:costs.spread,commission:costs.commission,slippage:costs.slippage}); }}>Ubah ke nominal manual</button> : <button className="subtle-button" onClick={() => onCosts(toCryptoRateModel(costs))}>Gunakan tarif default persentase (asumsi)</button>}</>}
       {costs && costs.rateModel !== CRYPTO_COST_MODEL && <div className="golden-costs">{([["spread", "Spread"], ["commission", "Komisi round-trip"], ["slippage", "Slippage stop"]] as const).map(([key, label]) => <label key={key}>{label}<input type="number" min="0" step="any" inputMode="decimal" value={costs[key]} onChange={event => {
@@ -160,7 +161,7 @@ export function GoldenPanel({ state, market, timezone, selectedId, onSelect, ena
       }}/></label>)}</div>}
       <p>LIVE limit aktif pada awal candle M5 penuh setelah publikasi. SIM H1–W1 Gold memakai candle sumber atau pemicu. Forex/crypto memakai candle M5 jika tersedia lengkap, termasuk ekor M5 yang sudah tertutup. Sistem tidak mengirim order. Jika urutan TP dan SL dalam satu candle tidak diketahui, hasil konservatif digunakan. Fill broker nyata dapat berbeda.</p>
       <p>Drawdown: {number(metric(state, "maxDrawdownR"), 2)}R · Ekspektasi: {number(metric(state, "expectancyR"), 2)}R/trade · Hasil belum lengkap: {metric(state, "unresolved") ?? 0}. R dihitung per trade; posisi bersamaan belum menjadi simulasi ukuran portofolio.</p>
-      <p>Input per timeframe: crypto 400; forex / gold 180. Pemindaian berjalan selama halaman terbuka. Riwayat perangkat lain belum disinkronkan.</p>
+      <p>Input per timeframe: crypto 400; forex / gold 180. Scanner memantau semua tab pasar yang terbuka (maksimal 5) selama halaman dan Golden aktif, termasuk tab yang tidak sedang dipilih. Menutup tab/halaman menghentikan pemantauan pair tersebut. Bukan layanan server 24 jam. Riwayat perangkat lain belum disinkronkan.</p>
     </details>
     {state.updatedAt > 0 && <p className="golden-updated">Diperiksa {time(state.updatedAt, timezone)} · {state.source}</p>}
   </section>;

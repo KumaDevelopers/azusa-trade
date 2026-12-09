@@ -1,6 +1,7 @@
 import type { Bar, Market } from "./types";
 import type { DollarTrend } from "./dollar-context.mjs";
 
+export type ForexTargetProfile = "extended" | "intraday";
 export type GoldenCosts = { spread: number; commission: number; slippage: number; rateModel?: "crypto-default-rate-v1" };
 export type GoldenSignal = {
   id: string; version?: string; market?: string; timeframe: string; side: "buy" | "sell";

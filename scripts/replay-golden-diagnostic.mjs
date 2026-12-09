@@ -7,7 +7,7 @@ const path=process.argv[2];
 if(!path){console.error('Usage: node scripts/replay-golden-diagnostic.mjs "Golden-Diagnostic-....json"');process.exit(1);}
 const raw=JSON.parse(readFileSync(path,'utf8'));
 if(!raw.market || !Number.isFinite(raw.asOf) || !raw.frames || !Object.values(raw.frames).some(Array.isArray)) throw new Error('Invalid diagnostic export');
-const input={market:raw.market,asOf:raw.asOf,frames:raw.frames,costs:raw.costs,frameAvailability:raw.frameAvailability};
+const input={market:raw.market,asOf:raw.asOf,frames:raw.frames,costs:raw.costs,frameAvailability:raw.frameAvailability,options:{forexTargetProfile:raw.forexTargetProfile==="intraday"?"intraday":"extended"}};
 const live=evaluateGoldenSignals({...input,fundamental:raw.fundamental,mode:'live'});
 const sim=evaluateGoldenSignals({...input,mode:'technical-replay'});
 const report={version:GOLDEN_VERSION,input:{market:raw.market,asOf:raw.asOf,source:raw.source,frames:raw.frames,costs:raw.costs,frameAvailability:raw.frameAvailability,fundamental:raw.fundamental},

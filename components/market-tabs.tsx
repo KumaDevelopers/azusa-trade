@@ -55,13 +55,16 @@ function createFeedStore() {
 
 const feedKey = ({ symbol, frame }: MarketTab, provider: string) => symbol + ":" + frame + ":" + provider;
 
-export function useMarketTabsFeed(active: MarketTab, provider: string) {
-  const [store] = useState(createFeedStore);
+export type MarketFeedStore = ReturnType<typeof createFeedStore>;
+export function useMarketTabFeedState(active: MarketTab, provider: string, store: MarketFeedStore) {
   const key = feedKey(active, provider);
   const subscribe = useCallback((notify: () => void) => store.subscribe(key, notify), [key, store]);
   const getState = useCallback(() => store.get(key), [key, store]);
-  const state = useSyncExternalStore(subscribe, getState, () => undefined);
-  return { store, state: state ?? pending };
+  return useSyncExternalStore(subscribe, getState, () => undefined) ?? pending;
+}
+export function useMarketTabsFeed(active: MarketTab, provider: string) {
+  const [store] = useState(createFeedStore);
+  return {store,state:useMarketTabFeedState(active,provider,store)};
 }
 
 const MarketFeed = memo(function MarketFeed({ symbol, frame, provider, store }: MarketTab & {

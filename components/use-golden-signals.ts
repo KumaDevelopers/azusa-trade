@@ -7,7 +7,7 @@ import { applyDollarTrend, measureDollarTrend } from "../lib/dollar-context.mjs"
 import { GOLDEN_VERSION, readGoldenLedger, validateCosts } from "../lib/golden-display.mjs";
 import { byId, frames as durations } from "../lib/instruments.mjs";
 import type { Market } from "../lib/types";
-import type { FundamentalSnapshot, GoldenCosts, GoldenReport, GoldenState } from "../lib/golden-types";
+import type { FundamentalSnapshot, GoldenCosts, GoldenReport, GoldenState, ForexTargetProfile } from "../lib/golden-types";
 import { fetchHistory } from "./use-market";
 
 // One ledger per instrument + feed. The chart timeframe is intentionally absent.
@@ -17,11 +17,29 @@ const empty = (key: string, market: Market, source: string): GoldenState => ({
   key, market, source, loading: true, refreshing: false, report: null, snapshot: null,
   frames: {}, observations: [], dollarObservations: [], error: "", storageError: "", updatedAt: 0, signals: [], ledgerStartedAt: 0, costKey: "",
 });
+// All open markets share the same short-lived calendar request. A worker
+// unmounting must not abort the request for the other markets.
+let calendarCache: { at: number; snapshot: FundamentalSnapshot } | null = null;
+let calendarRequest: Promise<FundamentalSnapshot> | null = null;
+function sharedCalendar(): Promise<FundamentalSnapshot> {
+  const now = Date.now()/1000;
+  if(calendarCache && now-calendarCache.at<20 && calendarCache.snapshot.expiresAt>now) return Promise.resolve(calendarCache.snapshot);
+  if(calendarRequest) return calendarRequest;
+  calendarRequest=(async()=>{
+    const response=await fetch("/api/fundamentals", {cache:"no-store",signal:AbortSignal.timeout(14000)});
+    const payload=await response.json();
+    if(!response.ok || !Array.isArray(payload.events) || !Number.isFinite(payload.observedAt)) throw new Error("Fundamental belum tersedia.");
+    const snapshot=payload as FundamentalSnapshot;
+    if(snapshot.status!=="unavailable")calendarCache={at:Date.now()/1000,snapshot};
+    return snapshot;
+  })().finally(()=>{calendarRequest=null;});
+  return calendarRequest;
+}
 const storageKey = (key: string) => "azusa:" + GOLDEN_VERSION + ":ledger:" + key;
 const observationAt = <T extends { observedAt: number }>(items: T[], at: number): T | undefined =>
   [...items].reverse().find(item => item.observedAt <= at);
 
-export function useGoldenSignals(market: Market, provider: string, source: string, enabled: boolean, costs: GoldenCosts | null) {
+export function useGoldenSignals(market: Market, provider: string, source: string, enabled: boolean, costs: GoldenCosts | null, forexTargetProfile: ForexTargetProfile = "extended") {
   const selectedProvider = market.category === "Crypto" ? source === "OKX Spot" || provider === "okx" ? "okx" : "binance" : "auto";
   const expectedSource = market.category === "Crypto" ? selectedProvider === "okx" ? "OKX Spot" : "Binance Spot" : "biquote MT5";
   const supported = market.category === "Crypto" || market.category === "Metals" || market.category === "Forex";
@@ -31,6 +49,7 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
   const currentCosts = useRef(costs);
   currentCosts.current = costs;
   const costSignature = JSON.stringify(costs);
+  const profileSignature = market.category === "Forex" ? forexTargetProfile : "extended";
 
   useEffect(() => {
     if (!enabled || !supported) return;
@@ -60,6 +79,7 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
     let busy = false;
     let nextNewsAt = 0;
     let nextDollarAt = 0;
+    let replayDirty = true;
     const publish = () => { if (!signal.aborted) setState({ ...current, frames: { ...current.frames } }); };
     publish();
 
@@ -94,11 +114,8 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
       if (now >= nextNewsAt) tasks.push((async () => {
         nextNewsAt = now + 30;
         try {
-          const response = await fetch("/api/fundamentals", { cache: "no-store", signal: AbortSignal.any([signal, AbortSignal.timeout(14000)]) });
-          const payload = await response.json();
-          if (!response.ok || !Array.isArray(payload.events) || !Number.isFinite(payload.observedAt)) throw new Error("Fundamental belum tersedia.");
+          const snapshot = await sharedCalendar();
           if (signal.aborted) return;
-          const snapshot = payload as FundamentalSnapshot;
           current.snapshot = snapshot;
           const index = current.observations.findIndex(item => item.observedAt === snapshot.observedAt);
           if (index < 0) current.observations.push(snapshot);
@@ -153,12 +170,13 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
           frameAvailability: Object.fromEntries(GOLDEN_FRAMES.map((frame: string) => [frame, {
             available: Boolean(current.frames[frame] && !current.frames[frame].error),
             reason: current.frames[frame]?.error ?? null, checkedAt: current.frames[frame]?.checkedAt ?? 0,
-          }])), asOf, macroAt, previousSignals: current.signals, costs: activeCosts, mode: "live" }) as unknown as GoldenReport;
+          }])), asOf, macroAt, previousSignals: current.signals, costs: activeCosts, mode: "live", options: {forexTargetProfile:profileSignature} }) as unknown as GoldenReport;
         current.report = result;
         // Replay is a separate technical-only report; never passed into the live ledger.
         // Already accepted real, same-feed historical bars remain valid for SIM if a later refresh fails.
         // Live eligibility above still requires a fresh response.
-        current.replayReport = evaluateGoldenSignals({ market, frames: Object.fromEntries(GOLDEN_FRAMES.map(frame => [frame, current.frames[frame]?.bars ?? []])), asOf, costs: activeCosts, mode: "technical-replay", frameAvailability: Object.fromEntries(GOLDEN_FRAMES.map(frame => [frame, { available: Boolean(current.frames[frame]?.bars.length), reason: current.frames[frame]?.error ?? null }])) });
+        if(replayDirty || dueFrames.length > 0 || !current.replayReport) current.replayReport = evaluateGoldenSignals({ market, frames: Object.fromEntries(GOLDEN_FRAMES.map(frame => [frame, current.frames[frame]?.bars ?? []])), asOf, costs: activeCosts, mode: "technical-replay", options:{forexTargetProfile:profileSignature}, frameAvailability: Object.fromEntries(GOLDEN_FRAMES.map(frame => [frame, { available: Boolean(current.frames[frame]?.bars.length), reason: current.frames[frame]?.error ?? null }])) });
+        replayDirty=false;
         current.signals = result.signals;
         current.error = "";
         current.updatedAt = asOf;
@@ -177,24 +195,33 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
       busy = false;
       publish();
     }
-    void tick();
-    const timer = setInterval(() => void tick(), 15000);
-    return () => { controller.abort(); clearInterval(timer); };
+    // Offset startup polls by instrument to avoid launching every open tab's
+    // history requests on the same tick. No change to the per-frame candle cap.
+    const delay = [...market.id].reduce((sum,c)=>sum+c.charCodeAt(0)*97,0)%3500;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const start=setTimeout(()=>{if(!signal.aborted){void tick();timer=setInterval(()=>void tick(),15000);}},delay);
+    return () => { controller.abort(); clearTimeout(start); if(timer!==undefined)clearInterval(timer); };
     // Frame selection is intentionally not an effect dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, enabled, supported, selectedProvider, refreshIndex, costSignature]);
+  }, [key, enabled, supported, selectedProvider, refreshIndex, costSignature, profileSignature]);
 
   const refresh = useCallback(() => {
     const entry = sessions.get(key);
     if (entry) for (const value of Object.values(entry.frames)) value.nextCheckAt = 0;
     setRefreshIndex(value => value + 1);
   }, [key]);
-  const current = state.key === key ? state : sessions.get(key) ?? empty(key, market, expectedSource);
+  const fallback=useMemo(()=>empty(key,market,expectedSource),[key,market,expectedSource]);
+  const current = state.key === key ? state : sessions.get(key) ?? fallback;
   const context = useMemo(() => {
     const at = Date.now() / 1000;
     const calendar = buildMacroContext(current.snapshot, at, market);
     const macro = market.id === "XAUUSD" ? applyDollarTrend(calendar, observationAt(current.dollarObservations, at), at) : calendar;
     return current.reviewRequired ? { ...macro, allowNewSignals: false, blocked: true, reason: current.storageError } : macro;
   }, [current.snapshot, current.dollarObservations, current.updatedAt, current.reviewRequired, current.storageError, market]);
-  return { ...current, enabled, supported, context, refresh };
+  return useMemo(()=>({ ...current, enabled, supported, context, refresh, forexTargetProfile:profileSignature }),[current,enabled,supported,context,refresh,profileSignature]);
+}
+
+export function emptyGoldenView(market: Market, source: string, enabled: boolean, forexTargetProfile: ForexTargetProfile = "extended"): ReturnType<typeof useGoldenSignals> {
+  const base=empty(market.id+":"+source,market,source);
+  return {...base,enabled,supported:["Crypto","Forex","Metals"].includes(market.category),context:buildMacroContext(null,Date.now()/1000,market),refresh:()=>{},forexTargetProfile};
 }
