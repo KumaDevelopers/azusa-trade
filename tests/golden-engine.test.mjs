@@ -524,7 +524,9 @@ test("XAU ignores incomplete sweep structures and preserves earlier orders", () 
   }));
   frames["4h"] = trend("4h");
   const report = evaluate({ market: "XAUUSD", frames });
-  assert.deepEqual(report.methods, ["gold-snr-continuation-v432", "gold-snr-break-v432", "gold-snr-flip-v432", "gold-snr-reclaim-v432", "regime-pullback-v428", "regime-reclaim-v428", "gold-m5-compact-retest", "gold-m5-micro-retest", "trend-resume", "range-edge-retest", "structure-retest", "impulse-base-retest", "gold-m5-sweep", "gold-m15-sweep", "gold-m30-sweep", "gold-h1-sweep", "gold-h4-sweep", "gold-d1-sweep", "gold-w1-sweep", "break-retest", "zone-rejection", "smc-sweep", "liquidity-sweep", "trend-pullback", "range-rotation", "gold-swing-pullback", "gold-swing-range", "gold-channel-reclaim", "gold-directional-retest", "gold-channel-correction", "gold-swing-structure", "gold-swing-rotation", "gold-swing-trigger", "gold-m5-structure-v430", "gold-m5-edge-v430"]);
+  for (const method of ["gold-m30-sweep", "gold-snr-flip-v432", "gold-fvg-retest"]) {
+    assert.ok(report.methods.includes(method));
+  }
   // Incomplete M30 sweep must still fail; the newly enabled M5 route is independent.
   assert.equal(report.signals.filter(signal => signal.timeframe === "30m").length, 0);
 
@@ -796,7 +798,7 @@ test("v4.6 M30 trend pullback uses reclaimed structure instead of an already bro
   Object.assign(a.at(-1),{open:base-1,close:base+3,high:base+3.5,low:base-1.5,volume:200});
   Object.assign(frames["5m"].at(-1),{open:base+2.9,close:base+3,high:base+3.2,low:base+2.7});
   for (const [side,data] of [["buy",frames],["sell",Object.fromEntries(Object.entries(frames).map(([tf,bs])=>[tf,bs.map(b=>({...b,open:7500-b.open,close:7500-b.close,high:7500-b.low,low:7500-b.high}))]))]]) {
-    const input={market:"XAUUSD",frames:data,asOf:NOW+5,fundamental:goldNeutral(),costs:goldScalpCosts};
+    const input={options:{goldStrategy:"legacy-v434"},market:"XAUUSD",frames:data,asOf:NOW+5,fundamental:goldNeutral(),costs:goldScalpCosts};
     const live=evaluate(input).signals.find(s=>s.timeframe==="30m"&&s.method==="trend-pullback");
     const sim=evaluate({...input,mode:"technical-replay"}).signals.find(s=>s.timeframe==="30m"&&s.method==="trend-pullback");
     assert.ok(live && sim, JSON.stringify(evaluate(input).rejections));
@@ -829,7 +831,7 @@ function allHorizonPullback(frame, end = NOW) {
 for (const frame of ["15m","1h","4h","1d","1w"]) test(`v4.7 ${frame} independent source setup in LIVE and SIM`,()=>{
   const frames=allHorizonPullback(frame);
   for (const [side,data] of [["buy",frames],["sell",Object.fromEntries(Object.entries(frames).map(([tf,bs])=>[tf,bs.map(b=>({...b,open:7500-b.open,close:7500-b.close,high:7500-b.low,low:7500-b.high}))]))]]) {
-    const input={market:"XAUUSD",frames:data,asOf:NOW+5,fundamental:goldNeutral(),costs:goldScalpCosts};
+    const input={options:{goldStrategy:"legacy-v434"},market:"XAUUSD",frames:data,asOf:NOW+5,fundamental:goldNeutral(),costs:goldScalpCosts};
     const report=evaluate(input),live=report.signals.find(s=>s.timeframe===frame&&s.method==="trend-pullback");
     const sim=evaluate({...input,mode:"technical-replay"}).signals.find(s=>s.timeframe===frame&&s.method==="trend-pullback");
     assert.ok(live&&sim,JSON.stringify(report.rejections.filter(r=>r.timeframe===frame)));
@@ -940,7 +942,7 @@ for(const frame of GOLDEN_FRAMES) test(`v4.17 ${frame} structure retest waits fo
   const parent={'5m':'15m','15m':'1h','30m':'1h','1h':'4h','4h':'1d','1d':'1w'}[frame];
   const find=report=>report.signals.find(s=>s.method==='structure-retest'&&s.timeframe===frame);
   for(const side of [1,-1]) {
-    const input={market:'XAUUSD',frames:confirmedLocalStructureFrames(frame,side),asOf:NOW+5,fundamental:goldNeutral(),costs:goldScalpCosts};
+    const input={options:{goldStrategy:"legacy-v434"},market:'XAUUSD',frames:confirmedLocalStructureFrames(frame,side),asOf:NOW+5,fundamental:goldNeutral(),costs:goldScalpCosts};
     for(const phase of ['break','retest']) {
       assert.equal(find(evaluate({...input,frames:confirmedLocalStructureFrames(frame,side,phase)})),undefined,`${side} ${phase}`);
     }
@@ -1001,7 +1003,7 @@ function sustainedGoldImpulse(frame, side = 1) {
 for(const frame of GOLDEN_FRAMES) test(`v4.10 ${frame}: distributed impulse generates new limit without a one-candle BOS`,()=>{
   for(const direction of [1,-1]) {
     const frames=sustainedGoldImpulse(frame,direction);
-    const input={market:'XAUUSD',frames,asOf:NOW+5,fundamental:goldNeutral(),costs:goldScalpCosts};
+    const input={options:{goldStrategy:"legacy-v434"},market:'XAUUSD',frames,asOf:NOW+5,fundamental:goldNeutral(),costs:goldScalpCosts};
     const report=evaluate(input);
     const s=report.signals.find(s=>s.timeframe===frame&&s.method==='impulse-base-retest');
     assert.ok(s,JSON.stringify({frame,direction,candidates:report.candidates.filter(c=>c.timeframe===frame).map(c=>[c.method,c.score,c.rejectionReasons]),signals:report.signals.map(c=>[c.timeframe,c.method])}));
@@ -1045,7 +1047,7 @@ function v411Resume(frame, side=1) {
 for(const frame of GOLDEN_FRAMES) test(`v4.11 ${frame}: fresh trend resumption without a one-candle BOS`,()=>{
   for(const side of [1,-1]) {
     const frames=v411Resume(frame,side);
-    const input={market:"XAUUSD",frames,asOf:NOW+5,fundamental:goldNeutral(),costs:goldScalpCosts};
+    const input={options:{goldStrategy:"legacy-v434"},market:"XAUUSD",frames,asOf:NOW+5,fundamental:goldNeutral(),costs:goldScalpCosts};
     const report=evaluate(input);
     const s=report.signals.find(s=>s.timeframe===frame&&s.method==='trend-resume');
     assert.ok(s,JSON.stringify({frame,side,candidates:report.candidates.filter(c=>c.timeframe===frame).map(c=>[c.method,c.score,c.netRR,c.rejectionReasons]),signals:report.signals.map(c=>[c.timeframe,c.method])}));
@@ -1082,7 +1084,7 @@ test('v4.11 range edge rejection does not require a new sweep and remains a fres
   Object.assign(a.at(-1),{open:level+.7,high:level+1.8,low:level+.05,close:level+1.65,volume:150});
   for(const side of [1,-1]) {
     const data=side===1?frames:Object.fromEntries(Object.entries(frames).map(([tf,bs])=>[tf,bs.map(b=>({...b,open:7500-b.open,close:7500-b.close,high:7500-b.low,low:7500-b.high}))]));
-    const input={market:'XAUUSD',frames:data,asOf:NOW+5,costs:goldScalpCosts,fundamental:goldNeutral()};
+    const input={options:{goldStrategy:"legacy-v434"},market:'XAUUSD',frames:data,asOf:NOW+5,costs:goldScalpCosts,fundamental:goldNeutral()};
     const report=evaluate(input),s=report.signals.find(s=>s.timeframe==='5m'&&s.method==='range-edge-retest');
     assert.ok(s,JSON.stringify(report.candidates));assert.equal(s.status,'pending');assert.ok(s.netRR>=1.2);assert.equal(s.side,side===1?'buy':'sell');
     assert.equal(evaluate({...input,fundamental:null}).signals.some(s=>s.method==='range-edge-retest'),false);

@@ -631,3 +631,15 @@ label input, label select, label textarea { width: 100%; }
 .golden-watch-toggle input[type="checkbox"], .golden-replay-note label input[type="checkbox"] { width: 14px; height: 14px; flex: 0 0 14px; margin: 0; padding: 0; accent-color: #dfba74; }
 .golden-trade-status.status-pending { color: #3b82f6; }
 .golden-trade-status.status-active { color: #f59e0b; }
+
+.golden-daily { margin: 12px 0; padding: 10px; border: 1px solid var(--border); border-radius: 8px; }
+.golden-daily > strong { font-size: .82rem; }
+.golden-daily-controls { display: grid; grid-template-columns: repeat(auto-fit,minmax(105px,1fr)); gap: 6px; margin-top: 8px; }
+.golden-daily-controls label { min-width:0; display:grid; gap:4px; font-size:.65rem; color:var(--muted); }
+.golden-daily-controls select { width:100%; min-width:0; padding:5px; background:var(--panel); color:inherit; border:1px solid var(--border); border-radius:4px; font-size:.68rem; }
+.golden-daily .golden-day-good { color:#22c55e; }
+.golden-daily .golden-day-bad { color:#ef5350; }
+.golden-daily-table { overflow-x:auto; }
+.golden-daily-table table { width:100%; border-collapse:collapse; font-size:.66rem; white-space:nowrap; }
+.golden-daily-table th,.golden-daily-table td { text-align:right; padding:5px 3px; border-bottom:1px solid var(--border); }
+.golden-daily-table th:first-child,.golden-daily-table td:first-child { text-align:left; }

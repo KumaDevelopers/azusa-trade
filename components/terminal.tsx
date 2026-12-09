@@ -548,13 +548,13 @@ export default function Terminal() {
                   const frameAvailability = Object.fromEntries(Object.entries(golden.frames).map(([tf, data]) => [tf, {available:!data.error,checkedAt:data.checkedAt}]));
                   const replayReport = golden.replayReport;
                   download(`Golden-Diagnostic-${market.id}-${Math.floor(report.evaluatedAt)}.json`, JSON.stringify({
-                    schemaVersion: 2, engineVersion: GOLDEN_VERSION, reportVersion: report.version, forexTargetProfile:golden.forexTargetProfile,
+                    schemaVersion: 3, engineVersion: GOLDEN_VERSION, reportVersion: report.version, forexTargetProfile:golden.forexTargetProfile,
                     market: market.id, source: golden.source, asOf: report.evaluatedAt,
                     frames, frameAvailability, costs: selectedCosts, fundamental: report.fundamental,
                     diagnostics: report.diagnostics, rejections: report.rejections, coverage: report.coverage,
-                    metrics: report.metrics, signals: report.signals,
+                    metrics: report.metrics, daily: report.daily, signals: report.signals,
                     replay: replayReport ? { version: replayReport.version, mode: "technical-replay", asOf: replayReport.evaluatedAt,
-                      metrics: replayReport.metrics, signals: replayReport.signals, diagnostics: replayReport.diagnostics,
+                      metrics: replayReport.metrics, daily: replayReport.daily, signals: replayReport.signals, diagnostics: replayReport.diagnostics,
                       rejections: replayReport.rejections, coverage: replayReport.coverage, assumptions: replayReport.assumptions } : null,
                     note: "signals dan metrics adalah ledger LIVE semua versi penerbitan; replay adalah simulasi teknikal terpisah. Skor konfluensi bukan probabilitas win. Target 70–80% belum terverifikasi."
                   }, null, 2), "application/json");
