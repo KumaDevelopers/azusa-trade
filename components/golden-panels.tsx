@@ -45,7 +45,7 @@ export function goldenEmptyReason(state: EngineState, kind: "live" | "sim") {
     return !coverage?.sufficient || coverage.status === "unavailable" || (live && ["5m", "15m", "30m"].includes(frame) && coverage.status !== "ready");
   });
   if (missing.length) return `${label} · Candle belum siap di ${missing.map(frame => tfNames[frame]).join(", ")}.`;
-  const diagnostic = Object.values(report.diagnostics ?? {}) as { evaluated: number; patterns: number; published: number }[];
+  const diagnostic = Object.values(report.diagnostics ?? {}) as { evaluated: number; patterns: number; published: number; triggerEvaluated?: number; triggerPatterns?: number }[];
   const checked = diagnostic.reduce((total, item) => total + item.evaluated, 0);
   const patterns = diagnostic.reduce((total, item) => total + item.patterns, 0);
   const counts = new Map<string, number>();
@@ -60,10 +60,10 @@ export function goldenEmptyReason(state: EngineState, kind: "live" | "sim") {
 
 export function goldenFrameSummary(state: EngineState, frame: string, kind: "live" | "sim") {
   const report = kind === "live" ? state.report : state.replayReport;
-  const d = (report?.diagnostics ?? {}) as Record<string, { evaluated: number; patterns: number; published: number }>;
+  const d = (report?.diagnostics ?? {}) as Record<string, { evaluated: number; patterns: number; published: number; triggerEvaluated?: number; triggerPatterns?: number }>;
   const row = d[frame];
   const reason = (report?.rejections ?? []).filter(r => String(r.timeframe) === frame).slice().sort((a,b) => Number(b.count) - Number(a.count))[0];
-  return `${tfNames[frame] || frame} ${kind.toUpperCase()} · ${row?.evaluated ?? 0} candle · ${row?.patterns ?? 0} pola · ${row?.published ?? 0} terbit pada scan${reason ? ` · ${String(reason.reason)}` : ""}`;
+  return `${tfNames[frame] || frame} ${kind.toUpperCase()} · ${row?.evaluated ?? 0} candle · ${row?.patterns ?? 0} pola${row?.triggerEvaluated ? ` · ${row.triggerEvaluated} candle pemicu / ${row.triggerPatterns ?? 0} pola swing` : ""} · ${row?.published ?? 0} terbit pada scan${reason ? ` · ${String(reason.reason)}` : ""}`;
 }
 
 export function GoldenStatus({ state, onOpen }: { state: EngineState; onOpen: () => void }) {
