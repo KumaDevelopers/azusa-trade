@@ -178,6 +178,10 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
         if(replayDirty || dueFrames.length > 0 || !current.replayReport) current.replayReport = evaluateGoldenSignals({ market, frames: Object.fromEntries(GOLDEN_FRAMES.map(frame => [frame, current.frames[frame]?.bars ?? []])), asOf, costs: activeCosts, mode: "technical-replay", options:{forexTargetProfile:profileSignature}, frameAvailability: Object.fromEntries(GOLDEN_FRAMES.map(frame => [frame, { available: Boolean(current.frames[frame]?.bars.length), reason: current.frames[frame]?.error ?? null }])) });
         replayDirty=false;
         current.signals = result.signals;
+        const m5 = current.frames["5m"];
+        if (m5 && !m5.error && result.signals.some(signal => signal.status === "pending")) {
+          m5.nextCheckAt = Math.min(m5.nextCheckAt, m5.checkedAt + 30);
+        }
         current.error = "";
         current.updatedAt = asOf;
         current.costKey = JSON.stringify(activeCosts);

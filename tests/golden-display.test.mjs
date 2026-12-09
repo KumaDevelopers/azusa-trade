@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { GOLDEN_VERSION, signalVisuals, readGoldenLedger, isLegacyGoldGuard, visibleGoldenSignals } from "../lib/golden-display.mjs";
+import { GOLDEN_VERSION, GOLDEN_LABELS, GOLDEN_STATUS, liveGoldenCounterparts, signalVisuals, readGoldenLedger, isLegacyGoldGuard, visibleGoldenSignals } from "../lib/golden-display.mjs";
 
 const signal = { id: "gm3:XAUUSD:5m:900:buy:liquidity-sweep", timeframe: "5m", side: "buy", method: "liquidity-sweep", createdAt: 900, expiresAt: 3000,
   entry: 100, entryLow: 99.8, entryHigh: 100.2, sl: 98, tp: 104, netRR: 1.5, score: 90, status: "sl", r: -1 };
@@ -142,4 +142,48 @@ test("TP and SL remain on the chart when their entry predates the visible candle
     { x: 2099000, y: 104, color: "#22c55e" },
     { x: 2099000, y: 97.5, color: "#ef5350" },
   ]);
+});
+
+test("LIVE matches an identical setup across pairs, source timeframes, and differing statuses", () => {
+  for (const market of ["BTCUSDT", "XAUUSD", "EURUSD", "USDJPY"]) {
+    for (const timeframe of Object.keys(GOLDEN_LABELS)) {
+      for (const liveStatus of Object.keys(GOLDEN_STATUS)) {
+        for (const simStatus of Object.keys(GOLDEN_STATUS)) {
+          const live = Object.freeze({ ...signal, id: "live", market, timeframe, mode: "live",
+            status: liveStatus, createdAt: 980, sourceClosedAt: 900 });
+          const sim = Object.freeze({ ...live, id: "sim", mode: "technical-replay", status: simStatus, createdAt: 900 });
+          const replay = Object.freeze([sim]);
+          assert.equal(liveGoldenCounterparts([live], replay).get("sim"), live);
+          assert.equal(replay[0].status, simStatus);
+          assert.equal(replay[0].createdAt, 900);
+        }
+      }
+    }
+  }
+});
+
+test("the same source candle does not merge separate trigger decisions or other setups", () => {
+  const live = { ...signal, id: "live", market: "XAUUSD", timeframe: "1h", sourceClosedAt: 900,
+    triggerClosedAt: 1200, method: "gold-swing-trigger", mode: "live", status: "active" };
+  const sim = { ...live, mode: "technical-replay", status: "sl" };
+  const replay = [
+    { ...sim, id: "match", executionTimeframe: "15m" },
+    { ...sim, id: "other-trigger", triggerClosedAt: 1500 },
+    { ...sim, id: "other-source", sourceClosedAt: 600, triggerClosedAt: undefined },
+    { ...sim, id: "other-market", market: "BTCUSDT" },
+    { ...sim, id: "other-timeframe", timeframe: "4h" },
+    { ...sim, id: "other-side", side: "sell" },
+    { ...sim, id: "other-method", method: "gold-channel-correction" },
+  ];
+  assert.deepEqual([...liveGoldenCounterparts([live], replay)], [["match", live]]);
+});
+
+test("older native IDs match newer records even after visual retention expires", () => {
+  const asOf = 10 * 86400;
+  const live = { ...signal, status: "expired", resolvedAt: 1800 };
+  const sim = { ...signal, id: "gm3-sim:XAUUSD:5m:900:buy:liquidity-sweep", mode: "technical-replay",
+    market: "XAUUSD", sourceClosedAt: 900, status: "tp" };
+  assert.deepEqual(visibleGoldenSignals([live], asOf), []);
+  assert.equal(liveGoldenCounterparts([live], [sim]).get(sim.id), live);
+  assert.deepEqual(visibleGoldenSignals([sim], asOf), [sim]);
 });

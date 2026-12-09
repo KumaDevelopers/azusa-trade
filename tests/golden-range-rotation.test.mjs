@@ -50,5 +50,29 @@ for(const tf of ['5m','15m','30m'])test(`v4.12 ${tf} range rotation BUY and SELL
 test('v4.12 preserves v4.11 issued signals without resetting levels',()=>{
  const [s]=range(run('5m',1),'5m');assert.ok(s);const prior={...s,version:'4.11.0'};
  const report=run('5m',1,{previousSignals:[prior],asOf:NOW+20});const retained=report.signals.find(x=>x.id===prior.id);
- assert.ok(retained);assert.equal(retained.version,'4.11.0');assert.deepEqual([retained.entry,retained.sl,retained.tp],[prior.entry,prior.sl,prior.tp]);assert.equal(GOLDEN_VERSION,'4.25.0');
+ assert.ok(retained);assert.equal(retained.version,'4.11.0');assert.deepEqual([retained.entry,retained.sl,retained.tp],[prior.entry,prior.sl,prior.tp]);assert.equal(GOLDEN_VERSION,'4.26.0');
+});
+
+test("Gold M5 can target over 200 pips with the original entry and stop", () => {
+  const previousLevels = {
+    1: { entry: 3739.76, sl: 3733.88, tp: 3747.76 },
+    [-1]: { entry: 3760.24, sl: 3766.12, tp: 3752.24 },
+  };
+  for (const side of [1, -1]) {
+    const frames = fixture("5m", side);
+    for (const candle of frames["5m"]) {
+      for (const key of ["open", "high", "low", "close"]) {
+        candle[key] = 3750 + (candle[key] - 3750) * 3;
+      }
+    }
+    const [signal] = range(run("5m", side, { frames }), "5m");
+    const old = previousLevels[side];
+    assert.ok(signal);
+    assert.deepEqual([signal.entry, signal.sl, signal.originalTarget], [old.entry, old.sl, old.tp]);
+    assert.equal(signal.targetTimeframe, "5m");
+    assert.ok(side * (signal.tp - signal.entry) / .1 > 200);
+    assert.ok(signal.netRR > 3.4 && signal.netRR <= 4);
+    const opposingEdges = frames["5m"].slice(0, -1).map(bar => side === 1 ? bar.high : -bar.low);
+    assert.ok(side * signal.tp < Math.max(...opposingEdges));
+  }
 });

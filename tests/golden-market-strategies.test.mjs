@@ -16,13 +16,14 @@ function compression(tf,side){
  Object.assign(a.at(-1),{open:base+.03,close:base+.95,high:base+1.05,low:base-.05,volume:180});
  alignM5(frames,tf);return side===1?frames:mirror(frames,240);
 }
-function fxRange(tf,side,large=true){
+function fxRange(tf,side,large=true,narrowScale=1){
  const frames=Object.fromEntries(GOLDEN_FRAMES.map(k=>[k,Array.from({length:100},(_,i)=>{const time=NOW-(100-i)*periods[k];return{time,end:time+periods[k],open:1.1,close:1.1,high:1.1004,low:1.0996,volume:100,closed:true};})]));
  const a=frames[tf];for(let i=0;i<a.length;i++){const c=1.1+.0016*Math.sin((i+1)*Math.PI*2/9),o=1.1+.0016*Math.sin(i*Math.PI*2/9);Object.assign(a[i],{open:o,close:c,high:Math.max(c,o)+.0003,low:Math.min(c,o)-.0003});}
  const level=Math.min(...a.slice(-20,-2).map(c=>c.low));Object.assign(a.at(-2),{open:level+.001,high:level+.0015,low:level+.00025,close:level+.0008});Object.assign(a.at(-1),{open:level+.0003,high:level+.0013,low:level+.00005,close:level+.0012,volume:150});
  // Preserve the same dimensionless setup while providing enough measured
  // room for the new policy. The original narrow fixture is tested separately.
- if(large){const scale=FOREX_MIN_NET_PIPS[tf]/16*1.3;for(const a of Object.values(frames))for(const c of a)for(const k of ['open','high','low','close'])c[k]=1.1+(c[k]-1.1)*scale;}
+ const scale=large ? FOREX_MIN_NET_PIPS[tf]/16*1.3 : narrowScale;
+ for(const series of Object.values(frames))for(const candle of series)for(const key of ['open','high','low','close'])candle[key]=1.1+(candle[key]-1.1)*scale;
  alignM5(frames,tf);return side===1?frames:mirror(frames,2.2);
 }
 for(const [market,profile,method,fixture,spread] of [['XAUUSD','gold',GOLD_CHANNEL,compression,.005],['EURUSD','forex',FX_RANGE,fxRange,.00001],['BTCUSDT','crypto',CRYPTO_BREAK,compression,.005]]){
@@ -51,7 +52,24 @@ test('Gold rotation pressure rejects a sustained move against the intended range
 });
 
 for(const tf of GOLDEN_FRAMES)test(`Forex Extended narrow range ${tf} rejects undersized TP`,()=>{
- for(const side of [1,-1]){const report=evaluateGoldenSignals({market:'EURUSD',frames:fxRange(tf,side,false),asOf:NOW+5,fundamental:macro,options:{forexTargetProfile:'extended'},costs:{spread:.00001,commission:0,slippage:0}});
+ for(const side of [1,-1]){const report=evaluateGoldenSignals({market:'EURUSD',frames:fxRange(tf,side,false,tf==='5m'?.7:1),asOf:NOW+5,fundamental:macro,options:{forexTargetProfile:'extended'},costs:{spread:.00001,commission:0,slippage:0}});
  assert.ok(!report.signals.some(s=>s.method===FX_RANGE&&s.timeframe===tf));
  assert.ok(report.candidates.some(s=>s.method===FX_RANGE&&s.timeframe===tf&&s.rejectionReasons.some(r=>r.includes('pip bersih'))));}
+});
+
+test("Forex M5 can extend the target within the measured range to meet the pip floor", () => {
+  for (const side of [1, -1]) {
+    const frames = fxRange("5m", side, false);
+    const report = evaluateGoldenSignals({
+      market: "EURUSD", frames, asOf: NOW + 5, fundamental: macro,
+      options: { forexTargetProfile: "extended" }, costs: { spread: .00001, commission: 0, slippage: 0 },
+    });
+    const signal = report.signals.find(s => s.method === FX_RANGE && s.timeframe === "5m");
+    assert.ok(signal);
+    assert.equal(signal.targetTimeframe, "5m");
+    assert.ok(side * (signal.tp - signal.originalTarget) > 0);
+    assert.ok(signal.plannedNetPips >= FOREX_MIN_NET_PIPS["5m"]);
+    const extremes = frames["5m"].slice(-21, -1).map(b => side === 1 ? b.high : -b.low);
+    assert.ok(side * signal.tp < Math.max(...extremes));
+  }
 });

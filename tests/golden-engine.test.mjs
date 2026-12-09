@@ -195,6 +195,58 @@ test("a pre-upgrade live limit keeps its levels and original execution rules aft
   assert.deepEqual([restored.entry, restored.sl, restored.tp], [legacy.entry, legacy.sl, legacy.tp]);
 });
 
+test("an M5 shock cancels an untouched limit without recording a loss", () => {
+  for (const side of ["buy", "sell"]) {
+    const buy = side === "buy";
+    const signal = issued({ side, sl: buy ? 98 : 102, tp: buy ? 107 : 93 });
+    const candle = buy ? bar(102, 105, 101, 103) : bar(98, 99, 95, 97);
+    const cancelled = advanceGoldenSignal(signal, {
+      ...candle, pendingVolatilityReference: { atr: 1, previousClose: candle.open },
+    });
+    assert.equal(cancelled.status, "cancelled");
+    assert.match(cancelled.resolution, /rentang M5 melonjak/);
+    assert.equal(cancelled.r, undefined);
+    assert.equal(cancelled.filledAt, undefined);
+    assert.equal(summarizeGoldenSignals([cancelled], "live").losses, 0);
+  }
+});
+
+test("an M5 shock preserves confirmed fills and leaves unknown fill order unscored", () => {
+  const volatile = (candle, previousClose) => ({
+    ...candle, pendingVolatilityReference: { atr: 1, previousClose },
+  });
+  const crossing = volatile(bar(102, 106, 97, 103), 102);
+  const unknown = advanceGoldenSignal(issued(), crossing);
+  assert.equal(unknown.status, "unresolved");
+  assert.equal(unknown.r, undefined);
+  assert.equal(advanceGoldenSignal(issued({ status: "active", filledAt: NOW - 300 }), crossing).status, "sl");
+  assert.equal(advanceGoldenSignal(issued(), volatile(bar(99.5, 104, 97, 101), 102)).status, "sl");
+  const openingShock = advanceGoldenSignal(issued(), volatile(bar(104, 106, 97, 101), 102));
+  assert.equal(openingShock.status, "cancelled");
+  assert.equal(openingShock.r, undefined);
+});
+
+test("a fresh forming M5 candle can cancel a live pending limit before close", () => {
+  const signal = issued({ version: "4.25.0", tp: 120 });
+  const previous = trend("5m");
+  const open = previous.at(-1).close;
+  const forming = { ...bar(open, open + 3, open - .1, open + 2), closed: false };
+  const result = (latest, checkedAt, asOf = NOW + 120) => evaluate({
+    frames: { "5m": [...previous, latest] }, previousSignals: [signal], asOf,
+    frameAvailability: { "5m": { available: true, checkedAt } },
+  }).signals.find(s => s.id === signal.id);
+  const cancelled = result(forming, NOW + 118);
+  assert.equal(cancelled.status, "cancelled");
+  assert.equal(cancelled.resolvedAt, NOW + 120);
+  assert.equal(cancelled.lastEvaluatedAt, NOW);
+  assert.equal(cancelled.r, undefined);
+  assert.deepEqual([cancelled.entry, cancelled.sl, cancelled.tp], [signal.entry, signal.sl, signal.tp]);
+  assert.equal(result(forming, NOW + 10).status, "pending");
+  assert.equal(result(forming, NOW + 121).status, "pending");
+  assert.equal(result({ ...forming, low: 97 }, NOW + 118).status, "pending");
+  assert.equal(result({ ...forming, low: 97, closed: true }, NOW + 300, NOW + 300).status, "unresolved");
+});
+
 test("SL takes priority for an ambiguous fill/TP/SL candle and costs are deducted", () => {
   const signal = issued();
   const result = advanceGoldenSignal(signal, bar(101, 106, 97, 103));
