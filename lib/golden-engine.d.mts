@@ -1,5 +1,5 @@
 import type { Bar, Market } from "./types";
-import type { GoldenCosts, GoldenReport, GoldenSignal, ForexTargetProfile } from "./golden-types";
+import type { GoldenCosts, GoldenReport, GoldenSignal, ForexTargetProfile, GoldenNewsWindow } from "./golden-types";
 import type { MacroContext } from "./fundamentals.mjs";
 export const GOLDEN_VERSION: string;
 export const GOLDEN_FRAMES: readonly string[];
@@ -13,5 +13,5 @@ export function evaluateGoldenSignals(options: {
   fundamental?: MacroContext | null; macroAt?: (at: number, market: Market | string) => MacroContext;
   mode?: "live" | "technical-replay"; costs?: GoldenCosts | null; previousSignals?: GoldenSignal[];
   frameAvailability?: Record<string, { available: boolean; reason?: string | null; checkedAt?: number }>;
-  options?: { minScore?: number; minRR?: number; forexTargetProfile?: ForexTargetProfile; cryptoStrategy?: "legacy-v428"; goldStrategy?: "legacy-v434"; goldConflictPolicy?: boolean; goldProfitProtection?: boolean; goldEntryConfirmation?: boolean; goldMultiStrategy?: boolean; goldOpportunityRanking?:boolean };
+  options?: { minScore?: number; minRR?: number; forexTargetProfile?: ForexTargetProfile; cryptoStrategy?: "legacy-v428"; goldStrategy?: "legacy-v434"; goldConflictPolicy?: boolean; goldProfitProtection?: boolean; goldEntryConfirmation?: boolean; goldNewsProtection?: boolean; goldRiskSelection?: boolean; goldStructureGuard?: boolean; replayFrom?: number; newsSchedule?: GoldenNewsWindow[]; goldMultiStrategy?: boolean; goldOpportunityRanking?:boolean };
 }): GoldenReport;

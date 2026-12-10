@@ -45,3 +45,15 @@ test('a later close through the flipped SNR invalidates an unpublished proposal'
  const s=pick(replay({asOf:at,frames:clipped}));const good=[{end:s.sourceClosedAt+300,close:s.priceAction.level+.2}],bad=[{end:s.sourceClosedAt+300,close:s.priceAction.level-s.atr}];
  assert.equal(goldSNRStillHeld(s,good,0),true);assert.equal(goldSNRStillHeld(s,bad,0),false);
 });
+
+test('Gold SIM resumes a checkpoint without changing a completed result when M5 rolls forward',()=>{
+ const outcome=pick(replay());
+ assert.equal(outcome.status,'tp');
+ const checkpoint=outcome.resolvedAt;
+ const frames={...raw.frames,'5m':raw.frames['5m'].filter(b=>b.time>=checkpoint)};
+ const refreshed=replay({frames,previousSignals:[outcome],options:{replayFrom:checkpoint}});
+ assert.deepEqual(pick(refreshed),outcome);
+ assert.ok(refreshed.signals.every(s=>s.id===outcome.id||s.createdAt>checkpoint));
+ const frozen=replay({frames,asOf:checkpoint,previousSignals:[outcome],options:{replayFrom:checkpoint}});
+ assert.deepEqual(frozen.signals,[outcome]);
+});

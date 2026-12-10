@@ -72,3 +72,29 @@ test("default LIVE and SIM reject the premature 13:20 SELL and retain a previous
   const latest = evaluateGoldenSignals({ ...live, asOf: asOf + 900, previousSignals: [ledger] });
   assert.deepEqual(latest.signals.find(s => s.id === ledger.id), ledger);
 });
+
+test("a reversal against both higher frames needs a close beyond the local barrier", () => {
+  const opposing = { status: "confirmed", trend: -1, structureSide: 0 };
+  const input = { ...continuation, frame: "15m", primaryTrend: -1, range: true,
+    method: "gold-sweep-reclaim-v433", htf: [opposing, { ...opposing, trend: 0, structureSide: -1 }] };
+  assert.match(goldEntryConfirmationIssue(input), /melawan dua timeframe/);
+  const bars = continuation.bars.map((b, i) => i === 8 ? { ...b, close: 103.2, high: 103.4 } : b);
+  assert.equal(goldEntryConfirmationIssue({ ...input, bars }), null);
+});
+
+test("a continuation wick through the barrier without a confirming close is held", () => {
+  const bars = continuation.bars.map((bar, i) => i === 8 ? { ...bar, high: 103.5 } : bar);
+  const input = { ...continuation, bars, frame: "30m", entry: 102.4 };
+  assert.equal(goldEntryConfirmationIssue(input), null);
+  assert.match(goldEntryConfirmationIssue({ ...input, recentStructure: [0, 0, 0] }), /batas yang belum ditembus/);
+  const closed = bars.map((bar, i) => i === 8 ? { ...bar, close: 103.2 } : bar);
+  assert.equal(goldEntryConfirmationIssue({ ...input, bars: closed, recentStructure: [0, 0, 0] }), null);
+});
+
+test("a range BUY requires reclaim after an adverse local structure break", () => {
+  const input = { ...continuation, entry: 102.4, frame: "15m", range: true,
+    method: "gold-swing-rotation", recentStructure: [-1, 0, 0] };
+  assert.match(goldEntryConfirmationIssue(input), /struktur sumber masih patah/);
+  const bars = input.bars.map((bar, i) => i === 8 ? { ...bar, close: 103.2, high: 103.4 } : bar);
+  assert.equal(goldEntryConfirmationIssue({ ...input, bars }), null);
+});

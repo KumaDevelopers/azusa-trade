@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { evaluateGoldenSignals, GOLDEN_FRAMES, candleLimit, defaultForexTargetProfile } from "../lib/golden-engine.mjs";
+import { evaluateGoldenSignals, GOLDEN_FRAMES, GOLDEN_VERSION as ENGINE_VERSION, candleLimit, defaultForexTargetProfile } from "../lib/golden-engine.mjs";
+import { rememberGoldenNews } from "../lib/golden-news-protection.mjs";
 import { buildMacroContext } from "../lib/fundamentals.mjs";
 import { applyDollarTrend, measureDollarTrend } from "../lib/dollar-context.mjs";
 import { GOLDEN_VERSION, readGoldenLedger, validateCosts } from "../lib/golden-display.mjs";
 import { byId, frames as durations } from "../lib/instruments.mjs";
 import type { Market } from "../lib/types";
-import type { FundamentalSnapshot, GoldenCosts, GoldenReport, GoldenState, ForexTargetProfile } from "../lib/golden-types";
+import type { FundamentalSnapshot, GoldenCosts, GoldenReplayCheckpoint, GoldenReport, GoldenState, ForexTargetProfile } from "../lib/golden-types";
 import { fetchHistory } from "./use-market";
 
 // One ledger per instrument + feed. The chart timeframe is intentionally absent.
@@ -15,7 +16,7 @@ const sessions = new Map<string, GoldenState>();
 const frameSeconds = durations as Record<string, number>;
 const empty = (key: string, market: Market, source: string): GoldenState => ({
   key, market, source, loading: true, refreshing: false, report: null, snapshot: null,
-  frames: {}, observations: [], dollarObservations: [], error: "", storageError: "", updatedAt: 0, signals: [], ledgerStartedAt: 0, costKey: "",
+  frames: {}, newsSchedule: [], observations: [], dollarObservations: [], error: "", storageError: "", updatedAt: 0, signals: [], ledgerStartedAt: 0, costKey: "",
 });
 // All open markets share the same short-lived calendar request. A worker
 // unmounting must not abort the request for the other markets.
@@ -36,8 +37,31 @@ function sharedCalendar(): Promise<FundamentalSnapshot> {
   return calendarRequest;
 }
 const storageKey = (key: string) => "azusa:" + GOLDEN_VERSION + ":ledger:" + key;
+const replayKey = (key: string) => "azusa:" + ENGINE_VERSION + ":sim:" + key;
+const replayRetention = 90 * 86400;
 const observationAt = <T extends { observedAt: number }>(items: T[], at: number): T | undefined =>
   [...items].reverse().find(item => item.observedAt <= at);
+
+function savedReplay(state: GoldenState, costKey: string, asOf: number): GoldenReplayCheckpoint | undefined {
+  const raw = JSON.parse(localStorage.getItem(replayKey(state.key)) || "null");
+  const ledger = readGoldenLedger(raw, { market: state.market.id, source: state.source });
+  if (ledger && raw.costKey === costKey && Number.isFinite(raw.asOf) && raw.asOf <= asOf &&
+      Number.isFinite(raw.startedAt) && raw.startedAt <= raw.asOf &&
+      ledger.signals.every(signal => signal.mode === "technical-replay" && signal.version === ENGINE_VERSION &&
+        signal.market === state.market.id && typeof signal.lastEvaluatedAt === "number" && Number.isFinite(signal.lastEvaluatedAt) &&
+        signal.createdAt <= raw.asOf && signal.lastEvaluatedAt <= raw.asOf)) {
+    return raw;
+  }
+}
+
+function canAdvanceReplay(state: GoldenState, at: number) {
+  return ["5m", "15m", "30m", "1h"].every(frame => {
+    const feed = state.frames[frame];
+    const last = feed?.bars.findLast(bar => bar.closed && (bar.end ?? bar.time + frameSeconds[frame]) <= at);
+    return !feed?.error && last && (last.end ?? last.time + frameSeconds[frame]) >=
+      Math.floor(at / frameSeconds[frame]) * frameSeconds[frame];
+  });
+}
 
 export function useGoldenSignals(market: Market, provider: string, source: string, enabled: boolean, costs: GoldenCosts | null, forexTargetProfile: ForexTargetProfile = defaultForexTargetProfile(market)) {
   const selectedProvider = market.category === "Crypto" ? source === "OKX Spot" || provider === "okx" ? "okx" : "binance" : "auto";
@@ -65,6 +89,7 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
         const saved = readGoldenLedger(raw, { market: market.id, source: expectedSource });
         if (saved) {
           session.signals = saved.signals;
+          if (market.id === "XAUUSD") session.newsSchedule = rememberGoldenNews([], raw.newsSchedule, Date.now() / 1000);
           session.ledgerStartedAt = Number(saved.startedAt) || 0;
           session.recoveryRaw = undefined;
         } else if (rawText !== null) {
@@ -121,6 +146,13 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
           const snapshot = await sharedCalendar();
           if (signal.aborted) return;
           current.snapshot = snapshot;
+          if (market.id === "XAUUSD") {
+            const at = Date.now() / 1000;
+            const windows = buildMacroContext(snapshot, at, market).entryBlackouts;
+            const updated = rememberGoldenNews(current.newsSchedule, windows, at);
+            if (JSON.stringify(updated) !== JSON.stringify(current.newsSchedule)) replayDirty = true;
+            current.newsSchedule = updated;
+          }
           const index = current.observations.findIndex(item => item.observedAt === snapshot.observedAt);
           if (index < 0) current.observations.push(snapshot);
           else current.observations[index] = snapshot;
@@ -170,16 +202,51 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
           const context = market.id === "XAUUSD" ? applyDollarTrend(calendar, observationAt(current.dollarObservations, at), at) : calendar;
           return current.reviewRequired ? { ...context, calendarDecision: undefined, allowNewSignals: false, blocked: true, reason: current.storageError } : context;
         };
-        const result = evaluateGoldenSignals({ market, frames: Object.fromEntries(scanFrames.map((frame: string) => [frame, current.frames[frame]?.bars ?? []])),
+        const frames = Object.fromEntries(scanFrames.map(frame => [frame, current.frames[frame]?.bars ?? []]));
+        const result = evaluateGoldenSignals({ market, frames,
           frameAvailability: Object.fromEntries(scanFrames.map((frame: string) => [frame, {
             available: Boolean(current.frames[frame] && !current.frames[frame].error),
             reason: current.frames[frame]?.error ?? null, checkedAt: current.frames[frame]?.checkedAt ?? 0,
-          }])), asOf, macroAt, previousSignals: current.signals, costs: activeCosts, mode: "live", options: {forexTargetProfile:profileSignature} }) as unknown as GoldenReport;
+          }])), asOf, macroAt, previousSignals: current.signals, costs: activeCosts, mode: "live", options: {forexTargetProfile:profileSignature, newsSchedule:current.newsSchedule} }) as unknown as GoldenReport;
         current.report = result;
-        // Replay is a separate technical-only report; never passed into the live ledger.
-        // Already accepted real, same-feed historical bars remain valid for SIM if a later refresh fails.
-        // Live eligibility above still requires a fresh response.
-        if(replayDirty || dueFrames.length > 0 || !current.replayReport) current.replayReport = evaluateGoldenSignals({ market, frames: Object.fromEntries(scanFrames.map(frame => [frame, current.frames[frame]?.bars ?? []])), asOf, costs: activeCosts, mode: "technical-replay", options:{forexTargetProfile:profileSignature}, frameAvailability: Object.fromEntries(scanFrames.map(frame => [frame, { available: Boolean(current.frames[frame]?.bars.length), reason: current.frames[frame]?.error ?? null }])) });
+        const activeCostKey = JSON.stringify(activeCosts);
+        if (replayDirty || dueFrames.length > 0 || !current.replayReport) {
+          const gold = market.id === "XAUUSD";
+          const replayAt = gold ? Math.floor(asOf) : asOf;
+          let checkpoint = gold && current.replayCheckpoint?.costKey === activeCostKey ? current.replayCheckpoint : undefined;
+          if (gold) try {
+            const stored = savedReplay(current, activeCostKey, replayAt);
+            if (stored && (!checkpoint || stored.asOf > checkpoint.asOf)) checkpoint = stored;
+          } catch { current.replayStorageError = "Riwayat SIM tersimpan tidak dapat dibaca."; }
+          const canAdvance = gold && canAdvanceReplay(current, replayAt);
+          const replayAsOf = checkpoint && !canAdvance ? checkpoint.asOf : replayAt;
+          const replay = evaluateGoldenSignals({
+            market, frames, asOf: replayAsOf, costs: activeCosts, mode: "technical-replay",
+            previousSignals: checkpoint?.signals,
+            options: { forexTargetProfile: profileSignature, newsSchedule: current.newsSchedule, replayFrom: checkpoint?.asOf },
+            frameAvailability: Object.fromEntries(scanFrames.map(frame => [frame, {
+              available: Boolean(frames[frame].length), reason: current.frames[frame]?.error ?? null,
+            }])),
+          });
+          current.replayReport = replay;
+          current.replayCheckpoint = checkpoint;
+          if (canAdvance) {
+            const stored: GoldenReplayCheckpoint = {
+              startedAt: checkpoint?.startedAt ?? replay.evaluatedAt,
+              asOf: replay.evaluatedAt,
+              costKey: activeCostKey,
+              signals: replay.signals.filter(item => item.status === "active" || item.status === "pending" ||
+                (item.resolvedAt ?? item.createdAt) >= replay.evaluatedAt - replayRetention),
+            };
+            current.replayCheckpoint = stored;
+            try {
+              localStorage.setItem(replayKey(key), JSON.stringify({
+                ...stored, version: GOLDEN_VERSION, market: market.id, source: expectedSource,
+              }));
+              current.replayStorageError = "";
+            } catch { current.replayStorageError = "Riwayat SIM hanya tersimpan selama sesi ini."; }
+          }
+        }
         replayDirty=false;
         current.signals = result.signals;
         const m5 = current.frames["5m"];
@@ -188,11 +255,11 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
         }
         current.error = "";
         current.updatedAt = asOf;
-        current.costKey = JSON.stringify(activeCosts);
+        current.costKey = activeCostKey;
         if (!current.ledgerStartedAt) current.ledgerStartedAt = asOf;
         if (!current.reviewRequired) try {
           localStorage.setItem(storageKey(key), JSON.stringify({ version: GOLDEN_VERSION, market: market.id, source: expectedSource,
-            startedAt: current.ledgerStartedAt, updatedAt: asOf, signals: current.signals }));
+            startedAt: current.ledgerStartedAt, updatedAt: asOf, newsSchedule: current.newsSchedule, signals: current.signals }));
           current.storageError = "";
         } catch { current.storageError = "Ledger belum tersimpan di browser. Unduh ledger untuk menyimpan hasil sesi ini."; }
       } catch (error) {

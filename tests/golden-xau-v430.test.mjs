@@ -72,3 +72,15 @@ test('Gold SIM M5 uses only M1 history available at decision, not a later arriva
  const ready=run(m1);assert.ok(ready.length);assert.ok(ready.some(x=>x.executionTimeframe==='1m'));
  const short=run(m1.slice(-10));assert.ok(short.length);assert.ok(short.every(x=>x.executionTimeframe==='5m'));
 });
+test('a pending Gold SIM M1 checkpoint waits for minute evidence after refresh',()=>{
+ const order=pending({mode:'technical-replay',timeframe:'5m'});
+ const input={market:'XAUUSD',mode:'technical-replay',asOf:T+300,
+   options:{replayFrom:T},previousSignals:[order]};
+ const coarse=bar(T,3761,3762,3759,3760.5,300);
+ const missing=evaluateGoldenSignals({...input,frames:{'5m':[coarse]}}).signals.find(s=>s.id===order.id);
+ assert.equal(missing.status,'pending');
+ const minute=Array.from({length:5},(_,i)=>bar(T+i*60,3761,3762,i===0?3759:3760.7,3761));
+ const observed=evaluateGoldenSignals({...input,frames:{'5m':[coarse],'1m':minute}}).signals.find(s=>s.id===order.id);
+ assert.equal(observed.status,'active');
+ assert.equal(observed.fillEvidence.periodSeconds,60);
+});

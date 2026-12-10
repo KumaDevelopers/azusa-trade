@@ -25,3 +25,10 @@ test('chart label displays real publication date, not current time, in selected 
   assert.match(goldenResultLabel({...signal,createdAt},gold,'Asia/Jakarta'),/08\/12\/2026 10:35 WIB$/);
   assert.match(goldenResultLabel({...signal,createdAt},gold,'UTC'),/08\/12\/2026 03:35$/);
 });
+test("Gold label uses the WIB exit date for a result that crosses midnight", () => {
+  const createdAt = Date.parse("2026-12-09T15:30:00Z") / 1000;
+  const resolvedAt = Date.parse("2026-12-09T19:05:00Z") / 1000;
+  assert.match(goldenResultLabel({ ...signal, createdAt, resolvedAt, mode: "live" }, gold),
+    /D1 \| LIVE\nSelesai 10\/12\/2026 02:05 WIB$/);
+  assert.match(goldenResultLabel({ ...signal, createdAt, resolvedAt, status: "pending" }, gold), /09\/12\/2026 22:30 WIB$/);
+});

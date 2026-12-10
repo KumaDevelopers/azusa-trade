@@ -173,7 +173,7 @@ export default function Terminal() {
       const signal = bySignal.get(label.id);
       if (signal) {
         label.text = goldenResultLabel(signal, market, prefs.tz);
-        label.tooltip = `${label.text}\n${label.tooltip ?? ""}`;
+        label.tooltip = `${label.text}\n${signal.version ? "Engine v" + signal.version + "\n" : ""}${label.tooltip ?? ""}`;
       }
     }
     const signalLabels = visuals.labels.length;
@@ -550,10 +550,11 @@ export default function Terminal() {
                   download(`Golden-Diagnostic-${market.id}-${Math.floor(report.evaluatedAt)}.json`, JSON.stringify({
                     schemaVersion: 3, engineVersion: GOLDEN_VERSION, reportVersion: report.version, forexTargetProfile:golden.forexTargetProfile,
                     market: market.id, source: golden.source, asOf: report.evaluatedAt,
-                    frames, frameAvailability, costs: selectedCosts, fundamental: report.fundamental,
+                    frames, frameAvailability, costs: selectedCosts, fundamental: report.fundamental, newsSchedule: golden.newsSchedule, newsWatch: report.newsWatch,
                     diagnostics: report.diagnostics, rejections: report.rejections, coverage: report.coverage,
                     metrics: report.metrics, daily: report.daily, signals: report.signals,
                     replay: replayReport ? { version: replayReport.version, mode: "technical-replay", asOf: replayReport.evaluatedAt,
+                      checkpointStartedAt: golden.replayCheckpoint?.startedAt ?? null,
                       metrics: replayReport.metrics, daily: replayReport.daily, signals: replayReport.signals, diagnostics: replayReport.diagnostics,
                       rejections: replayReport.rejections, coverage: replayReport.coverage, assumptions: replayReport.assumptions } : null,
                     note: "signals dan metrics adalah ledger LIVE semua versi penerbitan; replay adalah simulasi teknikal terpisah. Skor konfluensi bukan probabilitas win. Target 70–80% belum terverifikasi."
