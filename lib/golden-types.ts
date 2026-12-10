@@ -8,6 +8,8 @@ export type GoldenSignal = {
   method: string; createdAt: number; issuedAt?: number; sourceClosedAt?: number; expiresAt: number; validFrom?: number; executionTimeframe?: string; outcomeTimeframe?: string;
   entry: number; entryLow: number; entryHigh: number; sl: number; tp: number;
   netRR: number; score: number; status: string; filledAt?: number | null; fillObservedAt?: number | null;
+  reverseAtActivation?: boolean;
+  activationSource?: { side: "buy" | "sell"; issuedAt: number; entry: number; sl: number; tp: number };
   fillEvidence?: { from:number;to:number;low:number;high:number;open:number;price:number;periodSeconds:number;observedAt:number;kind:string };
   profitProtection?: boolean;
   profitProtectionFrom?: number;

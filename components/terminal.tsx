@@ -535,8 +535,8 @@ export default function Terminal() {
                   <button className="icon-btn tiny" title="Visibilitas Golden" onClick={() => setGoldenEnabled(v => !v)}>{goldenEnabled ? <Eye size={16}/> : <EyeOff size={16}/>}</button>
                 </div>
                 <p className="runtime-error">{!golden.enabled ? "Pemindaian dijeda." : golden.loading ? "Memuat candle dan kalender…" : golden.error ||
-                  `${golden.signals.filter(s => s.status === "pending" || s.status === "active").length} live aktif/pending · ${recentReplay.length} SIM 7 hari · ${visibleReplay.length - recentReplay.length} arsip SIM · ${signalLabels} label sinyal`}</p>
-                {golden.enabled && !golden.loading && !golden.error && !golden.signals.length && <p className="golden-replay-note">{goldenEmptyReason(golden, "live")}</p>}
+                  `${visibleLive.filter(isOpenGoldenSignal).length} live aktif/pending · ${recentReplay.length} SIM 7 hari · ${visibleReplay.length - recentReplay.length} arsip SIM · ${signalLabels} label sinyal`}</p>
+                {golden.enabled && !golden.loading && !golden.error && !visibleLive.length && <p className="golden-replay-note">{goldenEmptyReason(golden, "live")}</p>}
                 {golden.enabled && !golden.loading && !golden.error && !golden.replayReport?.signals.length && <p className="golden-replay-note">{goldenEmptyReason(golden, "sim")}</p>}
                 {golden.enabled && !golden.loading && !golden.error && <div className="golden-replay-note">
                   {["5m", "15m", "30m", "1h", "4h", "1d", "1w"].map(frame => <div key={frame}><p>{goldenFrameSummary(golden, frame, "live")}</p><p>{goldenFrameSummary(golden, frame, "sim")}</p></div>)}

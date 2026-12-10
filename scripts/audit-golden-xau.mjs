@@ -20,7 +20,8 @@ const captures = [...olderDiagnostics.map(file => JSON.parse(readFileSync(file, 
   .sort((a, b) => a.asOf - b.asOf);
 const observedSchedules = captures.flatMap(report => [...(report.newsSchedule ?? []), ...(report.fundamental?.entryBlackouts ?? [])]);
 const v439 = evaluateGoldenSignals({ ...replay, options: { newsSchedule: observedSchedules, goldStructureGuard: false } });
-const current = evaluateGoldenSignals({ ...replay, options: { newsSchedule: observedSchedules } });
+const v440 = evaluateGoldenSignals({ ...replay, options: { newsSchedule: observedSchedules } });
+const current = evaluateGoldenSignals({ ...replay, options: { newsSchedule: observedSchedules, goldM5ReverseOnActivation: true } });
 let continued;
 const sameCost = captures.filter(report => report.frames && JSON.stringify(report.costs) === JSON.stringify(raw.costs));
 if (sameCost.length > 1) {
@@ -28,7 +29,7 @@ if (sameCost.length > 1) {
     continued = evaluateGoldenSignals({
       ...replay, frames: capture.frames, asOf: capture.asOf, frameAvailability: capture.frameAvailability,
       previousSignals: continued?.signals,
-      options: { newsSchedule: observedSchedules, replayFrom: continued?.evaluatedAt },
+      options: { newsSchedule: observedSchedules, replayFrom: continued?.evaluatedAt, goldM5ReverseOnActivation: true },
     });
   }
 }
@@ -46,6 +47,7 @@ const comparisons = {
   'SIM v4.37': v437.daily,
   'SIM v4.38': v438.daily,
   'SIM v4.39': v439.daily,
+  'SIM v4.40': v440.daily,
   [`SIM v${GOLDEN_VERSION}`]: current.daily,
   [`SIM v${GOLDEN_VERSION} lanjutan`]: continued?.daily,
 };

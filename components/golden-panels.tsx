@@ -72,7 +72,7 @@ export function goldenFrameSummary(state: EngineState, frame: string, kind: "liv
 }
 
 export function GoldenStatus({ state, replayForDisplay, onOpen }: { state: EngineState; replayForDisplay: GoldenSignal[]; onOpen: () => void }) {
-  const active = state.signals.filter(signal => ["pending", "active"].includes(signal.status)).length;
+  const active = state.signals.filter(signal => !signal.reverseAtActivation && ["pending", "active"].includes(signal.status)).length;
   return <button className={"golden-status " + (!state.enabled ? "is-off" : state.context.blocked ? "is-waiting" : "is-ready")} onClick={onOpen}>
     <Sparkles size={13}/><strong>Golden Moment</strong><span>{!state.enabled ? "Jeda" : state.loading ? "Memeriksa" : active ? active + " live" : `${recentGoldenSignals(replayForDisplay, goldenRecentAsOf(state)).length} SIM 7 hari · ${state.context.blocked ? "news ditahan" : "0 live aktif"}`}</span>
   </button>;
@@ -113,12 +113,12 @@ export function GoldenPanel({ state, replayForDisplay, market, timezone, selecte
   enabled: boolean; onToggle: () => void; showReplay: boolean; onToggleReplay: () => void; costs: GoldenCosts | null; onCosts: (costs: GoldenCosts) => void; onForexProfile: (profile:ForexTargetProfile)=>void;
 }) {
   const [selectedFilter, setFilter] = useState<string | null>(null);
-  const active = state.signals.filter(signal => ["pending", "active"].includes(signal.status)).length;
+  const active = state.signals.filter(signal => !signal.reverseAtActivation && ["pending", "active"].includes(signal.status)).length;
   const filter = selectedFilter ?? (active > 0 ? "open" : "closed");
   const [shown, setShown] = useState(30);
   const clock = useGoldenVisibilityClock();
   const asOf = Math.max(clock, goldenRecentAsOf(state));
-  const replay = state.replayReport?.signals ?? [];
+  const replay = (state.replayReport?.signals ?? []).filter(signal => !signal.reverseAtActivation);
   const shownReplay = useMemo(() => visibleGoldenSignals(replayForDisplay, asOf), [replayForDisplay, asOf]);
   const recentReplay = useMemo(() => recentGoldenSignals(shownReplay, asOf), [shownReplay, asOf]);
   const archive = useMemo(() => shownReplay.filter(s => !recentReplay.some(r => r.id === s.id)), [shownReplay, recentReplay]);
@@ -223,13 +223,13 @@ function SignalCard({ signal, market, selected, timezone, onClick }: { signal: G
     fvg != null ? `Titik tengah FVG ${number(fvg, market.precision)}` : null,
   ].filter(Boolean).join(" · ");
   return <button className={"golden-card " + (selected ? "selected " : "") + signal.side} onClick={onClick} aria-pressed={selected}>
-    <div className="golden-card-top"><strong>{buy ? <ArrowUpRight size={16}/> : <ArrowDownRight size={16}/>} {buy ? "BUY LIMIT" : "SELL LIMIT"}<span>{signal.mode === "technical-replay" ? "SIM · " : "LIVE · "}{tfNames[signal.timeframe]}</span></strong><small className={"golden-trade-status status-" + statusClass}>{early ? goldenCutLabel(signal) : statuses[signal.status] || signal.status}</small></div>
+    <div className="golden-card-top"><strong>{buy ? <ArrowUpRight size={16}/> : <ArrowDownRight size={16}/>} {buy ? "BUY" : "SELL"} {signal.activationSource ? "MARKET" : "LIMIT"}<span>{signal.mode === "technical-replay" ? "SIM · " : "LIVE · "}{tfNames[signal.timeframe]}</span></strong><small className={"golden-trade-status status-" + statusClass}>{early ? goldenCutLabel(signal) : signal.status === "active" && signal.activationSource ? "Market virtual aktif" : statuses[signal.status] || signal.status}</small></div>
     <div className="golden-card-title">{methodNames[signal.method] || signal.method}<span title="Skor konfluensi aturan; bukan probabilitas menang">Konfluensi {number(signal.score, 0)}/100</span></div>
     <p className="golden-card-activation">Terbit dengan {signal.version ? `v${signal.version}` : "versi tidak tercatat"} · {time(signal.createdAt, timezone)}</p>
     {signal.mode === "technical-replay" && signal.executionTimeframe && <p className="golden-card-activation">Simulasi OHLC {executionName(signal.executionTimeframe)} (sumber/pemicu)</p>}
     {isGoldenOutcome(signal) && signal.resolvedAt != null && <p className="golden-card-activation">Selesai {time(signal.resolvedAt, timezone)}{signal.outcomeTimeframe && ` · hasil dari OHLC ${tfNames[signal.outcomeTimeframe] || signal.outcomeTimeframe}`}</p>}
     {signal.status === "pending" && signal.validFrom != null && <p className="golden-card-activation">Limit mulai {time(signal.validFrom, timezone)}{signal.executionTimeframe && ` · verifikasi ${executionName(signal.executionTimeframe)}`}</p>}
-    {market.id === "XAUUSD" && signal.fillObservedAt != null && <p className="golden-card-activation">Fill virtual teramati {time(signal.fillObservedAt, timezone)}{signal.fillEvidence && ` · OHLC ${signal.fillEvidence.periodSeconds/60}m · Low ${number(signal.fillEvidence.low,market.precision)} / High ${number(signal.fillEvidence.high,market.precision)}`} (bukan fill broker)</p>}
+    {market.id === "XAUUSD" && signal.fillObservedAt != null && <p className="golden-card-activation">{signal.activationSource ? "Market virtual pada" : "Fill virtual teramati"} {time(signal.fillObservedAt, timezone)}{signal.fillEvidence && ` · OHLC ${signal.fillEvidence.periodSeconds/60}m · Low ${number(signal.fillEvidence.low,market.precision)} / High ${number(signal.fillEvidence.high,market.precision)}`} (bukan fill broker)</p>}
     {market.id === "XAUUSD" && signal.status === "active" && signal.fillObservedAt == null && <p className="golden-card-activation">Riwayat lama: waktu fill tidak terverifikasi.</p>}
     <div className="golden-card-levels"><div><small>Entry</small><b>{number(signal.entry, market.precision)}</b></div><div><small>TP</small><b>{number(signal.tp, market.precision)}</b></div><div><small>{signal.trailingStop ? "SL trail" : "SL"}</small><b>{number(signal.trailingStop?.price ?? signal.sl, market.precision)}</b></div></div>
     {signal.trailingStop && <p className="golden-card-activation">SL awal {number(signal.sl, market.precision)} · Langkah trailing {number(signal.trailingStop.step * 100, 0)}% · {time(signal.trailingStop.updatedAt, timezone)}</p>}
