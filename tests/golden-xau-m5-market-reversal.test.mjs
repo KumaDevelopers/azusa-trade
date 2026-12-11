@@ -62,3 +62,35 @@ test("the native reversal option only creates market reversals from XAUUSD M5 an
   assert.equal(other.config.goldM5ReverseOnActivation, undefined);
   assert.ok(other.signals.every(item => !item.reverseAtActivation && !item.activationSource));
 });
+
+test("Gold M5 market reversal requires the activation close to clear the prior closed M5 range", () => {
+  for (const side of ["buy", "sell"]) {
+    const direction = side === "buy" ? 1 : -1;
+    const trigger = {
+      id: side, version: GOLDEN_VERSION, market: "XAUUSD", timeframe: "5m", executionTimeframe: "1m",
+      side, status: "pending", mode: "live", reverseAtActivation: true,
+      entry: 100, sl: 100 - 2 * direction, tp: 100 + 3 * direction,
+      createdAt: start - 5, validFrom: start, lastEvaluatedAt: start - 5, expiresAt: start + 300, tick: .01,
+    };
+    const previousM5 = { high: 102, low: 98 };
+    const blocked = advanceGoldenSignal(trigger, candle(start, 100, 103, 97, 100), { previousM5 });
+    assert.equal(blocked.status, "cancelled");
+    assert.equal(blocked.filledAt, undefined);
+    const confirmed = advanceGoldenSignal(trigger, candle(start, 100, 103, 97, 100 - direction * 2.5), { previousM5 });
+    assert.equal(confirmed.status, "active");
+    assert.notEqual(confirmed.side, side);
+  }
+});
+
+test("Gold M15 Fibonacci with an opposing impulse crossing the retest is cancelled", () => {
+  const pending = {
+    id: "fib", market: "XAUUSD", timeframe: "15m", executionTimeframe: "1m", method: "gold-fibonacci-v433",
+    version: GOLDEN_VERSION, status: "pending", side: "sell", mode: "live", tick: .01,
+    entry: 100, sl: 104, tp: 94, createdAt: start - 5, validFrom: start,
+    lastEvaluatedAt: start - 5, expiresAt: start + 300,
+  };
+  const impulse = candle(start, 98, 103, 97.8, 102);
+  assert.equal(advanceGoldenSignal(pending, impulse, {}).status, "cancelled");
+  assert.equal(advanceGoldenSignal(pending, candle(start, 98, 101, 97.8, 99), {}).status, "active");
+  assert.equal(advanceGoldenSignal({ ...pending, market: "EURUSD" }, impulse, {}).status, "active");
+});

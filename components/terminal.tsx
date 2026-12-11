@@ -132,15 +132,18 @@ export default function Terminal() {
   const {store:goldenStore,state:golden}=useGoldenTabs(market,marketState.source,goldenRunning,forexProfile);
   const goldenClock = useGoldenVisibilityClock();
   const goldenAsOf = Math.max(goldenClock, goldenRecentAsOf(golden));
+  const visibleLive = useMemo(() => visibleGoldenSignals(golden.signals, goldenAsOf), [golden.signals, goldenAsOf]);
   const { replayForDisplay, liveByReplayId } = useMemo(() => {
     const replay = golden.replayReport?.signals ?? [];
-    // Compare against the full LIVE ledger before applying chart or age filters.
-    const liveByReplayId = liveGoldenCounterparts(golden.signals, replay);
+    const liveByReplayId = liveGoldenCounterparts(visibleLive, replay);
+    for (const signal of replay) {
+      const live = liveByReplayId.get(signal.id);
+      if (live && isGoldenOutcome(signal) && !isGoldenOutcome(live)) liveByReplayId.delete(signal.id);
+    }
     return { liveByReplayId, replayForDisplay: replay.filter(signal => !liveByReplayId.has(signal.id)) };
-  }, [golden.replayReport, golden.signals]);
+  }, [golden.replayReport, visibleLive]);
   const visibleReplay = useMemo(() => visibleGoldenSignals(replayForDisplay, goldenAsOf), [replayForDisplay, goldenAsOf]);
   const recentReplay = useMemo(() => recentGoldenSignals(visibleReplay, goldenAsOf), [visibleReplay, goldenAsOf]);
-  const visibleLive = useMemo(() => visibleGoldenSignals(golden.signals, goldenAsOf), [golden.signals, goldenAsOf]);
   const selectedDisplayId = liveByReplayId.get(selectedGolden)?.id ?? selectedGolden;
   const chartGoldenSignals = useMemo(() => {
     const live = visibleLive.filter(signal => isOpenGoldenSignal(signal) || isGoldenOutcome(signal) ||

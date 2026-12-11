@@ -6,6 +6,7 @@ import { rememberGoldenNews } from "../lib/golden-news-protection.mjs";
 import { buildMacroContext } from "../lib/fundamentals.mjs";
 import { applyDollarTrend, measureDollarTrend } from "../lib/dollar-context.mjs";
 import { GOLDEN_VERSION, readGoldenLedger, validateCosts } from "../lib/golden-display.mjs";
+import { restoreGoldenReplayHistory } from "../lib/golden-replay-history.mjs";
 import { byId, frames as durations } from "../lib/instruments.mjs";
 import type { Market } from "../lib/types";
 import type { FundamentalSnapshot, GoldenCosts, GoldenReplayCheckpoint, GoldenReport, GoldenState, ForexTargetProfile } from "../lib/golden-types";
@@ -37,21 +38,28 @@ function sharedCalendar(): Promise<FundamentalSnapshot> {
   return calendarRequest;
 }
 const storageKey = (key: string) => "azusa:" + GOLDEN_VERSION + ":ledger:" + key;
-const replayKey = (key: string) => "azusa:" + ENGINE_VERSION + ":sim:" + key;
+const replayKey = (key: string, version = ENGINE_VERSION) => "azusa:" + version + ":sim:" + key;
+const replayVersions = [ENGINE_VERSION, "4.40.2", "4.40.1", "4.40.0"];
 const replayRetention = 90 * 86400;
 const observationAt = <T extends { observedAt: number }>(items: T[], at: number): T | undefined =>
   [...items].reverse().find(item => item.observedAt <= at);
 
 function savedReplay(state: GoldenState, costKey: string, asOf: number): GoldenReplayCheckpoint | undefined {
-  const raw = JSON.parse(localStorage.getItem(replayKey(state.key)) || "null");
-  const ledger = readGoldenLedger(raw, { market: state.market.id, source: state.source });
-  if (ledger && raw.costKey === costKey && Number.isFinite(raw.asOf) && raw.asOf <= asOf &&
-      Number.isFinite(raw.startedAt) && raw.startedAt <= raw.asOf &&
-      ledger.signals.every(signal => signal.mode === "technical-replay" && signal.version === ENGINE_VERSION &&
-        signal.market === state.market.id && typeof signal.lastEvaluatedAt === "number" && Number.isFinite(signal.lastEvaluatedAt) &&
-        signal.createdAt <= raw.asOf && signal.lastEvaluatedAt <= raw.asOf)) {
-    return raw;
+  const archives: Array<GoldenReplayCheckpoint & { version: string }> = [];
+  for (const version of replayVersions) {
+    let raw;
+    try { raw = JSON.parse(localStorage.getItem(replayKey(state.key, version)) || "null"); }
+    catch { continue; }
+    const ledger = readGoldenLedger(raw, { market: state.market.id, source: state.source });
+    if (!ledger || raw.costKey !== costKey || !Number.isFinite(raw.asOf) || raw.asOf > asOf ||
+        !Number.isFinite(raw.startedAt) || raw.startedAt > raw.asOf ||
+        !ledger.signals.every(signal => signal.mode === "technical-replay" && replayVersions.includes(signal.version ?? "") &&
+          signal.market === state.market.id && typeof signal.lastEvaluatedAt === "number" && Number.isFinite(signal.lastEvaluatedAt) &&
+          signal.createdAt <= raw.asOf && signal.lastEvaluatedAt <= raw.asOf)) continue;
+    if (version === ENGINE_VERSION) return raw;
+    archives.push({ ...raw, version });
   }
+  return restoreGoldenReplayHistory(archives, asOf);
 }
 
 function canAdvanceReplay(state: GoldenState, at: number) {
@@ -207,7 +215,7 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
           frameAvailability: Object.fromEntries(scanFrames.map((frame: string) => [frame, {
             available: Boolean(current.frames[frame] && !current.frames[frame].error),
             reason: current.frames[frame]?.error ?? null, checkedAt: current.frames[frame]?.checkedAt ?? 0,
-          }])), asOf, macroAt, previousSignals: current.signals, costs: activeCosts, mode: "live", options: {forexTargetProfile:profileSignature, newsSchedule:current.newsSchedule, goldM5ReverseOnActivation: true, goldQuietHours: true} }) as unknown as GoldenReport;
+          }])), asOf, macroAt, previousSignals: current.signals, costs: activeCosts, mode: "live", options: {forexTargetProfile:profileSignature, newsSchedule:current.newsSchedule, goldM5ReverseOnActivation: true, goldQuietHours: true, goldActivationCheck: true} }) as unknown as GoldenReport;
         current.report = result;
         const activeCostKey = JSON.stringify(activeCosts);
         if (replayDirty || dueFrames.length > 0 || !current.replayReport) {
@@ -223,7 +231,7 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
           const replay = evaluateGoldenSignals({
             market, frames, asOf: replayAsOf, costs: activeCosts, mode: "technical-replay",
             previousSignals: checkpoint?.signals,
-            options: { forexTargetProfile: profileSignature, newsSchedule: current.newsSchedule, replayFrom: checkpoint?.asOf, goldM5ReverseOnActivation: true, goldQuietHours: true },
+            options: { forexTargetProfile: profileSignature, newsSchedule: current.newsSchedule, replayFrom: checkpoint?.asOf, goldM5ReverseOnActivation: true, goldQuietHours: true, goldActivationCheck: true },
             frameAvailability: Object.fromEntries(scanFrames.map(frame => [frame, {
               available: Boolean(frames[frame].length), reason: current.frames[frame]?.error ?? null,
             }])),
