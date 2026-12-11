@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { evaluateGoldenSignals, GOLDEN_FRAMES, GOLDEN_VERSION as ENGINE_VERSION, candleLimit, defaultForexTargetProfile } from "../lib/golden-engine.mjs";
+import { evaluateGoldenSignals, summarizeGoldenSignals, GOLDEN_FRAMES, GOLDEN_VERSION as ENGINE_VERSION, candleLimit, defaultForexTargetProfile } from "../lib/golden-engine.mjs";
+import { reconcileGoldBooks, goldBookConflictFrames } from "../lib/golden-book-direction.mjs";
+import { goldenDailyReport } from "../lib/golden-daily.mjs";
 import { rememberGoldenNews } from "../lib/golden-news-protection.mjs";
 import { buildMacroContext } from "../lib/fundamentals.mjs";
 import { applyDollarTrend, measureDollarTrend } from "../lib/dollar-context.mjs";
@@ -43,7 +45,7 @@ const observationAt = <T extends { observedAt: number }>(items: T[], at: number)
   [...items].reverse().find(item => item.observedAt <= at);
 
 function savedReplay(state: GoldenState, costKey: string, asOf: number): GoldenReplayCheckpoint | undefined {
-  const supportedVersions = [ENGINE_VERSION, "4.47.0", "4.46.0", "4.45.0", "4.44.0", "4.43.0", "4.42.0", "4.41.0", "4.40.1", "4.40.0"];
+  const supportedVersions = [ENGINE_VERSION, "4.48.0", "4.47.0", "4.46.0", "4.45.0", "4.44.0", "4.43.0", "4.42.0", "4.41.0", "4.40.1", "4.40.0"];
   let latest: GoldenReplayCheckpoint | undefined;
   for (const version of supportedVersions) {
     let raw;
@@ -218,7 +220,8 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
           }])), asOf, macroAt, previousSignals: current.signals, costs: activeCosts, mode: "live", options: {forexTargetProfile:profileSignature, newsSchedule:current.newsSchedule, goldM5ReverseOnActivation: false, goldM15ReverseOnActivation: true, goldM30ReverseOnActivation: true, goldH1ReverseOnActivation: true, nonGoldProtection: true, goldAdaptiveDirection: true, wibSessionPolicy: true} }) as unknown as GoldenReport;
         current.report = result;
         const activeCostKey = JSON.stringify(activeCosts);
-        if (replayDirty || dueFrames.length > 0 || !current.replayReport) {
+        if (replayDirty || dueFrames.length > 0 || !current.replayReport ||
+            goldBookConflictFrames(result.signals, current.replayReport?.signals ?? []).length > 0) {
           const gold = market.id === "XAUUSD";
           const replayAt = gold ? Math.floor(asOf) : asOf;
           let checkpoint = gold && current.replayCheckpoint?.costKey === activeCostKey ? current.replayCheckpoint : undefined;
@@ -236,6 +239,19 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
               available: Boolean(frames[frame].length), reason: current.frames[frame]?.error ?? null,
             }])),
           });
+          if (gold && canAdvance && !current.reviewRequired) {
+            const at = replay.evaluatedAt;
+            const resolved = reconcileGoldBooks({ live: result.signals, replay: replay.signals, feeds: current.frames, at, ready: true });
+            if (resolved.decisions.length) {
+              result.signals = resolved.live;
+              replay.signals = resolved.replay;
+              for (const [report, mode] of [[result, "live"], [replay, "technical-replay"]] as const) {
+                report.warnings = [...(report.warnings ?? []), "Konflik Gold satu timeframe: posisi lawan diselesaikan secara forward berdasarkan candle dan harga teramati; SIM yang direkonsiliasi bukan backtest independen."];
+                report.metrics = summarizeGoldenSignals(report.signals, mode);
+                report.daily = goldenDailyReport(report.signals, report.evaluatedAt, summarizeGoldenSignals, mode, GOLDEN_FRAMES, report.coverage);
+              }
+            }
+          }
           current.replayReport = replay;
           current.replayCheckpoint = checkpoint;
           if (canAdvance) {

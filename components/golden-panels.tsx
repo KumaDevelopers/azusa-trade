@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { ArrowDownRight, ArrowUpRight, CheckCircle2, ChevronDown, Clock3, Download, ExternalLink, RefreshCw, ShieldCheck, Sparkles } from "lucide-react";
+import { goldBookConflictFrames, goldBookVisible } from "../lib/golden-book-direction.mjs";
 import { goldenRealizedMove } from "../lib/golden-result-label.mjs";
 import { GOLDEN_LABELS, GOLDEN_STATUS, visibleGoldenSignals, isGoldenOutcome, isOpenGoldenSignal, goldenCutLabel } from "../lib/golden-display.mjs";
 import { CRYPTO_COST_MODEL, cryptoRateCosts, looksLikeLegacyCryptoDefault, toCryptoRateModel } from "../lib/golden-crypto-costs.mjs";
@@ -73,9 +74,10 @@ export function goldenFrameSummary(state: EngineState, frame: string, kind: "liv
 }
 
 export function GoldenStatus({ state, replayForDisplay, onOpen }: { state: EngineState; replayForDisplay: GoldenSignal[]; onOpen: () => void }) {
-  const active = state.signals.filter(signal => !signal.reverseAtActivation && ["pending", "active"].includes(signal.status)).length;
-  return <button className={"golden-status " + (!state.enabled ? "is-off" : state.context.blocked ? "is-waiting" : "is-ready")} onClick={onOpen}>
-    <Sparkles size={13}/><strong>Golden Moment</strong><span>{!state.enabled ? "Jeda" : state.loading ? "Memeriksa" : active ? active + " live" : `${recentGoldenSignals(replayForDisplay, goldenRecentAsOf(state)).length} SIM 7 hari · ${state.context.blocked ? "news ditahan" : "0 live aktif"}`}</span>
+  const blocked = useMemo(() => goldBookConflictFrames(state.signals, state.replayReport?.signals ?? []), [state.signals, state.replayReport]);
+  const active = goldBookVisible(state.signals, blocked).filter(signal => !signal.reverseAtActivation && ["pending", "active"].includes(signal.status)).length;
+  return <button className={"golden-status " + (!state.enabled ? "is-off" : state.context.blocked || blocked.length ? "is-waiting" : "is-ready")} onClick={onOpen}>
+    <Sparkles size={13}/><strong>Golden Moment</strong><span>{!state.enabled ? "Jeda" : state.loading ? "Memeriksa" : blocked.length ? `${blocked.map(tf=>tfNames[tf]||tf).join(", ")} · tunggu arah` : active ? active + " live" : `${recentGoldenSignals(replayForDisplay, goldenRecentAsOf(state)).length} SIM 7 hari · ${state.context.blocked ? "news ditahan" : "0 live aktif"}`}</span>
   </button>;
 }
 
@@ -114,16 +116,17 @@ export function GoldenPanel({ state, replayForDisplay, market, timezone, selecte
   enabled: boolean; onToggle: () => void; showReplay: boolean; onToggleReplay: () => void; costs: GoldenCosts | null; onCosts: (costs: GoldenCosts) => void; onForexProfile: (profile:ForexTargetProfile)=>void;
 }) {
   const [selectedFilter, setFilter] = useState<string | null>(null);
-  const active = state.signals.filter(signal => !signal.reverseAtActivation && ["pending", "active"].includes(signal.status)).length;
+  const blocked = useMemo(() => goldBookConflictFrames(state.signals, state.replayReport?.signals ?? []), [state.signals, state.replayReport]);
+  const active = goldBookVisible(state.signals, blocked).filter(signal => !signal.reverseAtActivation && ["pending", "active"].includes(signal.status)).length;
   const filter = selectedFilter ?? (active > 0 ? "open" : "closed");
   const [shown, setShown] = useState(30);
   const clock = useGoldenVisibilityClock();
   const asOf = Math.max(clock, goldenRecentAsOf(state));
   const replay = (state.replayReport?.signals ?? []).filter(signal => !signal.reverseAtActivation);
-  const shownReplay = useMemo(() => visibleGoldenSignals(replayForDisplay, asOf), [replayForDisplay, asOf]);
+  const shownReplay = useMemo(() => goldBookVisible(visibleGoldenSignals(replayForDisplay, asOf), blocked), [replayForDisplay, asOf, blocked]);
   const recentReplay = useMemo(() => recentGoldenSignals(shownReplay, asOf), [shownReplay, asOf]);
   const archive = useMemo(() => shownReplay.filter(s => !recentReplay.some(r => r.id === s.id)), [shownReplay, recentReplay]);
-  const shownLive = useMemo(() => visibleGoldenSignals(state.signals, asOf), [state.signals, asOf]);
+  const shownLive = useMemo(() => goldBookVisible(visibleGoldenSignals(state.signals, asOf), blocked), [state.signals, asOf, blocked]);
   // Visual retention never removes an outcome/status from period statistics.
   const replayMetrics = useMemo(() => summarizeGoldenSignals(replay.filter(signal =>
     Number.isFinite(signal.createdAt) && signal.createdAt <= asOf && (filter === "archive" ? signal.createdAt < asOf - 7 * 86400 : signal.createdAt >= asOf - 7 * 86400)), "technical-replay"), [filter, replay, asOf]);
@@ -160,6 +163,7 @@ export function GoldenPanel({ state, replayForDisplay, market, timezone, selecte
         : <p>{!enabled ? "Riwayat tetap tersimpan. Aktifkan untuk memeriksa setup dan hasil berikutnya." : state.context.reason}</p>}</div>
     </div>
     {market.id === "XAUUSD" && <p className="golden-validation">DXY H1 · {dollar ? `${dollarLabel} · ${number(dollar.changePct, 2)}% dalam 6 jam` : "Data pasar belum tersedia atau kedaluwarsa"}</p>}
+    {blocked.length > 0 && <p className="golden-notice">{blocked.map(tf=>tfNames[tf]||tf).join(", ")} · BUY dan SELL bertentangan. Tunggu konfirmasi arah serta bukti harga exit/fill; kedua instruksi ditahan sementara. Catatan asli tetap ada di ledger/diagnostik.</p>}
     {(state.error || state.storageError) && <p className="golden-notice">{state.error || state.storageError}</p>}
     {state.reviewRequired && state.recoveryRaw && <button className="subtle-button golden-more" onClick={() => download("Golden-Ledger-Recovery-" + market.id + ".json", state.recoveryRaw!, "application/json")}><Download size={14}/>Unduh riwayat untuk dipulihkan</button>}
     <GoldenDailyPanel live={state.report?.daily} sim={state.replayReport?.daily} asOf={asOf}/>
@@ -172,7 +176,7 @@ export function GoldenPanel({ state, replayForDisplay, market, timezone, selecte
       return <span key={frame} className={!error && coverage?.status === "ready" ? "ready" : "waiting"} title={error || `${coverage?.bars ?? 0}/${market.category === "Crypto" ? 400 : 180} candle · ${coverage?.status ?? "memuat"}`}>{tfNames[frame]}<i/></span>;
     })}</div>
     <div className="golden-list-toolbar"><div className="golden-filters">{[["open", `Aktif (${active + simOpen.length})`], ["closed", "Hasil posisi"], ["all", "Semua LIVE"], ["sim", `SIM 7 hari (${recentReplay.length})`], ["archive", `Arsip (${archive.length})`]].map(([id, title]) => <button key={id} className={filter === id ? "selected" : ""} onClick={() => { setFilter(id); setShown(30); }}>{title}</button>)}</div><button className="icon-btn tiny" title="Unduh ledger lengkap" onClick={exportLedger} disabled={!state.report}><Download size={15}/></button></div>
-    <div className="golden-replay-note"><label><input type="checkbox" checked={showReplay} onChange={onToggleReplay}/> Tampilkan hasil SIM di chart</label><p><strong>{filter === "archive" ? "Arsip SIM · terbit lebih dari 7 hari lalu" : "SIM 7 hari · berdasarkan tanggal terbit"}</strong> · {replayClosed} selesai · WR {value(replayMetrics.winRate) === null ? "—" : number(value(replayMetrics.winRate), 1) + "%"} · {replayClosed ? `${outcomeCounts(replayMetrics)} · Net ${number(value(replayMetrics.netR), 2)}R setelah biaya.` : "Belum ada hasil SIM yang selesai."} {(value(replayMetrics.pending) ?? 0) + (value(replayMetrics.active) ?? 0)} rencana SIM terbuka.</p><p>{market.id === "XAUUSD" ? "Replay teknikal memakai jadwal news yang sudah diketahui, tanpa backfill actual atau DXY historis" : "Replay teknikal tanpa fundamental historis"}; hasil ini terpisah dari LIVE. Resolusi eksekusi mengikuti label tiap signal. Status abu-abu disembunyikan 3 jam sejak terbit; ledger audit tetap lengkap. Hasil dari seluruh cakupan tersedia di tab Hasil posisi.</p></div>
+    <div className="golden-replay-note"><label><input type="checkbox" checked={showReplay} onChange={onToggleReplay}/> Tampilkan hasil SIM di chart</label><p><strong>{filter === "archive" ? "Arsip SIM · terbit lebih dari 7 hari lalu" : "SIM 7 hari · berdasarkan tanggal terbit"}</strong> · {replayClosed} selesai · WR {value(replayMetrics.winRate) === null ? "—" : number(value(replayMetrics.winRate), 1) + "%"} · {replayClosed ? `${outcomeCounts(replayMetrics)} · Net ${number(value(replayMetrics.netR), 2)}R setelah biaya.` : "Belum ada hasil SIM yang selesai."} {(value(replayMetrics.pending) ?? 0) + (value(replayMetrics.active) ?? 0)} rencana SIM terbuka.</p><p>{market.id === "XAUUSD" ? "Replay teknikal memakai jadwal news yang sudah diketahui, tanpa backfill actual atau DXY historis. Sejak v4.49, posisi SIM yang masih terbuka dapat di-cut atau di-cancel ketika arah LIVE/SIM pada timeframe yang sama bertentangan dan arah dominan terkonfirmasi" : "Replay teknikal tanpa fundamental historis"}; hasil ini terpisah dari LIVE. Resolusi eksekusi mengikuti label tiap signal. Status abu-abu disembunyikan 3 jam sejak terbit; ledger audit tetap lengkap. Hasil dari seluruh cakupan tersedia di tab Hasil posisi.</p></div>
     <div className="golden-signal-list">
       {visible.slice(0, shown).map(signal => <SignalCard key={signal.id} signal={signal} selected={signal.id === selectedId} market={market} timezone={timezone} onClick={() => onSelect(signal.id)}/>)}
       {!visible.length && <div className="golden-empty"><Clock3 size={22}/><strong>{state.loading ? "Memeriksa tujuh timeframe" : filter === "open" ? "Belum ada setup Golden aktif" : "Belum ada hasil pada filter ini"}</strong><p>{!enabled ? "Aktifkan Golden Moment untuk memindai candle." : state.error || (filter === "sim" || filter === "archive" ? replayEmpty : filter === "closed" ? "Belum ada posisi yang selesai pada pair ini." : goldenEmptyReason(state, "live"))}</p></div>}
