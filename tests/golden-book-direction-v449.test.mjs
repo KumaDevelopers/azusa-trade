@@ -66,7 +66,7 @@ test('future winner cannot trigger cancellation; no future source bars',()=>{
 test('4.48 active ledger is still accepted by v4.49 engine',()=>{
   const old=position('buy','live','tp',{resolvedAt:at,r:2,exit:3717});
   const r=evaluateGoldenSignals({market:'XAUUSD',frames:{},asOf:at,mode:'live',previousSignals:[old]});
-  assert.equal(GOLDEN_VERSION,'4.49.0');assert.equal(r.signals.find(s=>s.id===old.id)?.status,'tp');
+  assert.equal(GOLDEN_VERSION,'4.50.0');assert.equal(r.signals.find(s=>s.id===old.id)?.status,'tp');
 });
 test('fresh M1 fills the gap since SIM M5 cursor without changing TP or SL',()=>{
   const feed=trend();
