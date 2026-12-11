@@ -8,6 +8,7 @@ export type GoldenSignal = {
   method: string; createdAt: number; issuedAt?: number; sourceClosedAt?: number; expiresAt: number; validFrom?: number; executionTimeframe?: string; outcomeTimeframe?: string;
   entry: number; entryLow: number; entryHigh: number; sl: number; tp: number;
   netRR: number; score: number; status: string; filledAt?: number | null; fillObservedAt?: number | null;
+  limitOffset?: { policy:string; priceOffset:number; pips:number; baseEntry:number; baseSL:number; baseTP:number; shiftedTarget:number; targetAdjusted:boolean };
   reverseAtActivation?: boolean;
   m15WideRisk?: boolean;
   wibSessionPolicy?: boolean;
