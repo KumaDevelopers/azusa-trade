@@ -23,7 +23,7 @@ export type GoldenSignal = {
   profitProtectionFrom?: number;
   trailingStop?: { price: number; from: number; updatedAt: number; step: number };
   trailingExit?: boolean;
-  conflictExit?: { signalId: string; timeframe: string; side: string; observedAt?: number; price?: number };
+  conflictExit?: { signalId: string; timeframe: string; side: string; observedAt?: number; price?: number; confirmedAt?: number; confirmationTimeframe?: string; rawDominance?: string; policy?: string; winnerMode?: string };
   resolvedAt?: number | null; exit?: number | null; r?: number | null;
   reason?: string; reasons?: string[]; ambiguity?: string; mode?: string;
   priceAction?: { microPullback?: boolean; confirmationClosedAt?: number; pivot?: number; level?: number; pattern?: string; fib?: { ratio: number; origin: number; peak: number }; firstRetest?: boolean; zone?: { kind: string; low: number; high: number }; sweep?: number; bos?: number; fvg?: number };
