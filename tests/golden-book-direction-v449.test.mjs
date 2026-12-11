@@ -15,8 +15,8 @@ function position(side,mode='live',status='active',extra={}) {
   const d=side==='buy'?1:-1,entry=3700-d*3;
   return {id:`${mode}-${side}-${status}`,market:'XAUUSD',version:'4.48.0',mode,timeframe:'5m',method:'trend-pullback',side,status,entry,entryLow:entry,entryHigh:entry,sl:entry-d*10,tp:entry+d*20,createdAt:at-900,validFrom:at-600,lastEvaluatedAt:at,expiresAt:at+900,filledAt:status==='active'?at-600:null,fillObservedAt:status==='active'?at-300:null,costs:{spread:.3,commission:.1,slippage:.1},riskWithCosts:10.5,tick:.01,...extra};
 }
-function run(live,replay,feeds=trend(),ready=true,clock=at){return reconcileGoldBooks({live,replay,feeds,at:clock,ready});}
-test('BUY dominance cuts an already active SIM SELL, not a fake SL',()=>{
+function run(live,replay,feeds=trend(-1),ready=true,clock=at){return reconcileGoldBooks({live,replay,feeds,at:clock,ready});}
+test('raw SELL dominance cuts an already active SIM SELL (reverse BUY), not a fake SL',()=>{
   const buy=position('buy'),sell=position('sell','technical-replay');
   const r=run([buy],[sell]);
   assert.equal(r.live[0].status,'active');assert.equal(r.replay[0].status,'cut');assert.ok(r.replay[0].r>0);
@@ -25,14 +25,14 @@ test('BUY dominance cuts an already active SIM SELL, not a fake SL',()=>{
   assert.match(goldenResultLabel(r.replay[0],{id:'XAUUSD',precision:2}),/pips.*CUT PROFIT/);
   assert.equal(summarizeGoldenSignals(r.replay,'technical-replay').cutProfits,1);
 });
-test('SELL dominance cancels losing unfilled BUY and keeps the older SELL',()=>{
+test('raw BUY dominance cancels losing unfilled BUY (reverse SELL) and keeps the older SELL',()=>{
   const sell=position('sell','technical-replay'),buy=position('buy','live','pending',{validFrom:at+60});
-  const r=run([buy],[sell],trend(-1));
+  const r=run([buy],[sell],trend(1));
   assert.equal(r.live[0].status,'cancelled');assert.equal(r.replay[0].status,'active');assert.equal(r.live[0].r,undefined);
 });
-test('SELL dominance cuts an underwater LIVE BUY, even if winning SELL is SIM',()=>{
+test('raw BUY dominance cuts an underwater LIVE BUY (reverse SELL), even if winning SELL is SIM',()=>{
   const buy=position('buy','live','active',{entry:3704,entryLow:3704,entryHigh:3704,sl:3694,tp:3724});
-  const r=run([buy],[position('sell','technical-replay')],trend(-1));
+  const r=run([buy],[position('sell','technical-replay')],trend(1));
   assert.equal(r.live[0].status,'cut');assert.ok(r.live[0].r<0);assert.equal(r.replay[0].status,'active');
   assert.equal(summarizeGoldenSignals(r.live,'live').cutLosses,1);
 });
@@ -46,7 +46,7 @@ test('neutral/stale/missing direction hides conflicting actionable labels, never
 });
 test('forming candle touch prevents fake pending CANCEL; wait for normal fill/SL',()=>{
   const buy=position('buy'),sell=position('sell','technical-replay','pending',{entry:3701,sl:3711,tp:3681});
-  const feed=trend();feed['5m'].bars.push({time:at,end:at+300,open:3700,close:3700.5,high:3702,low:3699,closed:false});feed['5m'].checkedAt=at+10;
+  const feed=trend(-1);feed['5m'].bars.push({time:at,end:at+300,open:3700,close:3700.5,high:3702,low:3699,closed:false});feed['5m'].checkedAt=at+10;
   const r=run([buy],[sell],feed,true,at+10);
   assert.equal(r.replay[0].status,'pending');assert.deepEqual(r.blockedFrames,['5m']);
 });
@@ -66,10 +66,10 @@ test('future winner cannot trigger cancellation; no future source bars',()=>{
 test('4.48 active ledger is still accepted by v4.49 engine',()=>{
   const old=position('buy','live','tp',{resolvedAt:at,r:2,exit:3717});
   const r=evaluateGoldenSignals({market:'XAUUSD',frames:{},asOf:at,mode:'live',previousSignals:[old]});
-  assert.equal(GOLDEN_VERSION,'4.50.0');assert.equal(r.signals.find(s=>s.id===old.id)?.status,'tp');
+  assert.equal(GOLDEN_VERSION,'4.51.0');assert.equal(r.signals.find(s=>s.id===old.id)?.status,'tp');
 });
 test('fresh M1 fills the gap since SIM M5 cursor without changing TP or SL',()=>{
-  const feed=trend();
+  const feed=trend(-1);
   feed['1m']={checkedAt:at+120,bars:[0,1].map(i=>({time:at+60*i,end:at+60*(i+1),open:3700+i*.2,close:3700+(i+1)*.2,high:3700+(i+1)*.2+.1,low:3700+i*.2-.1,closed:true,volume:30}))};
   const buy=position('buy','live','active',{createdAt:at+60,lastEvaluatedAt:at+120}),sell=position('sell','technical-replay');
   const r=run([buy],[sell],feed,true,at+120);
@@ -83,4 +83,24 @@ test('no close or cancel on stale quotes; no terminal history alteration',()=>{
   const feed=trend();feed['5m'].checkedAt=at-600;
   const buy=position('buy'),sell=position('sell','technical-replay');const r=run([buy],[sell],feed);
   assert.equal(r.replay[0].status,'active');assert.deepEqual(r.blockedFrames,['5m']);
+});
+
+test('M5 raw SELL keeps BUY and cancels unfilled SELL, with reverse audit metadata',()=>{
+  const buy=position('buy'),sell=position('sell','technical-replay','pending',{validFrom:at+60});
+  const r=run([buy],[sell],trend(-1));
+  assert.equal(r.live[0],buy);assert.equal(r.replay[0].status,'cancelled');
+  assert.equal(r.replay[0].conflictExit.rawDominance,'sell');assert.equal(r.replay[0].conflictExit.side,'buy');
+  assert.equal(r.decisions[0].rawDominance,'sell');assert.equal(r.decisions[0].side,'buy');
+  assert.equal(r.replay[0].r,undefined);
+});
+test('M15 conflict still follows raw dominance, M5 reverse is isolated',()=>{
+  const buy=position('buy','live','active',{timeframe:'15m'}),sell=position('sell','technical-replay','pending',{timeframe:'15m',validFrom:at+60});
+  const bars=trend(1)['5m'].bars.map((b,i,a)=>({...b,time:at-(a.length-i)*900,end:at-(a.length-i-1)*900}));
+  const r=run([buy],[sell],{'15m':{bars,checkedAt:at}});
+  assert.equal(r.live[0],buy);assert.equal(r.replay[0].status,'cancelled');assert.equal(r.decisions[0].side,'buy');assert.equal(r.decisions[0].rawDominance,'buy');
+});
+test('4.50 terminal records survive version upgrade to 4.51',()=>{
+  const old=position('sell','live','sl',{version:'4.50.0',resolvedAt:at-60,r:-1,exit:3713});
+  const r=evaluateGoldenSignals({market:'XAUUSD',frames:{},asOf:at,mode:'live',previousSignals:[old]});
+  assert.equal(r.signals.find(s=>s.id===old.id)?.status,'sl');
 });

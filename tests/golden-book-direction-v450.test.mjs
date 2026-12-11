@@ -20,11 +20,11 @@ for(const side of [1,-1])test(`two fresh M1 closes override stale ${side===1?'SE
  assert.equal(goldBookDominance({'5m':f['5m']},'5m',at)?.side,against);
  assert.deepEqual(goldBookDominance(f,'5m',at),{side:want,at,timeframe:'1m'});
  assert.equal(goldBookDominance(f,'15m',at),null);
- const winner=position(want,'live','active',{createdAt:t,validFrom:t,filledAt:t,fillObservedAt:t+60,lastEvaluatedAt:at});
- const loser=position(against,'technical-replay');
+ const winner=position(against,'live','active',{createdAt:t,validFrom:t,filledAt:t,fillObservedAt:t+60,lastEvaluatedAt:at});
+ const loser=position(want,'technical-replay');
  const r=reconcileGoldBooks({live:[winner],replay:[loser],feeds:f,at,ready:true});
  assert.equal(r.live[0],winner);assert.equal(r.replay[0].status,'cut');assert.equal(r.replay[0].conflictExit.confirmationTimeframe,'1m');
- assert.ok(r.replay[0].r<0);assert.deepEqual(r.blockedFrames,[]);
+ assert.equal(r.decisions[0].rawDominance,want);assert.equal(r.decisions[0].side,against);assert.ok(r.replay[0].r>0);assert.deepEqual(r.blockedFrames,[]);
  assert.equal(r.replay[0].sl,loser.sl);assert.equal(r.replay[0].tp,loser.tp);
 });
 test('one M1 close or a forming candle cannot reverse M5 dominance',()=>{
@@ -43,5 +43,5 @@ test('normal TP/SL wins if already resolved; fast confirmation cannot rewrite',(
 test('v4.49 history is accepted by v4.50',()=>{
  const old=position('buy','live','tp',{resolvedAt:t,r:2,exit:3718});
  const r=evaluateGoldenSignals({market:'XAUUSD',frames:{},asOf:at,mode:'live',previousSignals:[old]});
- assert.equal(GOLDEN_VERSION,'4.50.0');assert.equal(r.signals.find(s=>s.id===old.id)?.status,'tp');
+ assert.equal(GOLDEN_VERSION,'4.51.0');assert.equal(r.signals.find(s=>s.id===old.id)?.status,'tp');
 });

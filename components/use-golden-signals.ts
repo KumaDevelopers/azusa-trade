@@ -45,7 +45,7 @@ const observationAt = <T extends { observedAt: number }>(items: T[], at: number)
   [...items].reverse().find(item => item.observedAt <= at);
 
 function savedReplay(state: GoldenState, costKey: string, asOf: number): GoldenReplayCheckpoint | undefined {
-  const supportedVersions = [ENGINE_VERSION, "4.49.0", "4.48.0", "4.47.0", "4.46.0", "4.45.0", "4.44.0", "4.43.0", "4.42.0", "4.41.0", "4.40.1", "4.40.0"];
+  const supportedVersions = [ENGINE_VERSION, "4.50.0", "4.49.0", "4.48.0", "4.47.0", "4.46.0", "4.45.0", "4.44.0", "4.43.0", "4.42.0", "4.41.0", "4.40.1", "4.40.0"];
   let latest: GoldenReplayCheckpoint | undefined;
   for (const version of supportedVersions) {
     let raw;
@@ -246,7 +246,7 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
               result.signals = resolved.live;
               replay.signals = resolved.replay;
               for (const [report, mode] of [[result, "live"], [replay, "technical-replay"]] as const) {
-                report.warnings = [...(report.warnings ?? []), "Konflik Gold satu timeframe: posisi lawan diselesaikan secara forward berdasarkan candle dan harga teramati; SIM yang direkonsiliasi bukan backtest independen."];
+                report.warnings = [...(report.warnings ?? []), "Konflik Gold satu timeframe: pilihan arah M5 dibalik, timeframe lain normal; posisi lawan diselesaikan secara forward berdasarkan candle dan harga teramati; SIM yang direkonsiliasi bukan backtest independen."];
                 report.metrics = summarizeGoldenSignals(report.signals, mode);
                 report.daily = goldenDailyReport(report.signals, report.evaluatedAt, summarizeGoldenSignals, mode, GOLDEN_FRAMES, report.coverage);
               }
