@@ -1,19 +1,91 @@
-import { test } from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GOLDEN_APP_POLICY, wibEntryBlocked, sessionBeforeBar, sessionAfterBar } from '../lib/golden-session-wib.mjs';
-import { goldLocalPressure, goldTargetBarrierIssue } from '../lib/golden-xau-direction.mjs';
-import { evaluateGoldenSignals } from '../lib/golden-engine.mjs';
-import { goldenResultLabel, goldenRealizedMove } from '../lib/golden-result-label.mjs';
-const midnight=Date.parse('2026-12-11T00:00:00+07:00')/1000;
-const signal = (timeframe='5m',status='active', side='buy')=>({id:`test-${timeframe}`,setupKey:`test-${timeframe}`,version:'4.40.1',market:'XAUUSD',timeframe,executionTimeframe:'5m',side,mode:'live',status,createdAt:midnight-900,validFrom:midnight-900,expiresAt:midnight+86400,lastEvaluatedAt:midnight-300,entry:3650,entryLow:3650,entryHigh:3650,sl:side==='buy'?3640:3660,tp:side==='buy'?3670:3630,tick:.01,riskWithCosts:10.5,costs:{spread:.3,commission:.1,slippage:.1},...(status==='active'?{filledAt:midnight-900,fillObservedAt:midnight-600}:{})});
-const bar=(time=midnight-300,close=3652,end=time+300)=>({time,end,open:3650,high:3654,low:3648,close,closed:true,volume:100});
-test('WIB exact boundaries: 00 inclusive, 07 exclusive, independent of host timezone',()=>{assert.equal(wibEntryBlocked(midnight-1),false);assert.equal(wibEntryBlocked(midnight),true);assert.equal(wibEntryBlocked(midnight+25200-1),true);assert.equal(wibEntryBlocked(midnight+25200),false);assert.equal(wibEntryBlocked(midnight+86400),true);});
-test('midnight closes active M5 and M15 with realized exit and costs',()=>{for(const frame of ['5m','15m'])for(const side of ['buy','sell']){const s=signal(frame,'active',side);const next=sessionAfterBar({...s,lastEvaluatedAt:midnight},bar());assert.equal(next.status,'cut');assert.equal(next.resolvedAt,midnight);assert.equal(next.sessionExit.observation,'close');assert.equal(Math.sign(next.r),side==='buy'?1:-1);assert.equal(next.exit,side==='buy'?3651.9:3652.1);}});
-test('higher-timeframe active signals are not cut by session',()=>{for(const tf of ['30m','1h','4h','1d','1w']){const s={...signal(tf),lastEvaluatedAt:midnight};assert.equal(sessionBeforeBar(s,bar(midnight)),null);assert.deepEqual(sessionAfterBar(s,bar()),s);}});
-test('pending M5 and M15 cancel before blackout fill; long pending pauses and resumes',()=>{for(const tf of ['5m','15m']){const s={...signal(tf,'pending'),lastEvaluatedAt:midnight};assert.equal(sessionBeforeBar(s,bar(midnight)).status,'cancelled');}const s={...signal('1h','pending'),lastEvaluatedAt:midnight};const pause=sessionBeforeBar(s,bar(midnight));assert.equal(pause.status,'pending');assert.equal(pause.filledAt,undefined);assert.equal(sessionBeforeBar({...pause,lastEvaluatedAt:midnight+25200},bar(midnight+25200)),null);});
-test('coarse crossing midnight cannot claim a short-position exit without an observed boundary',()=>{const s=signal('15m');assert.equal(sessionBeforeBar(s,bar(midnight-300,3652,midnight+300)).status,'unresolved');});
-test('engine applies midnight cut and retains old version records; long trade stays active',()=>{const a=signal('5m'),b=signal('30m'),c=signal('15m','pending');const r=evaluateGoldenSignals({market:'XAUUSD',mode:'live',asOf:midnight,frames:{'5m':[bar()]},previousSignals:[a,b,c],options:GOLDEN_APP_POLICY});const by=Object.fromEntries(r.signals.map(s=>[s.timeframe,s]));assert.equal(by['5m'].status,'cut');assert.equal(by['5m'].version,'4.40.1');assert.equal(by['30m'].status,'active');assert.ok(['cancelled','unresolved','cut'].includes(by['15m'].status));});
-test('normal TP/SL before cutoff keeps its original outcome',()=>{const s=signal();const r=evaluateGoldenSignals({market:'XAUUSD',asOf:midnight,frames:{'5m':[{...bar(),high:3671}]},previousSignals:[s],options:GOLDEN_APP_POLICY});assert.equal(r.signals[0].status,'tp');assert.equal(r.signals[0].sessionExit,undefined);});
-test('both CUT labels use actual pips, never R; no exit means no invented pips',()=>{const m={id:'XAUUSD',category:'Metals',precision:2,quote:'USD'};const s={...signal(),status:'cut',exit:3658.25,r:1.022};assert.match(goldenResultLabel(s,m),/^\+82.5 pips - Signal Buy CUT PROFIT/);assert.equal(goldenRealizedMove({...s,side:'sell',r:-1},m),'-82.5 pips');assert.equal(goldenRealizedMove({...s,exit:null},m),null);});
-test('direction guard is symmetric and requires contiguous closed candles',()=>{const seq=Array.from({length:7},(_,i)=>({time:i*300,end:(i+1)*300,open:100+i,high:101.2+i,low:99.8+i,close:101+i,closed:true}));const v=seq.map((_,i)=>({atr:1.5,fast:99+i}));assert.equal(goldLocalPressure(seq,v,6),1);const mirror=seq.map(b=>({...b,open:200-b.open,high:200-b.low,low:200-b.high,close:200-b.close}));assert.equal(goldLocalPressure(mirror,v.map(x=>({...x,fast:200-x.fast})),6),-1);assert.equal(goldLocalPressure([...seq.slice(0,6),{...seq[6],closed:false}],v,6),0);});
-test('SNR barrier only blocks a target beyond repeated unbroken support; clearing close unlocks it',()=>{const seq=Array.from({length:25},(_,i)=>({time:i*300,end:(i+1)*300,open:100,high:101,low:[12,18].includes(i)?95:99,close:100,closed:true}));const values=seq.map(()=>({atr:4}));const s={side:'sell',timeframe:'5m',entry:100,tp:92};assert.match(goldTargetBarrierIssue(s,seq,values,24,'5m'),/dua kali bertahan/);assert.equal(goldTargetBarrierIssue({...s,tp:96},seq,values,24,'5m'),null);seq[24]={...seq[24],close:94,low:93};assert.equal(goldTargetBarrierIssue(s,seq,values,24,'5m'),null);});
+import {readFileSync} from 'node:fs';
+import {advanceGoldenSignal,evaluateGoldenSignals,GOLDEN_VERSION} from '../lib/golden-engine.mjs';
+import {wibSessionBlocked,wibPendingAtScan} from '../lib/golden-wib-session.mjs';
+import {goldDirectionPressure,goldRecoverySetups} from '../lib/golden-gold-direction-v443.mjs';
+import {goldenResultLabel,goldenRealizedMove} from '../lib/golden-result-label.mjs';
+const midnight=Date.parse('2026-12-10T17:00:00Z')/1000;
+const bar=(time,open=100,high=102,low=99,close=101,end=time+300)=>({time,end,open,high,low,close,closed:true});
+const trade=(overrides={})=>({id:'a',version:GOLDEN_VERSION,market:'XAUUSD',mode:'live',timeframe:'5m',executionTimeframe:'5m',side:'buy',status:'active',entry:100,entryLow:99.9,entryHigh:100.1,sl:95,tp:110,tick:.01,createdAt:midnight-900,validFrom:midnight-900,lastEvaluatedAt:midnight-300,expiresAt:midnight+3600,filledAt:midnight-900,fillObservedAt:midnight-600,riskWithCosts:5.4,costs:{spread:.3,commission:.05,slippage:.05},wibSessionPolicy:true,...overrides});
+test('WIB half-open session: 00:00 inclusive, 07:00 exclusive across dates',()=>{
+ for(const offset of [-86400,0,86400]){
+  assert.equal(wibSessionBlocked(midnight+offset-1),false);
+  assert.equal(wibSessionBlocked(midnight+offset),true);
+  assert.equal(wibSessionBlocked(midnight+offset+25199),true);
+  assert.equal(wibSessionBlocked(midnight+offset+25200),false);
+ }
+});
+test('M5/M15 session cuts at midnight from last closed candle with actual direction and costs',()=>{
+ for(const timeframe of ['5m','15m']){
+  const s=advanceGoldenSignal(trade({timeframe}),bar(midnight-300));
+  assert.equal(s.status,'cut');assert.equal(s.resolvedAt,midnight);assert.equal(s.exit,100.95);assert.ok(s.r>0);assert.equal(s.sessionExit,true);
+  assert.match(goldenResultLabel(s,{id:'XAUUSD',category:'Metals',precision:2,quote:'USD'}),/^\+6 pips - Signal Buy CUT PROFIT/);
+  const sell=advanceGoldenSignal(trade({timeframe,side:'sell',sl:105,tp:90}),bar(midnight-300));
+  assert.equal(sell.status,'cut');assert.ok(sell.r<0);assert.equal(sell.exit,101.05);
+ }
+});
+test('existing TP/SL before midnight settle normally; higher TF not forced closed',()=>{
+ assert.equal(advanceGoldenSignal(trade(),bar(midnight-300,100,111,99,109)).status,'tp');
+ assert.equal(advanceGoldenSignal(trade(),bar(midnight-300,100,102,94,99)).status,'sl');
+ for(const timeframe of ['30m','1h','4h','1d','1w']){
+  const s=advanceGoldenSignal(trade({timeframe}),bar(midnight-300));assert.equal(s.status,'active');
+  assert.equal(advanceGoldenSignal(s,bar(midnight,101,112,100,110)).status,'tp');
+ }
+});
+test('pending cancels at boundary without counting SL, all TF; no overnight fill',()=>{
+ for(const timeframe of ['5m','15m','30m','1h','4h','1d','1w']){
+  const pending=trade({timeframe,status:'pending',filledAt:null,fillObservedAt:null});
+  const s=advanceGoldenSignal(pending,bar(midnight-300,102,103,101,102));
+  assert.equal(s.status,'cancelled');assert.equal(s.r,null);assert.equal(s.resolvedAt,midnight);
+  const blocked=advanceGoldenSignal({...pending,lastEvaluatedAt:midnight},bar(midnight,100,111,94,101));
+  assert.equal(blocked.status,'cancelled');assert.equal(blocked.r,null);
+ }
+});
+test('fill on last candle before midnight is cut, while missing interval never invents P/L',()=>{
+ const p=trade({status:'pending',filledAt:null,fillObservedAt:null});
+ const filled=advanceGoldenSignal(p,bar(midnight-300,101,103,99,102));
+ assert.equal(filled.status,'cut');assert.equal(filled.filledAt,midnight-300);assert.equal(filled.resolvedAt,midnight);
+ const missing=advanceGoldenSignal(trade(),bar(midnight+300));assert.equal(missing.status,'unresolved');assert.equal(missing.r,undefined);
+ assert.equal(wibPendingAtScan(p,midnight+120).status,'unresolved');
+ assert.equal(wibPendingAtScan({...p,validFrom:midnight},midnight+120).status,'cancelled');
+});
+test('no forced midnight policy without explicit setting; applies to non-gold too when enabled',()=>{
+ assert.equal(advanceGoldenSignal(trade({wibSessionPolicy:false}),bar(midnight-300)).status,'active');
+ assert.equal(advanceGoldenSignal(trade({market:'BTCUSDT'}),bar(midnight-300)).status,'cut');
+});
+test('cut uses net pips, not R; crypto uses quote units and missing exits never invent profit',()=>{
+ const market={id:'XAUUSD',category:'Metals',precision:2};
+ assert.equal(goldenRealizedMove({side:'buy',status:'cut',entry:100,exit:102,costs:{spread:.3,commission:.1}},market),'+16 pips');
+ assert.equal(goldenRealizedMove({side:'sell',status:'cut',entry:100,exit:102,costs:{spread:.3,commission:.1}},market),'-24 pips');
+ assert.equal(goldenRealizedMove({side:'buy',status:'cut',entry:100,exit:102},{id:'BTCUSDT',category:'Crypto',quote:'USDT',precision:2}),'+2 USDT');
+ assert.equal(goldenRealizedMove({side:'buy',status:'cut',entry:100,exit:null},market),null);
+});
+test('directional pressure is symmetric, causal, and requires closed contiguous candles',()=>{
+ const closes=[100,100.2,100.1,100.5,100.4,101.2,102,102.5];
+ const make=xs=>xs.map((c,i)=>bar(i*300,c-.15,c+.2,c-.25,c));
+ const bars=make(closes),values=bars.map(()=>({atr:1}));
+ assert.equal(goldDirectionPressure(bars,values,7),1);
+ const mirrored=bars.map(b=>({...b,open:200-b.open,close:200-b.close,high:200-b.low,low:200-b.high}));
+ assert.equal(goldDirectionPressure(mirrored,values,7),-1);
+ assert.equal(goldDirectionPressure([...bars.slice(0,7),{...bars[7],closed:false}],values,7),0);
+ assert.equal(goldDirectionPressure([...bars,{...bar(2400,102,200,1,1)}],values,7),1);
+});
+test('opposite confirmed M5 pressure cancels only unfilled pending, not an existing filled result',()=>{
+ const p=trade({status:'pending',goldAdaptiveDirection:true,filledAt:null,fillObservedAt:null,wibSessionPolicy:false});
+ const b={...bar(midnight-300,102,103,101,102),goldDirectionPressure:-1};
+ assert.equal(advanceGoldenSignal(p,b).status,'cancelled');
+ assert.equal(advanceGoldenSignal(trade({wibSessionPolicy:false,goldAdaptiveDirection:true}),b).status,'active');
+});
+test('integration: new replay never publishes at blocked times, never reverses, and keeps existing result intact',()=>{
+ const input=JSON.parse(readFileSync(new URL('./fixtures/xau-snr-dec09.json',import.meta.url)));
+ const options={wibSessionPolicy:true,goldAdaptiveDirection:true};
+ const baseline=evaluateGoldenSignals({...input,mode:'technical-replay'});
+ const prior=baseline.signals.find(s=>['tp','sl','cut'].includes(s.status));assert.ok(prior);
+ const report=evaluateGoldenSignals({...input,mode:'technical-replay',options});
+ assert.equal(report.config.wibSessionPolicy,true);assert.equal(report.config.goldAdaptiveDirection,true);
+ assert.ok(report.signals.every(s=>!s.reverseAtActivation&&!s.activationSource&&!wibSessionBlocked(s.createdAt)));
+ const old={...prior,version:'4.40.1'};
+ const preserved=evaluateGoldenSignals({...input,mode:'technical-replay',previousSignals:[old],options:{...options,replayFrom:input.asOf}});
+ assert.deepEqual(preserved.signals.find(s=>s.id===old.id),old);
+});

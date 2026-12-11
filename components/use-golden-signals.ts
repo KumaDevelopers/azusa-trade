@@ -1,5 +1,4 @@
 "use client";
-import { GOLDEN_APP_POLICY } from "../lib/golden-session-wib.mjs";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { evaluateGoldenSignals, GOLDEN_FRAMES, GOLDEN_VERSION as ENGINE_VERSION, candleLimit, defaultForexTargetProfile } from "../lib/golden-engine.mjs";
@@ -44,15 +43,23 @@ const observationAt = <T extends { observedAt: number }>(items: T[], at: number)
   [...items].reverse().find(item => item.observedAt <= at);
 
 function savedReplay(state: GoldenState, costKey: string, asOf: number): GoldenReplayCheckpoint | undefined {
-  const raw = JSON.parse(localStorage.getItem(replayKey(state.key)) || "null");
-  const ledger = readGoldenLedger(raw, { market: state.market.id, source: state.source });
-  if (ledger && raw.costKey === costKey && Number.isFinite(raw.asOf) && raw.asOf <= asOf &&
-      Number.isFinite(raw.startedAt) && raw.startedAt <= raw.asOf &&
-      ledger.signals.every(signal => signal.mode === "technical-replay" && signal.version === ENGINE_VERSION &&
-        signal.market === state.market.id && typeof signal.lastEvaluatedAt === "number" && Number.isFinite(signal.lastEvaluatedAt) &&
-        signal.createdAt <= raw.asOf && signal.lastEvaluatedAt <= raw.asOf)) {
-    return raw;
+  const supportedVersions = [ENGINE_VERSION, "4.43.0", "4.42.0", "4.41.0", "4.40.1", "4.40.0"];
+  let latest: GoldenReplayCheckpoint | undefined;
+  for (const version of supportedVersions) {
+    let raw;
+    try { raw = JSON.parse(localStorage.getItem("azusa:" + version + ":sim:" + state.key) || "null"); }
+    catch { continue; }
+    if (!raw || raw.version !== version) continue;
+    const ledger = readGoldenLedger({...raw, version: GOLDEN_VERSION}, {market:state.market.id, source:state.source});
+    if (ledger && raw.costKey === costKey && Number.isFinite(raw.asOf) && raw.asOf <= asOf &&
+        Number.isFinite(raw.startedAt) && raw.startedAt <= raw.asOf &&
+        ledger.signals.every(signal => signal.mode === "technical-replay" && supportedVersions.includes(signal.version ?? "") &&
+          signal.market === state.market.id && typeof signal.lastEvaluatedAt === "number" && Number.isFinite(signal.lastEvaluatedAt) &&
+          signal.createdAt <= raw.asOf && signal.lastEvaluatedAt <= raw.asOf) && (!latest || raw.asOf > latest.asOf)) {
+      latest = raw;
+    }
   }
+  return latest;
 }
 
 function canAdvanceReplay(state: GoldenState, at: number) {
@@ -208,7 +215,7 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
           frameAvailability: Object.fromEntries(scanFrames.map((frame: string) => [frame, {
             available: Boolean(current.frames[frame] && !current.frames[frame].error),
             reason: current.frames[frame]?.error ?? null, checkedAt: current.frames[frame]?.checkedAt ?? 0,
-          }])), asOf, macroAt, previousSignals: current.signals, costs: activeCosts, mode: "live", options: {forexTargetProfile:profileSignature, newsSchedule:current.newsSchedule, ...GOLDEN_APP_POLICY} }) as unknown as GoldenReport;
+          }])), asOf, macroAt, previousSignals: current.signals, costs: activeCosts, mode: "live", options: {forexTargetProfile:profileSignature, newsSchedule:current.newsSchedule, goldM5ReverseOnActivation: false, goldAdaptiveDirection: true, wibSessionPolicy: true} }) as unknown as GoldenReport;
         current.report = result;
         const activeCostKey = JSON.stringify(activeCosts);
         if (replayDirty || dueFrames.length > 0 || !current.replayReport) {
@@ -224,7 +231,7 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
           const replay = evaluateGoldenSignals({
             market, frames, asOf: replayAsOf, costs: activeCosts, mode: "technical-replay",
             previousSignals: checkpoint?.signals,
-            options: { forexTargetProfile: profileSignature, newsSchedule: current.newsSchedule, replayFrom: checkpoint?.asOf, ...GOLDEN_APP_POLICY },
+            options: { forexTargetProfile: profileSignature, newsSchedule: current.newsSchedule, replayFrom: checkpoint?.asOf, goldM5ReverseOnActivation: false, goldAdaptiveDirection: true, wibSessionPolicy: true },
             frameAvailability: Object.fromEntries(scanFrames.map(frame => [frame, {
               available: Boolean(frames[frame].length), reason: current.frames[frame]?.error ?? null,
             }])),

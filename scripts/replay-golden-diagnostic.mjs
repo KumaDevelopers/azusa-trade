@@ -1,7 +1,6 @@
 // Reproduce a downloaded diagnostic using the locally installed real engine.
 // No requests, no credentials, no trades. LIVE is a decision replay at the
 // captured timestamp, not an attempt to publish or execute a current order.
-import { GOLDEN_APP_POLICY } from '../lib/golden-session-wib.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evaluateGoldenSignals, GOLDEN_FRAMES, GOLDEN_VERSION, defaultForexTargetProfile } from '../lib/golden-engine.mjs';
 const path=process.argv[2];
@@ -10,7 +9,7 @@ const raw=JSON.parse(readFileSync(path,'utf8'));
 if(!raw.market || !Number.isFinite(raw.asOf) || !raw.frames || !Object.values(raw.frames).some(Array.isArray)) throw new Error('Invalid diagnostic export');
 const requestedProfile=process.argv[3] ?? raw.forexTargetProfile;
 const forexTargetProfile=["extended","intraday","balanced"].includes(requestedProfile) ? requestedProfile : defaultForexTargetProfile(raw.market);
-const input={market:raw.market,asOf:raw.asOf,frames:raw.frames,costs:raw.costs,frameAvailability:raw.frameAvailability,options:{forexTargetProfile,newsSchedule:raw.newsSchedule,...GOLDEN_APP_POLICY}};
+const input={market:raw.market,asOf:raw.asOf,frames:raw.frames,costs:raw.costs,frameAvailability:raw.frameAvailability,options:{forexTargetProfile,newsSchedule:raw.newsSchedule,goldAdaptiveDirection:true,wibSessionPolicy:true,goldM5ReverseOnActivation:false}};
 const live=evaluateGoldenSignals({...input,fundamental:raw.fundamental,mode:'live'});
 const sim=evaluateGoldenSignals({...input,mode:'technical-replay'});
 const report={version:GOLDEN_VERSION,input:{market:raw.market,asOf:raw.asOf,source:raw.source,forexTargetProfile,frames:raw.frames,costs:raw.costs,frameAvailability:raw.frameAvailability,fundamental:raw.fundamental},

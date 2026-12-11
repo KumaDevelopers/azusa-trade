@@ -9,13 +9,16 @@ export type GoldenSignal = {
   entry: number; entryLow: number; entryHigh: number; sl: number; tp: number;
   netRR: number; score: number; status: string; filledAt?: number | null; fillObservedAt?: number | null;
   reverseAtActivation?: boolean;
+  wibSessionPolicy?: boolean;
+  goldAdaptiveDirection?: boolean;
+  costs?: GoldenCosts;
+  sessionExit?: boolean;
   activationSource?: { side: "buy" | "sell"; issuedAt: number; entry: number; sl: number; tp: number };
   fillEvidence?: { from:number;to:number;low:number;high:number;open:number;price:number;periodSeconds:number;observedAt:number;kind:string };
   profitProtection?: boolean;
   profitProtectionFrom?: number;
   trailingStop?: { price: number; from: number; updatedAt: number; step: number };
   trailingExit?: boolean;
-  sessionExit?: { policy: string; observedAt: number; price: number; observation: string };
   conflictExit?: { signalId: string; timeframe: string; side: string; observedAt?: number; price?: number };
   resolvedAt?: number | null; exit?: number | null; r?: number | null;
   reason?: string; reasons?: string[]; ambiguity?: string; mode?: string;
