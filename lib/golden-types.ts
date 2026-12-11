@@ -31,7 +31,6 @@ export type GoldenReport = {
   version: string; market: string; evaluatedAt: number; signals: GoldenSignal[];
   candidates: Record<string, unknown>[]; rejections: Record<string, unknown>[];
   newsWatch?: GoldenNewsWatch | null;
-  quietHours?: { from: number; until: number } | null;
   metrics: Record<string, unknown>; daily?:GoldenDailyReport; coverage: Record<string, unknown>;
   diagnostics: Record<string, { evaluated: number; patterns: number; rejected: number; published: number; triggerEvaluated?: number; triggerPatterns?: number; methods?: Record<string, { patterns: number; publishedOnScan: number; rejected: number; rejectionReasons: Record<string, number>; outcomes: Record<string, number>; filled: number; totalRecords: number }> }>;
   limits: Record<string, unknown>; warnings: string[];

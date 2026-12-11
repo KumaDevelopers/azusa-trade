@@ -6,7 +6,6 @@ import { GOLDEN_LABELS, GOLDEN_STATUS, visibleGoldenSignals, isGoldenOutcome, is
 import { CRYPTO_COST_MODEL, cryptoRateCosts, looksLikeLegacyCryptoDefault, toCryptoRateModel } from "../lib/golden-crypto-costs.mjs";
 import { GOLDEN_VERSION, GOLDEN_FRAMES, summarizeGoldenSignals } from "../lib/golden-engine.mjs";
 import { goldenWibDay } from "../lib/golden-daily.mjs";
-import { goldenRealizedMove } from "../lib/golden-result-label.mjs";
 import { predictionScenarios } from "../lib/fundamentals.mjs";
 import type { GoldenCosts, GoldenSignal, ForexTargetProfile, GoldenDayGroup, GoldenDailyReport } from "../lib/golden-types";
 import type { Market } from "../lib/types";
@@ -142,7 +141,6 @@ export function GoldenPanel({ state, replayForDisplay, market, timezone, selecte
   }, [shownLive, shownReplay, simOpen, filter, recentReplay, archive]);
   const dollar = state.context.dollarTrend;
   const newsWatch = state.report?.newsWatch;
-  const quietHours = state.report?.quietHours;
   const recentCandidates = state.report?.candidates?.length ? state.report.candidates : state.replayReport?.candidates ?? [];
   const dollarLabel = dollar?.direction === 1 ? "Menguat · prioritas SELL XAUUSD" :
     dollar?.direction === -1 ? "Melemah · prioritas BUY XAUUSD" : "Netral";
@@ -154,11 +152,9 @@ export function GoldenPanel({ state, replayForDisplay, market, timezone, selecte
     <div className="golden-summary"><span>{market.id} · {market.id === "XAUUSD" ? "M5–W1 · verifikasi limit M1/M5" : market.category === "Crypto" ? "Crypto · regime adaptif M5–W1" : market.category === "Forex" ? "Forex · pullback & range" : "Semua timeframe"}</span><button className={"golden-toggle " + (enabled ? "on" : "")} onClick={onToggle} aria-pressed={enabled}>{enabled ? "Aktif" : "Dijeda"}</button></div>
     {market.category === "Crypto" && <p className="golden-validation">Crypto v4.29 · metode khusus tren, range, breakout/retest, sweep/reclaim. Versi eksperimen; target performa belum terverifikasi. Riwayat LIVE lama tetap tercatat.</p>}
     {!state.supported && <p className="golden-notice">Mesin ini tersedia untuk crypto, logam, dan forex. Data yield / indeks belum digunakan sebagai setup.</p>}
-    <div className={"golden-context " + (quietHours || newsWatch || state.context.blocked ? "waiting" : "ready")}>
-      <ShieldCheck size={17}/><div><strong>{!enabled ? "Pemindaian dijeda" : quietHours ? "Jeda sinyal XAUUSD · 00.00–07.00 WIB" : newsWatch ? "NEWS WATCH · Sinyal baru dijeda" : state.loading ? "Memeriksa candle dan kalender" : state.context.blocked ? "Sinyal baru ditahan" : "Konteks siap diperiksa"}</strong>
-      {enabled && quietHours
-        ? <p>Pemindaian setup baru dilanjutkan pukul 07.00 WIB. Posisi aktif tetap dipantau.</p>
-        : enabled && newsWatch
+    <div className={"golden-context " + (newsWatch || state.context.blocked ? "waiting" : "ready")}>
+      <ShieldCheck size={17}/><div><strong>{!enabled ? "Pemindaian dijeda" : newsWatch ? "NEWS WATCH · Sinyal baru dijeda" : state.loading ? "Memeriksa candle dan kalender" : state.context.blocked ? "Sinyal baru ditahan" : "Konteks siap diperiksa"}</strong>
+      {enabled && newsWatch
         ? <p>{newsWatch.title} · jeda sampai {time(newsWatch.until, "Asia/Jakarta")} WIB. {newsWatch.recommendation}</p>
         : <p>{!enabled ? "Riwayat tetap tersimpan. Aktifkan untuk memeriksa setup dan hasil berikutnya." : state.context.reason}</p>}</div>
     </div>
@@ -237,10 +233,7 @@ function SignalCard({ signal, market, selected, timezone, onClick }: { signal: G
     {market.id === "XAUUSD" && signal.status === "active" && signal.fillObservedAt == null && <p className="golden-card-activation">Riwayat lama: waktu fill tidak terverifikasi.</p>}
     <div className="golden-card-levels"><div><small>Entry</small><b>{number(signal.entry, market.precision)}</b></div><div><small>TP</small><b>{number(signal.tp, market.precision)}</b></div><div><small>{signal.trailingStop ? "SL trail" : "SL"}</small><b>{number(signal.trailingStop?.price ?? signal.sl, market.precision)}</b></div></div>
     {signal.trailingStop && <p className="golden-card-activation">SL awal {number(signal.sl, market.precision)} · Langkah trailing {number(signal.trailingStop.step * 100, 0)}% · {time(signal.trailingStop.updatedAt, timezone)}</p>}
-    <div className="golden-card-foot">{early
-      ? <><span>Hasil entry ke exit</span><span>{goldenRealizedMove(signal, market) ?? "—"}</span></>
-      : <><span>RR net {number(signal.netRR, 2)}</span><span>{typeof signal.r === "number" ? (signal.r >= 0 ? "+" : "") + number(signal.r, 2) + "R" : "Level tetap"}</span></>}
-    </div>
+    <div className="golden-card-foot"><span>RR net {number(signal.netRR, 2)}</span><span>{typeof signal.r === "number" ? (signal.r >= 0 ? "+" : "") + number(signal.r, 2) + "R" : "Level tetap"}</span></div>
     {early && <p className="golden-card-activation">Harga exit virtual {number(signal.exit, market.precision)}</p>}
     {(early || signal.status === "cancelled" || signal.status === "unresolved") && typeof signal.resolution === "string" && <p className="golden-card-activation">{signal.resolution}</p>}
     {selected && levels && <p className="golden-card-activation">{levels}</p>}
