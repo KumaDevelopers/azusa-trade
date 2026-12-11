@@ -1,0 +1,24 @@
+DIAGNOSIS GOLDEN MOMENT V3
+
+Kode saat ini mengganti metode GoldGuard lama. Lihat docs/GOLDGUARD-PINE.md
+untuk perbedaan mesin aplikasi dan companion Pine manual.
+
+Pengujian lokal:
+  npm ci
+  npm run check:goldguard:180
+  node --test tests/golden-pine.test.mjs tests/pine-advanced.test.mjs
+  npm run test:goldguard:historical -- BTCUSDT 15m
+
+Diagnosis API publik opsional:
+  npm run diagnose:goldguard -- https://azusa-trade.vercel.app 4h
+
+Perintah diagnosis mengambil maksimal 180 candle XAUUSD asli dan menjalankan
+companion Pine dengan default fundamental manual tertutup. Ganti origin dengan
+alamat deployment Anda bila berbeda. Hasil disimpan di goldguard-diagnosis.txt.
+
+Tidak ada order broker, perubahan deployment, atau data OHLC buatan dalam
+perintah diagnosis. Tes unit menggunakan fixture sintetis khusus untuk menguji
+urutan eksekusi dan batas input; fixture tidak dipakai untuk klaim winrate.
+
+Runtime PineTS yang berhasil bukan bukti kesetaraan dengan TradingView,
+kelengkapan feed fundamental, atau keberhasilan mencapai winrate 80%.

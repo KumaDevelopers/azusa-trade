@@ -1,0 +1,286 @@
+//@version=6
+// GOLDEN_MOMENT_V3 — v3.4 standalone Pine companion; NOT the app's live-news engine.
+// Azusa input caps: crypto 400; gold/forex 180 per series. Never backfill.
+// TradingView's chart dataset is platform-controlled; the calculation window
+// below uses only the last 400/180 prices. Secondary requests use the same cap.
+// Full cross-timeframe ledger + live calendar are supplied by the Azusa app.
+indicator("GoldGuard Golden Moment v3.4 · Pine SIM/manual", overlay = true, max_labels_count = 120, max_lines_count = 120, dynamic_requests = true)
+
+string GM = "01 Fundamental manual"
+mode = input.string("Uji teknikal saja", "Mode", options = ["Fundamental manual", "Uji teknikal saja"], group = GM)
+verified = input.bool(false, "Saya sudah memeriksa fundamental dan kalender", group = GM)
+macroBias = input.string("Belum diketahui", "Bias aset (bukan bias USD)", options = ["Belum diketahui", "Bullish", "Bearish", "Netral"], group = GM)
+knownAt = input.time(timestamp("01 Jan 2026 00:00 +0000"), "Informasi baru diketahui sejak", group = GM)
+validUntil = input.time(timestamp("01 Jan 2026 04:00 +0000"), "Kedaluwarsa informasi", group = GM)
+string GN = "02 Kalender manual"
+news1 = input.bool(false, "Aktifkan rilis 1", group = GN)
+newsAt1 = input.time(timestamp("01 Jan 2027 13:30 +0000"), "Rilis 1", group = GN)
+news2 = input.bool(false, "Aktifkan rilis 2", group = GN)
+newsAt2 = input.time(timestamp("02 Jan 2027 13:30 +0000"), "Rilis 2", group = GN)
+news3 = input.bool(false, "Aktifkan rilis 3", group = GN)
+newsAt3 = input.time(timestamp("03 Jan 2027 19:00 +0000"), "Rilis 3", group = GN)
+newsBefore = input.int(30, "Jeda sebelum rilis (menit)", minval = 30, maxval = 120, group = GN)
+newsAfter = input.int(30, "Jeda setelah rilis (menit)", minval = 20, maxval = 180, group = GN)
+string GR = "03 Risiko dan eksekusi"
+costInput = input.float(-1, "Biaya round-trip harga (-1 = asumsi otomatis)", minval = -1, group = GR)
+slipTicks = input.float(2, "Slippage stop (tick)", minval = 0, group = GR)
+minNetRR = input.float(1.35, "Minimum net reward/risk", minval = 1.20, maxval = 3, step = 0.05, group = GR)
+targetR = input.float(1.65, "Target maksimum (R)", minval = 1.30, maxval = 3, step = 0.05, group = GR)
+pendingBars = input.int(5, "Limit kedaluwarsa (bar)", minval = 2, maxval = 12, group = GR)
+showMean = input.bool(true, "Tampilkan SMA20/50", group = GR)
+showPanel = input.bool(true, "Panel ringkas", group = GR)
+
+bool isCrypto = syminfo.type == "crypto"
+int historyBars = isCrypto ? 400 : 180
+bool inWindow = bar_index > last_bar_index - historyBars
+float windowClose = inWindow ? close : na
+float windowHigh = inWindow ? high : na
+float windowLow = inWindow ? low : na
+float priorClose = inWindow and inWindow[1] ? close[1] : close
+float tr = inWindow ? math.max(high - low, math.max(math.abs(high - priorClose), math.abs(low - priorClose))) : na
+float atr = ta.sma(tr, 14)
+float ma20 = ta.sma(windowClose, 20)
+float ma50 = ta.sma(windowClose, 50)
+float ma20Before = ta.sma(windowClose[3], 20)
+float swingLow = ta.lowest(windowLow[1], 12)
+float swingHigh = ta.highest(windowHigh[1], 12)
+float wallLow = ta.lowest(windowLow[1], 40)
+float wallHigh = ta.highest(windowHigh[1], 40)
+float baseLow = ta.lowest(windowLow, 5)
+float baseHigh = ta.highest(windowHigh, 5)
+float breakHigh = ta.highest(windowHigh[1], 20)
+float breakLow = ta.lowest(windowLow[1], 20)
+float barSeconds = timeframe.in_seconds()
+string htf = barSeconds < 900 ? "15" : barSeconds < 3600 ? "60" : barSeconds < 14400 ? "240" : barSeconds < 86400 ? "D" : barSeconds < 604800 ? "W" : "M"
+// The one-bar offset belongs INSIDE each request: only confirmed HTF values.
+float htfSeconds = barSeconds < 900 ? 900 : barSeconds < 3600 ? 3600 : barSeconds < 14400 ? 14400 : barSeconds < 86400 ? 86400 : barSeconds < 604800 ? 604800 : 2592000
+float htfFast = request.security(syminfo.tickerid, htf, ta.sma(close[1], 20), lookahead = barmerge.lookahead_on, calc_bars_count = historyBars)
+float htfSlow = request.security(syminfo.tickerid, htf, ta.sma(close[1], 50), lookahead = barmerge.lookahead_on, calc_bars_count = historyBars)
+float htfClose = request.security(syminfo.tickerid, htf, close[1], lookahead = barmerge.lookahead_on, calc_bars_count = historyBars)
+bool higherValid = barSeconds < htfSeconds and not na(htfFast) and not na(htfSlow) and not na(htfClose)
+bool trendBuy = higherValid and ma20 > ma50 and ma20 > ma20Before and close > ma20 and htfClose > htfFast and htfFast > htfSlow
+bool trendSell = higherValid and ma20 < ma50 and ma20 < ma20Before and close < ma20 and htfClose < htfFast and htfFast < htfSlow
+
+f_news(bool enabled, int eventAt) =>
+    enabled and time_close >= eventAt - newsBefore * 60000 and time < eventAt + newsAfter * 60000
+f_round(float value) =>
+    math.round(value / syminfo.mintick) * syminfo.mintick
+f_price(float value) =>
+    str.tostring(value, format.mintick)
+bool newsBlocked = f_news(news1, newsAt1) or f_news(news2, newsAt2) or f_news(news3, newsAt3)
+bool technicalOnly = mode == "Uji teknikal saja"
+bool macroFresh = verified and macroBias != "Belum diketahui" and knownAt <= time_close and time_close < validUntil
+bool fundamentalReady = technicalOnly or macroFresh
+bool allowBuy = fundamentalReady and (technicalOnly or macroBias == "Bullish" or macroBias == "Netral")
+bool allowSell = fundamentalReady and (technicalOnly or macroBias == "Bearish" or macroBias == "Netral")
+float cost = costInput >= 0 ? costInput : isCrypto ? close * 0.0006 : str.contains(syminfo.ticker, "XAU") ? 0.30 : 10 * syminfo.mintick
+float slip = slipTicks * syminfo.mintick
+float body = math.abs(close - open)
+float spread = high - low
+float buffer = math.max(0.30 * atr, math.max(1.5 * cost, 3 * syminfo.mintick))
+bool sane = inWindow and not na(ma50) and atr > 0 and spread <= 2.2 * atr and spread >= 0.35 * atr
+bool closeStrongBuy = close >= high - spread * 0.30 and close > open
+bool closeStrongSell = close <= low + spread * 0.30 and close < open
+
+// Three structural routes. No market chasing, forced reversal, or signal quota.
+var float brokenLevel = na
+var float brokenAnchor = na
+var int brokenSide = 0
+var int brokenAt = na
+var bool brokenUsed = false
+bool retestBuy = brokenSide == 1 and not brokenUsed and bar_index > brokenAt and bar_index - brokenAt <= 6 and low <= brokenLevel + 0.18 * atr and close > brokenLevel + 0.12 * atr and closeStrongBuy and body >= 0.25 * atr
+bool retestSell = brokenSide == -1 and not brokenUsed and bar_index > brokenAt and bar_index - brokenAt <= 6 and high >= brokenLevel - 0.18 * atr and close < brokenLevel - 0.12 * atr and closeStrongSell and body >= 0.25 * atr
+bool sweepBuy = low < swingLow - 0.04 * atr and close > swingLow + 0.15 * atr and closeStrongBuy and body >= 0.35 * atr
+bool sweepSell = high > swingHigh + 0.04 * atr and close < swingHigh - 0.15 * atr and closeStrongSell and body >= 0.35 * atr
+bool pullBuy = low <= ma20 + 0.12 * atr and low > swingLow + 0.15 * atr and close > ma20 + 0.20 * atr and closeStrongBuy and body >= 0.35 * atr
+bool pullSell = high >= ma20 - 0.12 * atr and high < swingHigh - 0.15 * atr and close < ma20 - 0.20 * atr and closeStrongSell and body >= 0.35 * atr
+int nextSide = sane and not newsBlocked ? trendBuy and allowBuy and (sweepBuy or retestBuy or pullBuy) ? 1 : trendSell and allowSell and (sweepSell or retestSell or pullSell) ? -1 : 0 : 0
+int nextMethod = nextSide == 1 ? sweepBuy ? 1 : retestBuy ? 2 : 3 : nextSide == -1 ? sweepSell ? 1 : retestSell ? 2 : 3 : 0
+float anchor = nextSide == 1 ? nextMethod == 1 ? low : nextMethod == 2 ? math.min(low, brokenAnchor) : baseLow : nextSide == -1 ? nextMethod == 1 ? high : nextMethod == 2 ? math.max(high, brokenAnchor) : baseHigh : na
+float proposedEntry = nextSide == 1 ? nextMethod == 1 ? math.max(open, swingLow + 0.10 * atr) : nextMethod == 2 ? brokenLevel + 0.05 * atr : ma20 + 0.05 * atr : nextSide == -1 ? nextMethod == 1 ? math.min(open, swingHigh - 0.10 * atr) : nextMethod == 2 ? brokenLevel - 0.05 * atr : ma20 - 0.05 * atr : na
+float candidateEntry = f_round(proposedEntry)
+float rawStop = nextSide == 1 ? math.min(anchor - buffer, candidateEntry - 0.90 * atr) : nextSide == -1 ? math.max(anchor + buffer, candidateEntry + 0.90 * atr) : na
+float candidateSL = f_round(rawStop)
+float candidateRisk = math.abs(candidateEntry - candidateSL)
+float wall = nextSide == 1 ? wallHigh : wallLow
+float room = nextSide * (wall - candidateEntry) - 0.15 * atr
+float reward = nextSide * (wall - candidateEntry) > 0 ? math.min(targetR * candidateRisk, room) : targetR * candidateRisk
+float candidateTP = f_round(candidateEntry + nextSide * reward)
+float netRR = (nextSide * (candidateTP - candidateEntry) - cost) / math.max(candidateRisk + cost + slip, syminfo.mintick)
+bool validPlan = nextSide != 0 and nextSide * (close - candidateEntry) >= syminfo.mintick and nextSide * (close - candidateEntry) <= 0.90 * atr and candidateRisk <= 2.8 * atr and netRR >= minNetRR
+
+// A plan's fields are assigned once. No smart cut, BE, trailing or widened SL.
+var int state = 0
+var int side = 0
+var int method = 0
+var int born = na
+var int bornAt = na
+var int expiresAt = na
+var float entry = na
+var float sl = na
+var float tp = na
+var float risk = na
+var float fixedCost = na
+var float fixedSlip = na
+var float lastAnchor = na
+var int lastSide = 0
+var int lastMethod = 0
+var int checkedCount = 0
+var int htfReadyCount = 0
+var int alignedCount = 0
+var int patternCount = 0
+var int planCount = 0
+var int publishedCount = 0
+var int closedCount = 0
+var int wins = 0
+var int losses = 0
+var int expiredCount = 0
+var int cancelledCount = 0
+var int ambiguousCount = 0
+var float sumR = 0
+var float sumWinR = 0
+var float sumLossR = 0
+var label planLabel = na
+var line entryLine = na
+var line stopLine = na
+var line targetLine = na
+var string planText = ""
+bool publishedBuy = false
+bool publishedSell = false
+bool resolved = false
+bool filledNow = false
+bool filledAtOpen = false
+string lastResult = ""
+if barstate.isconfirmed and inWindow
+    checkedCount += 1
+    if higherValid
+        htfReadyCount += 1
+    if sane and (trendBuy or trendSell)
+        alignedCount += 1
+    if sane and ((trendBuy and (sweepBuy or retestBuy or pullBuy)) or (trendSell and (sweepSell or retestSell or pullSell)))
+        patternCount += 1
+    if validPlan
+        planCount += 1
+    if state > 0 and not na(entryLine)
+        line.set_x2(entryLine, bar_index)
+        line.set_x2(stopLine, bar_index)
+        line.set_x2(targetLine, bar_index)
+    if state == 1 and bar_index > born
+        if newsBlocked or not fundamentalReady or (not technicalOnly and ((side == 1 and not allowBuy) or (side == -1 and not allowSell)))
+            state := 0
+            cancelledCount += 1
+            lastResult := "CANCEL"
+            resolved := true
+        else if time >= expiresAt
+            state := 0
+            expiredCount += 1
+            lastResult := "EXPIRED"
+            resolved := true
+        else if (side == 1 and low <= entry) or (side == -1 and high >= entry)
+            state := 2
+            filledNow := true
+            filledAtOpen := side == 1 ? open <= entry : open >= entry
+            if not na(planLabel)
+                label.set_text(planLabel, "ACTIVE | " + planText)
+    if state == 2
+        bool stopHit = side == 1 ? low <= sl : high >= sl
+        bool targetTouched = side == 1 ? high >= tp : low <= tp
+        // Target may precede an intrabar limit fill. Credit it only when order is known.
+        bool targetHit = targetTouched and (not filledNow or filledAtOpen or side * (close - tp) >= 0)
+        if stopHit or targetHit
+            float exitPrice = stopHit ? side == 1 ? math.min(sl, open) - fixedSlip : math.max(sl, open) + fixedSlip : tp
+            float netR = (side * (exitPrice - entry) - fixedCost) / math.max(risk, syminfo.mintick)
+            closedCount += 1
+            wins += not stopHit and netR > 0 ? 1 : 0
+            losses += stopHit or netR <= 0 ? 1 : 0
+            ambiguousCount += stopHit and targetTouched ? 1 : 0
+            sumR += netR
+            sumWinR += math.max(0, netR)
+            sumLossR += math.max(0, -netR)
+            lastResult := (stopHit ? "SL " : "TP ") + str.tostring(netR, "#.##") + "R"
+            state := 0
+            resolved := true
+    if resolved and not na(planLabel)
+        label.set_text(planLabel, lastResult + " | " + planText)
+        label.set_color(planLabel, str.contains(lastResult, "SL ") ? color.red : str.contains(lastResult, "TP ") ? color.green : color.gray)
+    bool newStructure = na(lastAnchor) or nextSide != lastSide or nextMethod != lastMethod or math.abs(anchor - lastAnchor) > 0.20 * atr
+    if state == 0 and not resolved and validPlan and newStructure
+        side := nextSide
+        method := nextMethod
+        entry := candidateEntry
+        sl := candidateSL
+        tp := candidateTP
+        risk := candidateRisk
+        fixedCost := cost
+        fixedSlip := slip
+        born := bar_index
+        bornAt := time_close
+        expiresAt := time_close + int(pendingBars * barSeconds * 1000)
+        state := 1
+        lastAnchor := anchor
+        lastSide := side
+        lastMethod := method
+        brokenUsed := method == 2 ? true : brokenUsed
+        publishedBuy := side == 1
+        publishedSell := side == -1
+        string labelMode = technicalOnly ? "SIM" : "MANUAL MACRO"
+        string methodName = method == 1 ? "SWEEP" : method == 2 ? "RETEST" : "PULLBACK"
+        planText := labelMode + " " + (side == 1 ? "BUY LIMIT " : "SELL LIMIT ") + methodName + "\nE " + f_price(entry) + " | TP " + f_price(tp) + " | SL " + f_price(sl)
+        planLabel := label.new(bar_index, entry, "PENDING | " + planText, style = side == 1 ? label.style_label_up : label.style_label_down, color = technicalOnly ? color.gray : color.blue, textcolor = color.white, size = size.tiny)
+        entryLine := line.new(bar_index, entry, bar_index + 1, entry, color = color.yellow)
+        stopLine := line.new(bar_index, sl, bar_index + 1, sl, color = color.red)
+        targetLine := line.new(bar_index, tp, bar_index + 1, tp, color = color.lime)
+        publishedCount += 1
+        if not technicalOnly
+            alert(labelMode + " | " + syminfo.ticker + " " + timeframe.period + " " + (side == 1 ? "BUY LIMIT" : "SELL LIMIT") + " E " + f_price(entry) + " TP " + f_price(tp) + " SL " + f_price(sl), alert.freq_once_per_bar_close)
+    // Only a later bar can retest this freshly confirmed breakout.
+    if sane and body >= 0.55 * atr and ((trendBuy and close > breakHigh + 0.12 * atr and closeStrongBuy) or (trendSell and close < breakLow - 0.12 * atr and closeStrongSell))
+        brokenSide := trendBuy ? 1 : -1
+        brokenLevel := trendBuy ? breakHigh : breakLow
+        brokenAnchor := trendBuy ? baseLow : baseHigh
+        brokenAt := bar_index
+        brokenUsed := false
+
+plot(showMean and inWindow ? ma20 : na, "SMA20", color = color.aqua)
+plot(showMean and inWindow ? ma50 : na, "SMA50", color = color.orange)
+plot(state > 0 ? entry : na, "Limit", color = color.yellow, style = plot.style_linebr)
+plot(state > 0 ? sl : na, "SL tetap", color = color.red, style = plot.style_linebr)
+plot(state > 0 ? tp : na, "TP tetap", color = color.lime, style = plot.style_linebr)
+plotshape(publishedBuy, title = "Confirmed buy limit", style = shape.triangleup, location = location.belowbar, color = color.lime, size = size.tiny, text = "L")
+plotshape(publishedSell, title = "Confirmed sell limit", style = shape.triangledown, location = location.abovebar, color = color.red, size = size.tiny, text = "L")
+// Audit fields remain hidden; price fields persist after resolution for traceability.
+plot(bornAt, "GG_ENTRY_TIME", display = display.none)
+plot(side, "GG_SIDE", display = display.none)
+plot(entry, "GG_ENTRY", display = display.none)
+plot(sl, "GG_INITIAL_SL", display = display.none)
+plot(tp, "GG_TP", display = display.none)
+plot(state, "GG_STATE", display = display.none)
+
+var table panel = table.new(position.top_right, 2, 12, bgcolor = color.new(color.black, 12))
+if barstate.islast
+    if showPanel
+        string statusText = newsBlocked ? "Jeda news" : not fundamentalReady ? "Fundamental belum valid" : not higherValid ? "Data HTF belum cukup" : state == 1 ? "Menunggu limit" : state == 2 ? "Posisi simulasi aktif" : "Menunggu konfluensi"
+        table.cell(panel, 0, 0, "GOLDEN v3.4 · PINE", text_color = color.aqua)
+        table.cell(panel, 1, 0, technicalOnly ? "SIM · UJI TEKNIKAL" : "INPUT MANUAL", text_color = color.orange)
+        table.cell(panel, 0, 1, "Status", text_color = color.white)
+        table.cell(panel, 1, 1, statusText, text_color = color.white)
+        table.cell(panel, 0, 2, "Selesai · TP / SL", text_color = color.white)
+        table.cell(panel, 1, 2, str.tostring(closedCount) + " · " + str.tostring(wins) + " / " + str.tostring(losses), text_color = color.white)
+        table.cell(panel, 0, 3, "WR observasi", text_color = color.white)
+        table.cell(panel, 1, 3, closedCount > 0 ? str.tostring(100.0 * wins / closedCount, "#.0") + "% (N=" + str.tostring(closedCount) + ")" : "Belum ada sampel", text_color = color.white)
+        table.cell(panel, 0, 4, "Net R · expectancy", text_color = color.white)
+        table.cell(panel, 1, 4, str.tostring(sumR, "#.##") + " · " + (closedCount > 0 ? str.tostring(sumR / closedCount, "#.##") : "—"), text_color = color.white)
+        table.cell(panel, 0, 5, "Target 80%", text_color = color.white)
+        table.cell(panel, 1, 5, "BELUM TERVERIFIKASI", text_color = color.orange)
+        table.cell(panel, 0, 6, "TF chart · batas harga", text_color = color.white)
+        table.cell(panel, 1, 6, timeframe.period + " · " + str.tostring(historyBars), text_color = color.white)
+        table.cell(panel, 0, 7, "Live news + semua TF", text_color = color.white)
+        table.cell(panel, 1, 7, "Gunakan panel Azusa", text_color = color.aqua)
+        table.cell(panel, 0, 8, "Chart / HTF siap", text_color = color.white)
+        table.cell(panel, 1, 8, str.tostring(checkedCount) + " / " + str.tostring(htfReadyCount) + " (" + htf + ")", text_color = color.white)
+        table.cell(panel, 0, 9, "Tren / pola cocok", text_color = color.white)
+        table.cell(panel, 1, 9, str.tostring(alignedCount) + " / " + str.tostring(patternCount), text_color = color.white)
+        table.cell(panel, 0, 10, "Plan valid / terbit", text_color = color.white)
+        table.cell(panel, 1, 10, str.tostring(planCount) + " / " + str.tostring(publishedCount), text_color = color.white)
+        table.cell(panel, 0, 11, "Expired / cancel", text_color = color.white)
+        table.cell(panel, 1, 11, str.tostring(expiredCount) + " / " + str.tostring(cancelledCount), text_color = color.white)

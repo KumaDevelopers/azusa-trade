@@ -1,0 +1,816 @@
+{
+  "baseline": "4.31.0",
+  "revision": "4.32.0",
+  "source": "Same supplied historical diagnostic, technical replay (no historical macro verification)",
+  "results": [
+    {
+      "market": "XAUUSD",
+      "asOf": 1796803679.568,
+      "before": {
+        "totalSignals": 55,
+        "closed": 17,
+        "wins": 13,
+        "losses": 4,
+        "flat": 0,
+        "pending": 0,
+        "active": 0,
+        "expired": 7,
+        "cancelled": 25,
+        "unresolved": 6,
+        "winRate": 76.47058824,
+        "winRateCI95": [
+          52.73820188,
+          90.44495568
+        ],
+        "netR": 13.41966251,
+        "expectancyR": 0.78939191,
+        "profitFactor": 4.35491563,
+        "profitFactorUnbounded": false,
+        "maxDrawdownR": 1,
+        "ambiguousBars": 0,
+        "targetWinRate": 80,
+        "targetWinRateRange": [
+          70,
+          80
+        ],
+        "observedAtLeast70": true,
+        "observedAtLeast80": false,
+        "targetVerified": false,
+        "validationStatus": "insufficient-sample",
+        "mode": "technical-replay",
+        "statisticalNote": "CI Wilson bersifat deskriptif; sinyal antar-timeframe berkorelasi, sehingga asumsi sampel independen tidak terpenuhi.",
+        "equityModel": "1R per sinyal; drawdown ini bukan drawdown akun/portofolio dengan posisi bertumpuk.",
+        "sampleStart": 1780876800,
+        "sampleEnd": 1796787900
+      },
+      "after": {
+        "totalSignals": 57,
+        "closed": 18,
+        "wins": 14,
+        "losses": 4,
+        "flat": 0,
+        "pending": 0,
+        "active": 0,
+        "expired": 7,
+        "cancelled": 26,
+        "unresolved": 6,
+        "winRate": 77.77777778,
+        "winRateCI95": [
+          54.78541568,
+          90.99907189
+        ],
+        "netR": 14.91833625,
+        "expectancyR": 0.82879646,
+        "profitFactor": 4.72958406,
+        "profitFactorUnbounded": false,
+        "maxDrawdownR": 1,
+        "ambiguousBars": 0,
+        "targetWinRate": 80,
+        "targetWinRateRange": [
+          70,
+          80
+        ],
+        "observedAtLeast70": true,
+        "observedAtLeast80": false,
+        "targetVerified": false,
+        "validationStatus": "insufficient-sample",
+        "mode": "technical-replay",
+        "statisticalNote": "CI Wilson bersifat deskriptif; sinyal antar-timeframe berkorelasi, sehingga asumsi sampel independen tidak terpenuhi.",
+        "equityModel": "1R per sinyal; drawdown ini bukan drawdown akun/portofolio dengan posisi bertumpuk.",
+        "sampleStart": 1780876800,
+        "sampleEnd": 1796800500
+      },
+      "byFrame": {
+        "5m": {
+          "before": {
+            "issued": 7,
+            "tp": 0,
+            "sl": 0,
+            "cancelled": 5,
+            "expired": 2,
+            "unresolved": 0,
+            "active": 0,
+            "pending": 0
+          },
+          "after": {
+            "issued": 9,
+            "tp": 1,
+            "sl": 0,
+            "cancelled": 6,
+            "expired": 2,
+            "unresolved": 0,
+            "active": 0,
+            "pending": 0
+          }
+        },
+        "15m": {
+          "before": {
+            "issued": 11,
+            "tp": 4,
+            "sl": 1,
+            "cancelled": 6,
+            "expired": 0,
+            "unresolved": 0,
+            "active": 0,
+            "pending": 0
+          },
+          "after": {
+            "issued": 11,
+            "tp": 4,
+            "sl": 1,
+            "cancelled": 6,
+            "expired": 0,
+            "unresolved": 0,
+            "active": 0,
+            "pending": 0
+          }
+        },
+        "30m": {
+          "before": {
+            "issued": 10,
+            "tp": 2,
+            "sl": 0,
+            "cancelled": 6,
+            "expired": 1,
+            "unresolved": 1,
+            "active": 0,
+            "pending": 0
+          },
+          "after": {
+            "issued": 10,
+            "tp": 2,
+            "sl": 0,
+            "cancelled": 6,
+            "expired": 1,
+            "unresolved": 1,
+            "active": 0,
+            "pending": 0
+          }
+        },
+        "1h": {
+          "before": {
+            "issued": 4,
+            "tp": 0,
+            "sl": 1,
+            "cancelled": 1,
+            "expired": 0,
+            "unresolved": 2,
+            "active": 0,
+            "pending": 0
+          },
+          "after": {
+            "issued": 4,
+            "tp": 0,
+            "sl": 1,
+            "cancelled": 1,
+            "expired": 0,
+            "unresolved": 2,
+            "active": 0,
+            "pending": 0
+          }
+        },
+        "4h": {
+          "before": {
+            "issued": 5,
+            "tp": 1,
+            "sl": 0,
+            "cancelled": 2,
+            "expired": 2,
+            "unresolved": 0,
+            "active": 0,
+            "pending": 0
+          },
+          "after": {
+            "issued": 5,
+            "tp": 1,
+            "sl": 0,
+            "cancelled": 2,
+            "expired": 2,
+            "unresolved": 0,
+            "active": 0,
+            "pending": 0
+          }
+        },
+        "1d": {
+          "before": {
+            "issued": 14,
+            "tp": 5,
+            "sl": 1,
+            "cancelled": 4,
+            "expired": 2,
+            "unresolved": 2,
+            "active": 0,
+            "pending": 0
+          },
+          "after": {
+            "issued": 14,
+            "tp": 5,
+            "sl": 1,
+            "cancelled": 4,
+            "expired": 2,
+            "unresolved": 2,
+            "active": 0,
+            "pending": 0
+          }
+        },
+        "1w": {
+          "before": {
+            "issued": 4,
+            "tp": 1,
+            "sl": 1,
+            "cancelled": 1,
+            "expired": 0,
+            "unresolved": 1,
+            "active": 0,
+            "pending": 0
+          },
+          "after": {
+            "issued": 4,
+            "tp": 1,
+            "sl": 1,
+            "cancelled": 1,
+            "expired": 0,
+            "unresolved": 1,
+            "active": 0,
+            "pending": 0
+          }
+        }
+      },
+      "unchanged": "All non-M5 signals unchanged except version",
+      "newGoldTP": [
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796798400:buy:gold-snr-flip-v432",
+          "setupKey": "5m:gold-snr-flip-v432:1:1796798100",
+          "version": "4.32.0",
+          "market": "XAUUSD",
+          "timeframe": "5m",
+          "executionTimeframe": "5m",
+          "side": "buy",
+          "method": "gold-snr-flip-v432",
+          "mode": "technical-replay",
+          "tier": "TECHNICAL REPLAY",
+          "score": 85,
+          "scoreMeaning": "Skor konfluensi aturan, bukan probabilitas win.",
+          "priceAction": {
+            "level": 3751.945,
+            "pivot": 3751.282,
+            "breakClosedAt": 1796785200,
+            "retestClosedAt": 1796798400,
+            "confirmationClosedAt": 1796798400
+          },
+          "sourceClosedAt": 1796798400,
+          "issuedAt": 1796798405,
+          "createdAt": 1796798405,
+          "validFrom": 1796798700,
+          "expiresAt": 1796799900,
+          "entry": 3753.1,
+          "entryLow": 3752.8384,
+          "entryHigh": 3753.3616,
+          "sl": 3749.83,
+          "tp": 3759.15,
+          "risk": 3.27,
+          "riskWithCosts": 3.77,
+          "netRR": 1.49867374,
+          "atr": 4.66218867,
+          "tick": 0.01,
+          "costs": {
+            "spread": 0.3,
+            "commission": 0.1,
+            "slippage": 0.1,
+            "assumed": true,
+            "description": "Biaya input pengguna, dalam satuan harga. Bukan verifikasi biaya broker."
+          },
+          "targetBasis": "Proyeksi maksimum 1.5R bersih, dibatasi pivot lawan yang belum ditembus.",
+          "confirmationClosedAt": 1796798400,
+          "htf": [
+            {
+              "recentStructureSide": 0,
+              "timeframe": "15m",
+              "trend": 0,
+              "structureSide": 0,
+              "status": "confirmed",
+              "efficiency": 0.0622358182810608,
+              "closedAt": 1796797800
+            },
+            {
+              "recentStructureSide": 0,
+              "timeframe": "1h",
+              "trend": 0,
+              "structureSide": 0,
+              "status": "confirmed",
+              "efficiency": 0.25406647517439374,
+              "closedAt": 1796796000
+            }
+          ],
+          "fundamental": {
+            "bias": "neutral",
+            "knownAt": 1796798405,
+            "reason": "Replay teknikal: fundamental historis tidak diuji.",
+            "eventIds": [],
+            "replay": true
+          },
+          "reasons": [
+            "Gold SNR: resistance/support ditembus pada close dan diuji kembali",
+            "Limit di area retest, SL di luar invalidasi lokal",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya"
+          ],
+          "status": "tp",
+          "lastEvaluatedAt": 1796800500,
+          "filledAt": 1796798700,
+          "resolvedAt": 1796800500,
+          "exit": 3759.15,
+          "r": 1.49867374,
+          "ambiguous": false,
+          "fillObservedAt": 1796799000,
+          "fillPrice": 3753.1,
+          "fillEvidence": {
+            "from": 1796798700,
+            "to": 1796799000,
+            "low": 3752.493,
+            "high": 3756.168,
+            "open": 3755.852,
+            "price": 3753.1,
+            "periodSeconds": 300,
+            "observedAt": 1796799000,
+            "kind": "closed-ohlc-virtual"
+          },
+          "resolution": "TP tetap tersentuh setelah entry."
+        }
+      ]
+    },
+    {
+      "market": "BTCUSDT",
+      "asOf": 1796805740.079,
+      "before": {
+        "totalSignals": 28,
+        "closed": 19,
+        "wins": 11,
+        "losses": 8,
+        "flat": 0,
+        "pending": 0,
+        "active": 0,
+        "expired": 3,
+        "cancelled": 6,
+        "unresolved": 0,
+        "winRate": 57.89473684,
+        "winRateCI95": [
+          36.27590353,
+          76.85810872
+        ],
+        "netR": 6.84996176,
+        "expectancyR": 0.3605243,
+        "profitFactor": 1.85624522,
+        "profitFactorUnbounded": false,
+        "maxDrawdownR": 2,
+        "ambiguousBars": 0,
+        "targetWinRate": 80,
+        "targetWinRateRange": [
+          70,
+          80
+        ],
+        "observedAtLeast70": false,
+        "observedAtLeast80": false,
+        "targetVerified": false,
+        "validationStatus": "insufficient-sample",
+        "mode": "technical-replay",
+        "statisticalNote": "CI Wilson bersifat deskriptif; sinyal antar-timeframe berkorelasi, sehingga asumsi sampel independen tidak terpenuhi.",
+        "equityModel": "1R per sinyal; drawdown ini bukan drawdown akun/portofolio dengan posisi bertumpuk.",
+        "sampleStart": 1589155200,
+        "sampleEnd": 1796641200
+      },
+      "after": {
+        "totalSignals": 28,
+        "closed": 19,
+        "wins": 11,
+        "losses": 8,
+        "flat": 0,
+        "pending": 0,
+        "active": 0,
+        "expired": 3,
+        "cancelled": 6,
+        "unresolved": 0,
+        "winRate": 57.89473684,
+        "winRateCI95": [
+          36.27590353,
+          76.85810872
+        ],
+        "netR": 6.84996176,
+        "expectancyR": 0.3605243,
+        "profitFactor": 1.85624522,
+        "profitFactorUnbounded": false,
+        "maxDrawdownR": 2,
+        "ambiguousBars": 0,
+        "targetWinRate": 80,
+        "targetWinRateRange": [
+          70,
+          80
+        ],
+        "observedAtLeast70": false,
+        "observedAtLeast80": false,
+        "targetVerified": false,
+        "validationStatus": "insufficient-sample",
+        "mode": "technical-replay",
+        "statisticalNote": "CI Wilson bersifat deskriptif; sinyal antar-timeframe berkorelasi, sehingga asumsi sampel independen tidak terpenuhi.",
+        "equityModel": "1R per sinyal; drawdown ini bukan drawdown akun/portofolio dengan posisi bertumpuk.",
+        "sampleStart": 1589155200,
+        "sampleEnd": 1796641200
+      },
+      "byFrame": {
+        "5m": {
+          "before": {
+            "issued": 0,
+            "tp": 0,
+            "sl": 0,
+            "cancelled": 0,
+            "expired": 0,
+            "unresolved": 0,
+            "active": 0,
+            "pending": 0
+          },
+          "after": {
+            "issued": 0,
+            "tp": 0,
+            "sl": 0,
+            "cancelled": 0,
+            "expired": 0,
+            "unresolved": 0,
+            "active": 0,
+            "pending": 0
+          }
+        },
+        "15m": {
+          "before": {
+            "issued": 2,
+            "tp": 1,
+            "sl": 1,
+            "cancelled": 0,
+            "expired": 0,
+            "unresolved": 0,
+            "active": 0,
+            "pending": 0
+          },
+          "after": {
+            "issued": 2,
+            "tp": 1,
+            "sl": 1,
+            "cancelled": 0,
+            "expired": 0,
+            "unresolved": 0,
+            "active": 0,
+            "pending": 0
+          }
+        },
+        "30m": {
+          "before": {
+            "issued": 5,
+            "tp": 2,
+            "sl": 2,
+            "cancelled": 1,
+            "expired": 0,
+            "unresolved": 0,
+            "active": 0,
+            "pending": 0
+          },
+          "after": {
+            "issued": 5,
+            "tp": 2,
+            "sl": 2,
+            "cancelled": 1,
+            "expired": 0,
+            "unresolved": 0,
+            "active": 0,
+            "pending": 0
+          }
+        },
+        "1h": {
+          "before": {
+            "issued": 3,
+            "tp": 1,
+            "sl": 1,
+            "cancelled": 1,
+            "expired": 0,
+            "unresolved": 0,
+            "active": 0,
+            "pending": 0
+          },
+          "after": {
+            "issued": 3,
+            "tp": 1,
+            "sl": 1,
+            "cancelled": 1,
+            "expired": 0,
+            "unresolved": 0,
+            "active": 0,
+            "pending": 0
+          }
+        },
+        "4h": {
+          "before": {
+            "issued": 5,
+            "tp": 2,
+            "sl": 0,
+            "cancelled": 1,
+            "expired": 2,
+            "unresolved": 0,
+            "active": 0,
+            "pending": 0
+          },
+          "after": {
+            "issued": 5,
+            "tp": 2,
+            "sl": 0,
+            "cancelled": 1,
+            "expired": 2,
+            "unresolved": 0,
+            "active": 0,
+            "pending": 0
+          }
+        },
+        "1d": {
+          "before": {
+            "issued": 3,
+            "tp": 0,
+            "sl": 2,
+            "cancelled": 1,
+            "expired": 0,
+            "unresolved": 0,
+            "active": 0,
+            "pending": 0
+          },
+          "after": {
+            "issued": 3,
+            "tp": 0,
+            "sl": 2,
+            "cancelled": 1,
+            "expired": 0,
+            "unresolved": 0,
+            "active": 0,
+            "pending": 0
+          }
+        },
+        "1w": {
+          "before": {
+            "issued": 10,
+            "tp": 5,
+            "sl": 2,
+            "cancelled": 2,
+            "expired": 1,
+            "unresolved": 0,
+            "active": 0,
+            "pending": 0
+          },
+          "after": {
+            "issued": 10,
+            "tp": 5,
+            "sl": 2,
+            "cancelled": 2,
+            "expired": 1,
+            "unresolved": 0,
+            "active": 0,
+            "pending": 0
+          }
+        }
+      },
+      "unchanged": true,
+      "newGoldTP": []
+    },
+    {
+      "market": "EURUSD",
+      "asOf": 1796794144.427,
+      "before": {
+        "totalSignals": 6,
+        "closed": 1,
+        "wins": 1,
+        "losses": 0,
+        "flat": 0,
+        "pending": 0,
+        "active": 2,
+        "expired": 1,
+        "cancelled": 0,
+        "unresolved": 2,
+        "winRate": 100,
+        "winRateCI95": [
+          20.65493144,
+          100
+        ],
+        "netR": 4.07608696,
+        "expectancyR": 4.07608696,
+        "profitFactor": null,
+        "profitFactorUnbounded": true,
+        "maxDrawdownR": 0,
+        "ambiguousBars": 0,
+        "targetWinRate": 80,
+        "targetWinRateRange": [
+          70,
+          80
+        ],
+        "observedAtLeast70": true,
+        "observedAtLeast80": true,
+        "targetVerified": false,
+        "validationStatus": "insufficient-sample",
+        "mode": "technical-replay",
+        "statisticalNote": "CI Wilson bersifat deskriptif; sinyal antar-timeframe berkorelasi, sehingga asumsi sampel independen tidak terpenuhi.",
+        "equityModel": "1R per sinyal; drawdown ini bukan drawdown akun/portofolio dengan posisi bertumpuk.",
+        "sampleStart": 1794988800,
+        "sampleEnd": 1796270400
+      },
+      "after": {
+        "totalSignals": 6,
+        "closed": 1,
+        "wins": 1,
+        "losses": 0,
+        "flat": 0,
+        "pending": 0,
+        "active": 2,
+        "expired": 1,
+        "cancelled": 0,
+        "unresolved": 2,
+        "winRate": 100,
+        "winRateCI95": [
+          20.65493144,
+          100
+        ],
+        "netR": 4.07608696,
+        "expectancyR": 4.07608696,
+        "profitFactor": null,
+        "profitFactorUnbounded": true,
+        "maxDrawdownR": 0,
+        "ambiguousBars": 0,
+        "targetWinRate": 80,
+        "targetWinRateRange": [
+          70,
+          80
+        ],
+        "observedAtLeast70": true,
+        "observedAtLeast80": true,
+        "targetVerified": false,
+        "validationStatus": "insufficient-sample",
+        "mode": "technical-replay",
+        "statisticalNote": "CI Wilson bersifat deskriptif; sinyal antar-timeframe berkorelasi, sehingga asumsi sampel independen tidak terpenuhi.",
+        "equityModel": "1R per sinyal; drawdown ini bukan drawdown akun/portofolio dengan posisi bertumpuk.",
+        "sampleStart": 1794988800,
+        "sampleEnd": 1796270400
+      },
+      "byFrame": {
+        "5m": {
+          "before": {
+            "issued": 0,
+            "tp": 0,
+            "sl": 0,
+            "cancelled": 0,
+            "expired": 0,
+            "unresolved": 0,
+            "active": 0,
+            "pending": 0
+          },
+          "after": {
+            "issued": 0,
+            "tp": 0,
+            "sl": 0,
+            "cancelled": 0,
+            "expired": 0,
+            "unresolved": 0,
+            "active": 0,
+            "pending": 0
+          }
+        },
+        "15m": {
+          "before": {
+            "issued": 1,
+            "tp": 0,
+            "sl": 0,
+            "cancelled": 0,
+            "expired": 0,
+            "unresolved": 0,
+            "active": 1,
+            "pending": 0
+          },
+          "after": {
+            "issued": 1,
+            "tp": 0,
+            "sl": 0,
+            "cancelled": 0,
+            "expired": 0,
+            "unresolved": 0,
+            "active": 1,
+            "pending": 0
+          }
+        },
+        "30m": {
+          "before": {
+            "issued": 1,
+            "tp": 0,
+            "sl": 0,
+            "cancelled": 0,
+            "expired": 0,
+            "unresolved": 0,
+            "active": 1,
+            "pending": 0
+          },
+          "after": {
+            "issued": 1,
+            "tp": 0,
+            "sl": 0,
+            "cancelled": 0,
+            "expired": 0,
+            "unresolved": 0,
+            "active": 1,
+            "pending": 0
+          }
+        },
+        "1h": {
+          "before": {
+            "issued": 1,
+            "tp": 0,
+            "sl": 0,
+            "cancelled": 0,
+            "expired": 0,
+            "unresolved": 1,
+            "active": 0,
+            "pending": 0
+          },
+          "after": {
+            "issued": 1,
+            "tp": 0,
+            "sl": 0,
+            "cancelled": 0,
+            "expired": 0,
+            "unresolved": 1,
+            "active": 0,
+            "pending": 0
+          }
+        },
+        "4h": {
+          "before": {
+            "issued": 3,
+            "tp": 1,
+            "sl": 0,
+            "cancelled": 0,
+            "expired": 1,
+            "unresolved": 1,
+            "active": 0,
+            "pending": 0
+          },
+          "after": {
+            "issued": 3,
+            "tp": 1,
+            "sl": 0,
+            "cancelled": 0,
+            "expired": 1,
+            "unresolved": 1,
+            "active": 0,
+            "pending": 0
+          }
+        },
+        "1d": {
+          "before": {
+            "issued": 0,
+            "tp": 0,
+            "sl": 0,
+            "cancelled": 0,
+            "expired": 0,
+            "unresolved": 0,
+            "active": 0,
+            "pending": 0
+          },
+          "after": {
+            "issued": 0,
+            "tp": 0,
+            "sl": 0,
+            "cancelled": 0,
+            "expired": 0,
+            "unresolved": 0,
+            "active": 0,
+            "pending": 0
+          }
+        },
+        "1w": {
+          "before": {
+            "issued": 0,
+            "tp": 0,
+            "sl": 0,
+            "cancelled": 0,
+            "expired": 0,
+            "unresolved": 0,
+            "active": 0,
+            "pending": 0
+          },
+          "after": {
+            "issued": 0,
+            "tp": 0,
+            "sl": 0,
+            "cancelled": 0,
+            "expired": 0,
+            "unresolved": 0,
+            "active": 0,
+            "pending": 0
+          }
+        }
+      },
+      "unchanged": true,
+      "newGoldTP": []
+    }
+  ]
+}

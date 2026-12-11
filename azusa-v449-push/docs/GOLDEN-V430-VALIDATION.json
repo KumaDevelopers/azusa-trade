@@ -1,0 +1,174 @@
+{
+  "base": "4.29.0",
+  "version": "4.30.0",
+  "data": "Golden-Diagnostic-XAUUSD-1796803679(2).json",
+  "mode": "technical-replay",
+  "independentHoldout": false,
+  "actualM1DataAvailable": false,
+  "dependencyFreeTestsPassed": 295,
+  "fullBuildVerified": false,
+  "parityIgnoringVersion": {
+    "BTCUSDT": true,
+    "EURUSD": true
+  },
+  "results": {
+    "old": {
+      "metrics": {
+        "totalSignals": 55,
+        "closed": 18,
+        "wins": 13,
+        "losses": 5,
+        "flat": 0,
+        "pending": 1,
+        "active": 0,
+        "expired": 6,
+        "cancelled": 24,
+        "unresolved": 6,
+        "winRate": 72.22222222,
+        "winRateCI95": [
+          49.12734344,
+          87.50024662
+        ],
+        "netR": 12.41966251,
+        "expectancyR": 0.68998125,
+        "profitFactor": 3.4839325,
+        "profitFactorUnbounded": false,
+        "maxDrawdownR": 2,
+        "ambiguousBars": 0,
+        "targetWinRate": 80,
+        "targetWinRateRange": [
+          70,
+          80
+        ],
+        "observedAtLeast70": true,
+        "observedAtLeast80": false,
+        "targetVerified": false,
+        "validationStatus": "insufficient-sample",
+        "mode": "technical-replay",
+        "statisticalNote": "CI Wilson bersifat deskriptif; sinyal antar-timeframe berkorelasi, sehingga asumsi sampel independen tidak terpenuhi.",
+        "equityModel": "1R per sinyal; drawdown ini bukan drawdown akun/portofolio dengan posisi bertumpuk.",
+        "sampleStart": 1780876800,
+        "sampleEnd": 1796789100
+      },
+      "timeframes": {
+        "5m": {
+          "expired": 1,
+          "cancelled": 5
+        },
+        "15m": {
+          "cancelled": 6,
+          "tp": 4,
+          "sl": 2
+        },
+        "30m": {
+          "tp": 2,
+          "cancelled": 6,
+          "unresolved": 1,
+          "expired": 1
+        },
+        "1h": {
+          "unresolved": 2,
+          "sl": 1,
+          "pending": 1
+        },
+        "4h": {
+          "expired": 2,
+          "cancelled": 2,
+          "tp": 1
+        },
+        "1d": {
+          "tp": 5,
+          "cancelled": 4,
+          "unresolved": 2,
+          "expired": 2,
+          "sl": 1
+        },
+        "1w": {
+          "cancelled": 1,
+          "sl": 1,
+          "tp": 1,
+          "unresolved": 1
+        }
+      }
+    },
+    "new": {
+      "metrics": {
+        "totalSignals": 55,
+        "closed": 17,
+        "wins": 13,
+        "losses": 4,
+        "flat": 0,
+        "pending": 0,
+        "active": 0,
+        "expired": 7,
+        "cancelled": 25,
+        "unresolved": 6,
+        "winRate": 76.47058824,
+        "winRateCI95": [
+          52.73820188,
+          90.44495568
+        ],
+        "netR": 13.41966251,
+        "expectancyR": 0.78939191,
+        "profitFactor": 4.35491563,
+        "profitFactorUnbounded": false,
+        "maxDrawdownR": 1,
+        "ambiguousBars": 0,
+        "targetWinRate": 80,
+        "targetWinRateRange": [
+          70,
+          80
+        ],
+        "observedAtLeast70": true,
+        "observedAtLeast80": false,
+        "targetVerified": false,
+        "validationStatus": "insufficient-sample",
+        "mode": "technical-replay",
+        "statisticalNote": "CI Wilson bersifat deskriptif; sinyal antar-timeframe berkorelasi, sehingga asumsi sampel independen tidak terpenuhi.",
+        "equityModel": "1R per sinyal; drawdown ini bukan drawdown akun/portofolio dengan posisi bertumpuk.",
+        "sampleStart": 1780876800,
+        "sampleEnd": 1796787900
+      },
+      "timeframes": {
+        "5m": {
+          "expired": 2,
+          "cancelled": 5
+        },
+        "15m": {
+          "cancelled": 6,
+          "tp": 4,
+          "sl": 1
+        },
+        "30m": {
+          "tp": 2,
+          "cancelled": 6,
+          "unresolved": 1,
+          "expired": 1
+        },
+        "1h": {
+          "unresolved": 2,
+          "sl": 1,
+          "cancelled": 1
+        },
+        "4h": {
+          "expired": 2,
+          "cancelled": 2,
+          "tp": 1
+        },
+        "1d": {
+          "tp": 5,
+          "cancelled": 4,
+          "unresolved": 2,
+          "expired": 2,
+          "sl": 1
+        },
+        "1w": {
+          "cancelled": 1,
+          "sl": 1,
+          "tp": 1,
+          "unresolved": 1
+        }
+      }
+    }
+  }
+}

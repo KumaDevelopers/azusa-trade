@@ -1,0 +1,3 @@
+export function goldenResultLabel(signal: {side: string; timeframe: string; status: string; entry: number; tp: number; sl: number; createdAt?: number; resolvedAt?: number | null; exit?: number | null; r?: number | null; trailingStop?: { price: number }; trailingExit?: boolean; structureExit?: { timeframe:string }; sessionExit?: boolean; conflictExit?: { timeframe: string; side: string }; mode?: string}, market: {id: string; category: string; precision: number; quote?: string}, timezone?: string): string;
+
+export function goldenRealizedMove(signal: {side: string; entry: number; exit?: number | null; status?: string; costs?: {spread?: number; commission?: number}}, market: {id: string; category: string; precision: number; quote?: string}): string | null;
