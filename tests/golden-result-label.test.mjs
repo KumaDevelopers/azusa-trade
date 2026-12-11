@@ -32,3 +32,11 @@ test("Gold label uses the WIB exit date for a result that crosses midnight", () 
     /D1 \| LIVE\nSelesai 10\/12\/2026 02:05 WIB$/);
   assert.match(goldenResultLabel({ ...signal, createdAt, resolvedAt, status: "pending" }, gold), /09\/12\/2026 22:30 WIB$/);
 });
+
+test("Gold CUT PROFIT and CUT LOSS show signed realized pips, using the actual exit", () => {
+  const profit = { ...signal, status: "cut", entry: 3646.73, exit: 3652.59, r: .711 };
+  const loss = { ...signal, status: "cut", side: "sell", entry: 3650, exit: 3652.34, r: -.4 };
+  assert.match(goldenResultLabel(profit, gold), /^\+58\.6 pips - Signal Buy CUT PROFIT/);
+  assert.match(goldenResultLabel(loss, gold), /^-23\.4 pips - Signal Sell CUT LOSS/);
+  assert.match(goldenResultLabel({ ...loss, exit: null }, gold), /^Signal Sell CUT LOSS/);
+});
