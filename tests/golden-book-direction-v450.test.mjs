@@ -43,5 +43,5 @@ test('normal TP/SL wins if already resolved; fast confirmation cannot rewrite',(
 test('v4.49 history is accepted by v4.52',()=>{
  const old=position('buy','live','tp',{resolvedAt:t,r:2,exit:3718});
  const r=evaluateGoldenSignals({market:'XAUUSD',frames:{},asOf:at,mode:'live',previousSignals:[old]});
- assert.equal(GOLDEN_VERSION,'4.52.0');assert.equal(r.signals.find(s=>s.id===old.id)?.status,'tp');
+ assert.equal(GOLDEN_VERSION,'4.53.0');assert.equal(r.signals.find(s=>s.id===old.id)?.status,'tp');
 });
