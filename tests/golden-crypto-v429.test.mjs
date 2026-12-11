@@ -97,3 +97,10 @@ test('crypto pending shock cancels only when unfilled; possible fill is unresolv
  const filled={...s,status:'active',filledAt:t-300,lastEvaluatedAt:t};
  assert.equal(advanceGoldenSignal(filled,ambiguous).status,'sl');
 });
+
+test('v4.48 protection preserves initial crypto publication rules and price plans',()=>{
+ const input=data('XRPUSDT'),old=evaluateGoldenSignals({...input,mode:'technical-replay'}).signals.find(s=>s.timeframe==='5m');assert.ok(old);
+ const asOf=old.sourceClosedAt+5,fundamental={available:true,fresh:true,allowNewSignals:true,blocked:false,bias:'neutral',knownAt:asOf-1,validUntil:asOf+120};
+ const base={...input,asOf,mode:'live',fundamental};const off=evaluateGoldenSignals(base),on=evaluateGoldenSignals({...base,options:{nonGoldProtection:true}});
+ assert.ok(off.signals.length>0);assert.deepEqual(on.signals.map(({nonGoldProtection,...s})=>s),off.signals);assert.ok(on.signals.every(s=>s.nonGoldProtection===true));
+});

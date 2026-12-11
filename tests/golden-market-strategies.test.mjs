@@ -73,3 +73,9 @@ test("Forex M5 can extend the target within the measured range to meet the pip f
     assert.ok(side * signal.tp < Math.max(...extremes));
   }
 });
+
+test('v4.48 protection does not change Forex entry filters or initial levels',()=>{
+ const input={market:'EURUSD',frames:fxRange('5m',1),asOf:NOW+5,fundamental:macro,costs:{spread:.00001,commission:0,slippage:0}};
+ const off=evaluateGoldenSignals(input),on=evaluateGoldenSignals({...input,options:{nonGoldProtection:true}});
+ assert.ok(off.signals.length>0);assert.deepEqual(on.signals.map(({nonGoldProtection,...s})=>s),off.signals);assert.ok(on.signals.every(s=>s.nonGoldProtection===true));
+});

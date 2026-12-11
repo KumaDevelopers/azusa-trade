@@ -62,7 +62,11 @@ test('M15 opt-in replay changes M15 only in the fixture, preserving existing M30
   const reversed=next.signals.filter(s=>s.timeframe==='15m'&&s.activationSource);
   assert.equal(baseline.filter(s=>s.status==='sl').length,2);
   assert.equal(reversed.length,2);assert.ok(reversed.every(s=>s.market==='XAUUSD'&&s.side!==s.activationSource.side));
-  assert.equal(reversed.filter(s=>s.status==='tp').length,1);assert.equal(reversed.filter(s=>s.status==='sl').length,1);
+  assert.equal(reversed.filter(s=>s.status==='tp').length,1);
+  assert.equal(reversed.filter(s=>s.status==='cut'&&s.r>0).length,1);
+  assert.equal(reversed.filter(s=>s.status==='sl').length,0);
+  assert.ok(reversed.every(s=>s.m15WideRisk===true && Math.abs(s.entry-s.sl)>=10-1e-8 && Math.abs(s.entry-s.sl)<=13+1e-8 && Math.abs(s.tp-s.entry)>=12-1e-8 && Math.abs(s.tp-s.entry)<=20+1e-8));
+  const example=reversed.find(s=>s.entry===3655.55);assert.equal(example.sl,3645.55);assert.equal(example.tp,3670.05);assert.equal(example.status,'tp');
   assert.ok(next.signals.filter(s=>s.reverseAtActivation||s.activationSource).every(s=>['15m','30m'].includes(s.timeframe)));
   for(const tf of ['5m','30m','1h','4h','1d','1w'])assert.deepEqual(next.signals.filter(s=>s.timeframe===tf),prior.signals.filter(s=>s.timeframe===tf));
   const old={...baseline.find(s=>s.status==='sl'),version:'4.45.0'};

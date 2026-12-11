@@ -9,6 +9,7 @@ export type GoldenSignal = {
   entry: number; entryLow: number; entryHigh: number; sl: number; tp: number;
   netRR: number; score: number; status: string; filledAt?: number | null; fillObservedAt?: number | null;
   reverseAtActivation?: boolean;
+  m15WideRisk?: boolean;
   wibSessionPolicy?: boolean;
   goldAdaptiveDirection?: boolean;
   costs?: GoldenCosts;
@@ -16,6 +17,9 @@ export type GoldenSignal = {
   activationSource?: { side: "buy" | "sell"; issuedAt: number; entry: number; sl: number; tp: number };
   fillEvidence?: { from:number;to:number;low:number;high:number;open:number;price:number;periodSeconds:number;observedAt:number;kind:string };
   profitProtection?: boolean;
+  nonGoldProtection?: boolean;
+  nonGoldProtectionFrom?: number;
+  structureExit?: { side:number; level:number; firstFrom:number; firstAt:number; confirmedAt:number; timeframe:string; atr:number; price:number };
   profitProtectionFrom?: number;
   trailingStop?: { price: number; from: number; updatedAt: number; step: number };
   trailingExit?: boolean;
