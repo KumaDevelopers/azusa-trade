@@ -1,4 +1,5 @@
 "use client";
+import { GOLDEN_APP_POLICY } from "../lib/golden-session-wib.mjs";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { evaluateGoldenSignals, GOLDEN_FRAMES, GOLDEN_VERSION as ENGINE_VERSION, candleLimit, defaultForexTargetProfile } from "../lib/golden-engine.mjs";
@@ -207,7 +208,7 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
           frameAvailability: Object.fromEntries(scanFrames.map((frame: string) => [frame, {
             available: Boolean(current.frames[frame] && !current.frames[frame].error),
             reason: current.frames[frame]?.error ?? null, checkedAt: current.frames[frame]?.checkedAt ?? 0,
-          }])), asOf, macroAt, previousSignals: current.signals, costs: activeCosts, mode: "live", options: {forexTargetProfile:profileSignature, newsSchedule:current.newsSchedule, goldM5ReverseOnActivation: true} }) as unknown as GoldenReport;
+          }])), asOf, macroAt, previousSignals: current.signals, costs: activeCosts, mode: "live", options: {forexTargetProfile:profileSignature, newsSchedule:current.newsSchedule, ...GOLDEN_APP_POLICY} }) as unknown as GoldenReport;
         current.report = result;
         const activeCostKey = JSON.stringify(activeCosts);
         if (replayDirty || dueFrames.length > 0 || !current.replayReport) {
@@ -223,7 +224,7 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
           const replay = evaluateGoldenSignals({
             market, frames, asOf: replayAsOf, costs: activeCosts, mode: "technical-replay",
             previousSignals: checkpoint?.signals,
-            options: { forexTargetProfile: profileSignature, newsSchedule: current.newsSchedule, replayFrom: checkpoint?.asOf, goldM5ReverseOnActivation: true },
+            options: { forexTargetProfile: profileSignature, newsSchedule: current.newsSchedule, replayFrom: checkpoint?.asOf, ...GOLDEN_APP_POLICY },
             frameAvailability: Object.fromEntries(scanFrames.map(frame => [frame, {
               available: Boolean(frames[frame].length), reason: current.frames[frame]?.error ?? null,
             }])),

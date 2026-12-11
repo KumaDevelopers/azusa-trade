@@ -15,6 +15,7 @@ export type GoldenSignal = {
   profitProtectionFrom?: number;
   trailingStop?: { price: number; from: number; updatedAt: number; step: number };
   trailingExit?: boolean;
+  sessionExit?: { policy: string; observedAt: number; price: number; observation: string };
   conflictExit?: { signalId: string; timeframe: string; side: string; observedAt?: number; price?: number };
   resolvedAt?: number | null; exit?: number | null; r?: number | null;
   reason?: string; reasons?: string[]; ambiguity?: string; mode?: string;

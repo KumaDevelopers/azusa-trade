@@ -1,0 +1,16 @@
+# AzusaTrade Golden Moment v4.43.0
+
+Base: supplied v4.40.1 full source. Browser LIVE and SIM now share `GOLDEN_APP_POLICY` in `lib/golden-session-wib.mjs`. Old experimental options are retained for reproducible historical regression.
+
+- WIB blackout is 00:00 inclusive to 07:00 exclusive, every day, all pairs and all seven timeframes. No new signal publication. Pending M5/M15 is cancelled before fill; higher timeframe pending is paused during the blackout and remains subject to expiry and existing fundamental/news checks. On a verified price observation at midnight, active M5/M15 is cut at the actual observed close, accounting for slippage and costs. At a later contiguous observation it can be cut on observed open; missing/ambiguous data is not invented. TP/SL already resolved before the boundary remains unchanged. M30/H1/H4/D1/W1 remain active and normal TP/SL/trailing protection remains enabled.
+- M5 auto-reverse disabled. Gold checks actual closed-candle direction and nearby defended SNR before publication and before a new pending fill. BUY and SELL rules mirror one another. Additional recovery break/retest route requires an opposing leg, directional structure break on a close, and a separate held pullback. Existing SNR, SND, Fibonacci, SMC/FVG, trend/range and candle routes remain; recovery route did not publish a signal in this diagnostic. No forced BUY or SELL.
+- Realized chart labels and signal cards use actual exit minus entry in pips for XAUUSD (1 pip = 0.10) and Forex, quote units for crypto. Cut status and internal daily return metrics still use net R after assumed fees. Old LIVE v4.40.1 records are accepted; old hidden unfilled reverse triggers retired on upgrade. The new version uses its own SIM checkpoint and does not overwrite the old browser SIM key. New SIM recalculates from available history; no completed LIVE result rewritten by the new policy.
+- This is browser-observed virtual signal tracking, not broker execution or a 24-hour server worker. If browser/feed is offline, exact midnight exit may be unavailable. Larger OHLC intervals crossing sessions can be unresolved rather than being assigned made-up fills.
+
+## Reproducible audit
+
+`node scripts/audit-golden-v443.mjs "Golden-Diagnostic-XAUUSD-1796974553.json" docs/GOLDEN-V443-AUDIT.json`
+
+Captured 11 Dec 2026 14:35:53 WIB. Old SIM replay: 9 Dec 1 TP/0 SL; 10 Dec 0 TP/2 SL; 11 Dec 0 TP/3 SL/1 CUT PROFIT. New SIM: 9 Dec 1 TP/0 SL; 10 Dec 0 TP/3 SL; 11 Dec 1 TP/0 SL. 11 Dec only one realized position; 10 Dec worsened. Three-day M5 coverage is incomplete (starts 10 Dec 22:40), M1 starts 11 Dec 11:36. LIVE ledger in supplied diagnostic is empty. No independent proof of daily 70% win rate. No new publications or fills during blackout in the new replay. See audit JSON for actual per-timeframe coverage and results.
+
+411 tests passed in dependency-free regression selection including 10 new tests. Full npm test with original code dependency set cannot run 6 tests without PineTS/other packages; offline npm ci unavailable (ENOTCACHED). Production build and typecheck not validated here. Project targets Node 24.x; test runtime Node 22.16.0. Run npm ci, npm test, npm run typecheck and npm run build on deployment machine.
