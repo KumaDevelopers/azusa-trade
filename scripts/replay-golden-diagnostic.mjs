@@ -9,7 +9,7 @@ const raw=JSON.parse(readFileSync(path,'utf8'));
 if(!raw.market || !Number.isFinite(raw.asOf) || !raw.frames || !Object.values(raw.frames).some(Array.isArray)) throw new Error('Invalid diagnostic export');
 const requestedProfile=process.argv[3] ?? raw.forexTargetProfile;
 const forexTargetProfile=["extended","intraday","balanced"].includes(requestedProfile) ? requestedProfile : defaultForexTargetProfile(raw.market);
-const input={market:raw.market,asOf:raw.asOf,frames:raw.frames,costs:raw.costs,frameAvailability:raw.frameAvailability,options:{forexTargetProfile,newsSchedule:raw.newsSchedule,goldAdaptiveDirection:true,wibSessionPolicy:true,goldM5ReverseOnActivation:false,goldM30ReverseOnActivation:true}};
+const input={market:raw.market,asOf:raw.asOf,frames:raw.frames,costs:raw.costs,frameAvailability:raw.frameAvailability,options:{forexTargetProfile,newsSchedule:raw.newsSchedule,goldAdaptiveDirection:true,wibSessionPolicy:true,goldM5ReverseOnActivation:false,goldM15ReverseOnActivation:true,goldM30ReverseOnActivation:true}};
 const live=evaluateGoldenSignals({...input,fundamental:raw.fundamental,mode:'live'});
 const sim=evaluateGoldenSignals({...input,mode:'technical-replay'});
 const report={version:GOLDEN_VERSION,input:{market:raw.market,asOf:raw.asOf,source:raw.source,forexTargetProfile,frames:raw.frames,costs:raw.costs,frameAvailability:raw.frameAvailability,fundamental:raw.fundamental},

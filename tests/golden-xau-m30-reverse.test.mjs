@@ -40,8 +40,8 @@ test('M30 cannot activate at midnight; an existing active M30 is held',()=>{
   assert.equal(active.status,'active');
   assert.equal(advanceGoldenSignal(active,bar(midnight-300,100.5,101,100,100.5)).status,'active');
 });
-test('execution guard never reverses non-Gold M30 or other TF even if incorrectly flagged',()=>{
-  for(const [tf,market] of [['30m','EURUSD'],['30m','BTCUSDT'],['15m','XAUUSD'],['1h','XAUUSD'],['4h','XAUUSD'],['1d','XAUUSD'],['1w','XAUUSD']]){
+test('execution guard never reverses non-Gold M30 or unsupported TF even if incorrectly flagged',()=>{
+  for(const [tf,market] of [['30m','EURUSD'],['30m','BTCUSDT'],['1h','XAUUSD'],['4h','XAUUSD'],['1d','XAUUSD'],['1w','XAUUSD']]){
     const p=trigger('sell',tf,market);
     const active=advanceGoldenSignal(p,bar(start,99,101,98,100.5));
     assert.equal(active.side,'sell');assert.equal(active.activationSource,undefined);
