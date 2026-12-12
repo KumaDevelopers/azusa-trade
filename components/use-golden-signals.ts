@@ -1,10 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { evaluateGoldenSignals, summarizeGoldenSignals, GOLDEN_FRAMES, GOLDEN_VERSION as ENGINE_VERSION, candleLimit, defaultForexTargetProfile } from "../lib/golden-engine.mjs";
-import { reconcileGoldBooks, goldBookConflictFrames } from "../lib/golden-book-direction.mjs";
-import { readLiveHistory, mergeLiveHistory, liveHistorySnapshot } from "../lib/golden-live-history.mjs";
-import { goldenDailyReport } from "../lib/golden-daily.mjs";
+import { evaluateGoldenSignals, GOLDEN_FRAMES, GOLDEN_VERSION as ENGINE_VERSION, candleLimit, defaultForexTargetProfile } from "../lib/golden-engine.mjs";
 import { rememberGoldenNews } from "../lib/golden-news-protection.mjs";
 import { buildMacroContext } from "../lib/fundamentals.mjs";
 import { applyDollarTrend, measureDollarTrend } from "../lib/dollar-context.mjs";
@@ -40,14 +37,13 @@ function sharedCalendar(): Promise<FundamentalSnapshot> {
   return calendarRequest;
 }
 const storageKey = (key: string) => "azusa:" + GOLDEN_VERSION + ":ledger:" + key;
-const historyKey = (key: string) => "azusa:" + GOLDEN_VERSION + ":live-history:" + key;
 const replayKey = (key: string) => "azusa:" + ENGINE_VERSION + ":sim:" + key;
 const replayRetention = 90 * 86400;
 const observationAt = <T extends { observedAt: number }>(items: T[], at: number): T | undefined =>
   [...items].reverse().find(item => item.observedAt <= at);
 
 function savedReplay(state: GoldenState, costKey: string, asOf: number): GoldenReplayCheckpoint | undefined {
-  const supportedVersions = [ENGINE_VERSION, "4.53.1", "4.53.0", "4.52.0", "4.51.0", "4.50.0", "4.49.1", "4.49.0", "4.48.0", "4.47.0", "4.46.0", "4.45.0", "4.44.0", "4.43.0", "4.42.0", "4.41.0", "4.40.1", "4.40.0"];
+  const supportedVersions = [ENGINE_VERSION, "4.49.0", "4.48.0", "4.47.0", "4.46.0", "4.45.0", "4.44.0", "4.43.0", "4.42.0", "4.41.0", "4.40.1", "4.40.0"];
   let latest: GoldenReplayCheckpoint | undefined;
   for (const version of supportedVersions) {
     let raw;
@@ -109,18 +105,6 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
           session.storageError = "Riwayat lokal tidak cocok atau rusak. Sinyal baru ditahan agar hasil lama tidak hilang; unduh riwayat untuk dipulihkan.";
         }
       } catch { session.reviewRequired = true; session.storageError = "Riwayat lokal tidak dapat dibaca. Sinyal baru ditahan dan catatan asli tidak ditimpa."; }
-      // Restore completed outcomes from the independent browser archive only
-      // when the primary ledger is readable. Never overwrite corrupt data.
-      if (!session.reviewRequired) try {
-        const archived = localStorage.getItem(historyKey(key));
-        if (archived) {
-          const identity = { market: market.id, source: expectedSource };
-          const now = Date.now()/1000;
-          const restored = mergeLiveHistory(session.signals, readLiveHistory(JSON.parse(archived), identity, now), identity, now);
-          session.signals = restored.signals;
-          if (restored.added) session.ledgerStartedAt = Math.min(session.ledgerStartedAt || now, ...restored.signals.map(s => s.createdAt));
-        }
-      } catch { session.storageError = "Cadangan hasil LIVE tidak dapat dibaca; catatan asli tidak ditimpa."; }
       sessions.set(key, session);
     }
     const current = session;
@@ -227,29 +211,14 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
           return current.reviewRequired ? { ...context, calendarDecision: undefined, allowNewSignals: false, blocked: true, reason: current.storageError } : context;
         };
         const frames = Object.fromEntries(scanFrames.map(frame => [frame, current.frames[frame]?.bars ?? []]));
-        // Another tab can have recorded a result while this worker awaited
-        // market data. Merge stored completed observations before evaluation.
-        if (!current.reviewRequired) {
-          const identity = {market:market.id,source:expectedSource};
-          for (const name of [storageKey(key),historyKey(key)]) try {
-            const raw = localStorage.getItem(name);
-            if (!raw) continue;
-            const restored = mergeLiveHistory(current.signals, readLiveHistory(JSON.parse(raw),identity,asOf), identity, asOf);
-            if(restored.added) {
-              current.signals = restored.signals;
-              current.ledgerStartedAt = Math.min(current.ledgerStartedAt || asOf,...restored.signals.map(s=>s.createdAt));
-            }
-          } catch { /* Invalid archived rows are not imported. */ }
-        }
         const result = evaluateGoldenSignals({ market, frames,
           frameAvailability: Object.fromEntries(scanFrames.map((frame: string) => [frame, {
             available: Boolean(current.frames[frame] && !current.frames[frame].error),
             reason: current.frames[frame]?.error ?? null, checkedAt: current.frames[frame]?.checkedAt ?? 0,
-          }])), asOf, macroAt, previousSignals: current.signals, costs: activeCosts, mode: "live", options: {forexTargetProfile:profileSignature, newsSchedule:current.newsSchedule, limitEntryOffsetPolicy: true, goldM5ReverseOnActivation: false, goldM15ReverseOnActivation: false, goldM30ReverseOnActivation: false, goldH1ReverseOnActivation: false, nonGoldProtection: true, goldAdaptiveDirection: true, wibSessionPolicy: true} }) as unknown as GoldenReport;
+          }])), asOf, macroAt, previousSignals: current.signals, costs: activeCosts, mode: "live", options: {forexTargetProfile:profileSignature, newsSchedule:current.newsSchedule, shiftedLimitPolicy: true, goldM5ReverseOnActivation: false, goldM15ReverseOnActivation: true, goldM30ReverseOnActivation: true, goldH1ReverseOnActivation: true, nonGoldProtection: true, goldAdaptiveDirection: true, wibSessionPolicy: true} }) as unknown as GoldenReport;
         current.report = result;
         const activeCostKey = JSON.stringify(activeCosts);
-        if (replayDirty || dueFrames.length > 0 || !current.replayReport ||
-            goldBookConflictFrames(result.signals, current.replayReport?.signals ?? []).length > 0) {
+        if (replayDirty || dueFrames.length > 0 || !current.replayReport) {
           const gold = market.id === "XAUUSD";
           const replayAt = gold ? Math.floor(asOf) : asOf;
           let checkpoint = gold && current.replayCheckpoint?.costKey === activeCostKey ? current.replayCheckpoint : undefined;
@@ -262,24 +231,11 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
           const replay = evaluateGoldenSignals({
             market, frames, asOf: replayAsOf, costs: activeCosts, mode: "technical-replay",
             previousSignals: checkpoint?.signals,
-            options: { forexTargetProfile: profileSignature, newsSchedule: current.newsSchedule, replayFrom: checkpoint?.asOf, limitEntryOffsetPolicy: true, goldM5ReverseOnActivation: false, goldM15ReverseOnActivation: false, goldM30ReverseOnActivation: false, goldH1ReverseOnActivation: false, nonGoldProtection: true, goldAdaptiveDirection: true, wibSessionPolicy: true },
+            options: { forexTargetProfile: profileSignature, newsSchedule: current.newsSchedule, replayFrom: checkpoint?.asOf, shiftedLimitPolicy: true, goldM5ReverseOnActivation: false, goldM15ReverseOnActivation: true, goldM30ReverseOnActivation: true, goldH1ReverseOnActivation: true, nonGoldProtection: true, goldAdaptiveDirection: true, wibSessionPolicy: true },
             frameAvailability: Object.fromEntries(scanFrames.map(frame => [frame, {
               available: Boolean(frames[frame].length), reason: current.frames[frame]?.error ?? null,
             }])),
           });
-          if (gold && canAdvance && !current.reviewRequired) {
-            const at = replay.evaluatedAt;
-            const resolved = reconcileGoldBooks({ live: result.signals, replay: replay.signals, feeds: current.frames, at, ready: true });
-            if (resolved.decisions.length) {
-              result.signals = resolved.live;
-              replay.signals = resolved.replay;
-              for (const [report, mode] of [[result, "live"], [replay, "technical-replay"]] as const) {
-                report.warnings = [...(report.warnings ?? []), "Konflik Gold satu timeframe: pilihan arah mengikuti dominasi candle terkonfirmasi tanpa reverse M5; posisi lawan diselesaikan secara forward berdasarkan candle dan harga teramati; SIM yang direkonsiliasi bukan backtest independen."];
-                report.metrics = summarizeGoldenSignals(report.signals, mode);
-                report.daily = goldenDailyReport(report.signals, report.evaluatedAt, summarizeGoldenSignals, mode, GOLDEN_FRAMES, report.coverage);
-              }
-            }
-          }
           current.replayReport = replay;
           current.replayCheckpoint = checkpoint;
           if (canAdvance) {
@@ -310,16 +266,9 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
         current.costKey = activeCostKey;
         if (!current.ledgerStartedAt) current.ledgerStartedAt = asOf;
         if (!current.reviewRequired) try {
-          const identity = { market: market.id, source: expectedSource };
           localStorage.setItem(storageKey(key), JSON.stringify({ version: GOLDEN_VERSION, market: market.id, source: expectedSource,
             startedAt: current.ledgerStartedAt, updatedAt: asOf, newsSchedule: current.newsSchedule, signals: current.signals }));
           current.storageError = "";
-          // A failed backup must not prevent normal primary persistence.
-          try {
-            const oldArchive = localStorage.getItem(historyKey(key));
-            if (oldArchive) readLiveHistory(JSON.parse(oldArchive), identity, asOf);
-            localStorage.setItem(historyKey(key), JSON.stringify(liveHistorySnapshot(current.signals, identity, asOf)));
-          } catch { current.storageError = "Ledger utama tersimpan, tetapi cadangan LIVE gagal. Unduh ledger JSON."; }
         } catch { current.storageError = "Ledger belum tersimpan di browser. Unduh ledger untuk menyimpan hasil sesi ini."; }
       } catch (error) {
         current.error = error instanceof Error ? error.message : "Mesin sinyal belum dapat dievaluasi.";
@@ -355,34 +304,6 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
     if (entry) for (const value of Object.values(entry.frames)) value.nextCheckAt = 0;
     setRefreshIndex(value => value + 1);
   }, [key]);
-  const restoreHistory = useCallback((raw: unknown): string => {
-    const entry = sessions.get(key);
-    if (!entry || !entry.report || entry.reviewRequired) throw new Error("Ledger belum siap atau membutuhkan pemeriksaan; unduh catatan asli terlebih dahulu.");
-    const at = Date.now()/1000;
-    const identity = {market:market.id, source:expectedSource};
-    const original = readLiveHistory(raw, identity, at);
-    if (!original.length) return "File tidak memuat hasil LIVE selesai. SIM tidak diubah menjadi LIVE.";
-    let existing = entry.signals;
-    for (const name of [storageKey(key),historyKey(key)]) {
-      const stored = localStorage.getItem(name);
-      if (stored) existing = mergeLiveHistory(existing, readLiveHistory(JSON.parse(stored),identity,at),identity,at).signals;
-    }
-    const restored = mergeLiveHistory(existing, original, identity, at);
-    if (!restored.added && existing.length===entry.signals.length && existing.every((item,i)=>item===entry.signals[i])) return "Semua ID hasil tersebut sudah tercatat. Tidak ada riwayat yang ditimpa.";
-    // Persist both copies before publishing the recovered data. A failed
-    // write must not be presented as successful recovery.
-    const backup = localStorage.getItem(historyKey(key));
-    if (backup) readLiveHistory(JSON.parse(backup), identity, at);
-    const startedAt = Math.min(entry.ledgerStartedAt || at, ...restored.signals.map(s=>s.createdAt));
-    localStorage.setItem(historyKey(key), JSON.stringify(liveHistorySnapshot(restored.signals, identity, at)));
-    localStorage.setItem(storageKey(key), JSON.stringify({version:GOLDEN_VERSION,...identity,startedAt,updatedAt:at,newsSchedule:entry.newsSchedule,signals:restored.signals}));
-    entry.signals = restored.signals;
-    entry.ledgerStartedAt = startedAt;
-    entry.report = {...entry.report, signals:entry.signals, metrics:summarizeGoldenSignals(entry.signals, "live"),
-      daily:goldenDailyReport(entry.signals, at, summarizeGoldenSignals, "live", GOLDEN_FRAMES, entry.report.coverage)};
-    setState({...entry, frames:{...entry.frames}});
-    return `${restored.added} hasil LIVE asli dipulihkan. Hasil terminal yang sudah ada tidak ditimpa.`;
-  }, [key, market.id, expectedSource]);
   const fallback=useMemo(()=>empty(key,market,expectedSource),[key,market,expectedSource]);
   const current = state.key === key ? state : sessions.get(key) ?? fallback;
   const context = useMemo(() => {
@@ -391,10 +312,10 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
     const macro = market.id === "XAUUSD" ? applyDollarTrend(calendar, observationAt(current.dollarObservations, at), at) : calendar;
     return current.reviewRequired ? { ...macro, allowNewSignals: false, blocked: true, reason: current.storageError } : macro;
   }, [current.snapshot, current.dollarObservations, current.updatedAt, current.reviewRequired, current.storageError, market]);
-  return useMemo(()=>({ ...current, enabled, supported, context, refresh, restoreHistory, forexTargetProfile:profileSignature }),[current,enabled,supported,context,refresh,restoreHistory,profileSignature]);
+  return useMemo(()=>({ ...current, enabled, supported, context, refresh, forexTargetProfile:profileSignature }),[current,enabled,supported,context,refresh,profileSignature]);
 }
 
 export function emptyGoldenView(market: Market, source: string, enabled: boolean, forexTargetProfile: ForexTargetProfile = defaultForexTargetProfile(market)): ReturnType<typeof useGoldenSignals> {
   const base=empty(market.id+":"+source,market,source);
-  return {...base,enabled,supported:["Crypto","Forex","Metals"].includes(market.category),context:buildMacroContext(null,Date.now()/1000,market),refresh:()=>{},restoreHistory:(_raw:unknown)=>{throw new Error("Ledger belum siap.");},forexTargetProfile};
+  return {...base,enabled,supported:["Crypto","Forex","Metals"].includes(market.category),context:buildMacroContext(null,Date.now()/1000,market),refresh:()=>{},forexTargetProfile};
 }

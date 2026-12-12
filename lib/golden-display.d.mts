@@ -9,6 +9,7 @@ export function isOpenGoldenSignal(signal: { status: string }): boolean;
 export const GOLDEN_GREY_RETENTION_SECONDS: number;
 export function visibleGoldenSignals<T extends { status?: string; createdAt: number; resolvedAt?: number | null }>(signals: T[], asOf?: number): T[];
 export function liveGoldenCounterparts(live: readonly GoldenSignal[], replay: readonly GoldenSignal[]): Map<string, GoldenSignal>;
+export function prioritizeLiveDirection(live: readonly GoldenSignal[], replay: readonly GoldenSignal[]): GoldenSignal[];
 export function isLegacyGoldGuard(script?: Script): boolean;
 export function initialGoldenCosts(market: Market, lastPrice?: number): GoldenCosts;
 export function validateCosts(costs: unknown): costs is GoldenCosts;

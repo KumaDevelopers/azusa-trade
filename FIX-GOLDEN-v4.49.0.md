@@ -1,16 +1,23 @@
-# AzusaTrade v4.49.0 - XAUUSD one direction per timeframe
+# AzusaTrade v4.49.0 - Direction arbitration + shifted pending limits
 
-Base: v4.48.0. No entry strategy, reverse configuration (M15/M30/H1), M15 risk bounds, WIB session policy or non-Gold protection was changed.
+Source: the supplied v4.48.0 archive. Production LIVE and technical SIM enable `shiftedLimitPolicy: true` in `components/use-golden-signals.ts`. Direct replay callers may explicitly set this option to reproduce the new rules; historical comparison callers without it keep the v4.48 engine policy.
 
-## What changed
+- Only XAUUSD and BTCUSDT. M5, M15, M30, H1, H4, D1, W1. XAU SELL +3.00 / BUY -3.00; BTC SELL +200.00 / BUY -200.00 quote-price units, matching the requested numeric examples (not a claim of a standard BTC pip definition).
+- Translate entry, entry range, SL and TP by exactly the same offset once. Maintain original absolute stop/target distance; recalculate price-dependent fees, risk and net RR. Retain original plan in `limitOffset`. Original technical/fundamental filters still apply. Do not publish when adjusted levels/fees/expiry no longer qualify. New entries fill on inclusive touch of the shifted level with closed OHLC, not on the old level. Existing volatility/news/blackout protection applies, and ambiguous/missing evidence is unresolved, not fabricated WIN/LOSS. Verified no-fill expiry becomes CANCEL. The wider offset can produce fewer fills.
+- For each market and each ledger independently, coordinate candidate publication across all seven source timeframes, including the same timeframe. At each observation rank eligible proposals/existing directions by setup confluence score plus 8 points for aligned source structure and 4 for aligned M5 structure (subtract for opposition; neutral/missing structure 0). Ties preserve the existing direction; same-time candidates prefer higher rank, then longer timeframe. Opposite pending is CANCEL if verified unfilled, opposite active is CUT at observed quote with modeled fees and slippage. Preflight is atomic; if fill or exit evidence is missing, block new opposition rather than fake a cut. Existing opposing legacy positions are reconciled when evidence permits. Same-side setup capacity/risk rules remain. These are virtual signals, not broker orders.
+- LIVE and SIM remain separate ledgers. Hide open opposing SIM in the chart/card display if LIVE is open; retain full SIM outcomes in the diagnostic. Matching setup identity deduplication remains unchanged. Do not close a LIVE position based solely on SIM.
+- The old Gold M15/M30/H1 market reverse-on-activation is disabled in production, because these new orders must enter as actual pending limits in the selected direction. Legacy pending may migrate prospectively only after verified unfilled observation, resetting its eligibility time without extending its expiry; otherwise the old record remains until evidence permits resolution. Known filled positions keep original entry, TP and SL, and prior terminal results are retained (existing legacy historical correction rules are unchanged).
+- Existing 00:00-07:00 WIB policy, non-Gold protection, candle caps and unrelated pairs remain. Not an investment performance claim.
 
-- LIVE and SIM are evaluated separately by the existing engine, then their current XAUUSD pending/active records are reconciled in the browser scanner. Applies to opposite directions in the same timeframe, including conflicts within a single book; does not override the previous cross-timeframe policy.
-- Direction uses completed, contiguous source timeframe candles, ATR and confirmed local structure/momentum. Mode or setup recency alone cannot determine dominance. If opposing positions are open and the source direction is not confirmed, the chart and actionable list show a direction-wait notice rather than contradictory instructions. Ledger records remain intact.
-- If dominance and verified price/fill evidence permit a switch, cancel the still-unfilled opposing limits, or close already-active opposing positions virtually at an observed closed price including modeled fees. Existing TP/SL processing precedes conflict resolution. Do not assume a possible intrabar touch was an unfilled limit or rewrite a completed outcome. If one opposing record cannot be safely resolved, defer the entire switch. No broker orders are executed.
-- When M1 coverage since the last observed cursor is contiguous and contains no boundary crossing, the later M1 close can be used rather than an older M5 close. If feeds/checkpoint are not ready, wait. Records retain original entry, SL and TP and include the observed price, timestamp, winning side and policy in conflictExit.
-- Recompute metrics and WIB daily report from the updated ledger; persist current SIM changes in the existing Gold checkpoint. Forward SIM conflicts may depend on LIVE state, so those records are not an independent historical backtest. Old terminal outcomes remain unchanged by this new policy. SIM and LIVE exact-setup dedup is still in effect.
-- Version 4.48.0 remains readable for LIVE and SIM.
+## Verification
 
-## Validation
+Node v22.16.0 container; 14 additional tests pass, including exact-touch BUY/SELL for all seven timeframes for both pairs, legacy pending migration, same/cross-timeframe conflicts, display priority, and historical fixture replay. Full suite: 464 pass / 6 unavailable because PineTS, acorn and quickjs-emscripten runtime dependencies are not installed. App specifies Node 24.x. No production build, deployment, or fresh LIVE diagnostic verified.
 
-12 new synthetic regression cases cover BUY/SELL dominance, cut profit/loss, pending cancel, stale/neutral data, possible fill ambiguity, atomic switching, M1 path, other timeframes/pairs, historical records and legacy version. Latest screenshot cannot be evaluated exactly without updated diagnostic, since it only contains chart labels.
+Replay on supplied archive fixtures with production flags (including v4.48 reverse settings for comparison), no historical actual fundamentals, no forward performance validation:
+
+| Pair / end time WIB | v4.48 wins/losses | v4.49 wins/losses | v4.49 cancelled |
+| --- | --- | --- | --- |
+| Gold Dec 11 2026 14:35 | 6 / 3 | 2 / 2 | 15 |
+| BTC Nov 23 2026 22:41 (UI default rate costs) | 2 / 1 | 0 / 1 | 4 |
+
+Wins/losses include CUT. Very small retrospective samples, not daily/live winrate. BTC fixture lacks M30 and W1; tests verify those timeframes synthetically, not with fresh market data. This replay does not demonstrate improved performance.

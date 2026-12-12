@@ -46,7 +46,7 @@ for (const symbol of symbols) {
   const lastFiveMinute = supplied["5m"].filter(bar => bar.closed === true && (bar.end ?? bar.time + 300) <= asOf).at(-1);
   if (!lastFiveMinute || !Number.isFinite(lastFiveMinute.close)) throw new Error(`Harga referensi biaya ${symbol} tidak valid.`);
   const costs = initialGoldenCosts(market, lastFiveMinute.close);
-  const result = evaluateGoldenSignals({ market, frames: supplied, asOf, mode: "technical-replay", costs, options:{limitEntryOffsetPolicy:true,goldAdaptiveDirection:true,wibSessionPolicy:true,nonGoldProtection:true} });
+  const result = evaluateGoldenSignals({ market, frames: supplied, asOf, mode: "technical-replay", costs });
   const inputs = GOLDEN_FRAMES.map(frame => {
     const input = loaded.find(item => item.frame === frame);
     if (!input) return { frame, available: false, rawCount: 0, suppliedCount: 0, usedClosedCount: 0, cap, note: "Tidak tersedia; tidak diagregasi, disalin, atau disintesis." };
