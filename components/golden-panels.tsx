@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowDownRight, ArrowUpRight, CheckCircle2, ChevronDown, Clock3, Download, ExternalLink, RefreshCw, ShieldCheck, Sparkles } from "lucide-react";
 import { goldenRealizedMove } from "../lib/golden-result-label.mjs";
-import { GOLDEN_LABELS, GOLDEN_STATUS, visibleGoldenSignals, isGoldenOutcome, isOpenGoldenSignal, goldenCutLabel } from "../lib/golden-display.mjs";
+import { GOLDEN_LABELS, GOLDEN_STATUS, opposingOpenGoldReplay, visibleGoldenSignals, isGoldenOutcome, isOpenGoldenSignal, goldenCutLabel } from "../lib/golden-display.mjs";
 import { CRYPTO_COST_MODEL, cryptoRateCosts, looksLikeLegacyCryptoDefault, toCryptoRateModel } from "../lib/golden-crypto-costs.mjs";
 import { GOLDEN_VERSION, GOLDEN_FRAMES, summarizeGoldenSignals } from "../lib/golden-engine.mjs";
 import { goldenWibDay } from "../lib/golden-daily.mjs";
@@ -120,6 +120,9 @@ export function GoldenPanel({ state, replayForDisplay, market, timezone, selecte
   const clock = useGoldenVisibilityClock();
   const asOf = Math.max(clock, goldenRecentAsOf(state));
   const replay = (state.replayReport?.signals ?? []).filter(signal => !signal.reverseAtActivation);
+  const liveM5 = state.signals.filter(signal => signal.market === "XAUUSD" && signal.timeframe === "5m" && !signal.reverseAtActivation && isOpenGoldenSignal(signal));
+  const unresolvedLiveM5Conflict = liveM5.some(signal => signal.side === "buy") && liveM5.some(signal => signal.side === "sell");
+  const hiddenOpposingSim = replay.filter(signal => opposingOpenGoldReplay(state.signals, signal)).length;
   const shownReplay = useMemo(() => visibleGoldenSignals(replayForDisplay, asOf), [replayForDisplay, asOf]);
   const recentReplay = useMemo(() => recentGoldenSignals(shownReplay, asOf), [shownReplay, asOf]);
   const archive = useMemo(() => shownReplay.filter(s => !recentReplay.some(r => r.id === s.id)), [shownReplay, recentReplay]);
@@ -129,7 +132,7 @@ export function GoldenPanel({ state, replayForDisplay, market, timezone, selecte
     Number.isFinite(signal.createdAt) && signal.createdAt <= asOf && (filter === "archive" ? signal.createdAt < asOf - 7 * 86400 : signal.createdAt >= asOf - 7 * 86400)), "technical-replay"), [filter, replay, asOf]);
   const replayClosed = value(replayMetrics.closed) ?? 0;
   const replayEmpty = replay.length > replayForDisplay.length
-    ? "Setup ganda atau SIM terbuka yang melawan LIVE disembunyikan. Riwayat SIM lengkap tersedia di diagnostik."
+    ? "Setup identik dan SIM yang melawan LIVE aktif/pending disembunyikan dari tampilan operasional. Riwayat SIM lengkap tersedia di diagnostik."
     : filter === "archive" ? "Belum ada arsip SIM." : "Belum ada SIM dalam tujuh hari terakhir.";
   const simOpen = useMemo(() => shownReplay.filter(isOpenGoldenSignal), [shownReplay]);
   const visible = useMemo(() => {
@@ -160,6 +163,8 @@ export function GoldenPanel({ state, replayForDisplay, market, timezone, selecte
         : <p>{!enabled ? "Riwayat tetap tersimpan. Aktifkan untuk memeriksa setup dan hasil berikutnya." : state.context.reason}</p>}</div>
     </div>
     {market.id === "XAUUSD" && <p className="golden-validation">DXY H1 · {dollar ? `${dollarLabel} · ${number(dollar.changePct, 2)}% dalam 6 jam` : "Data pasar belum tersedia atau kedaluwarsa"}</p>}
+    {unresolvedLiveM5Conflict && <p className="golden-notice">Konflik LIVE M5: exit salah satu arah belum terverifikasi. Menunggu dominasi dan bukti harga; tidak menghapus posisi aktif secara paksa.</p>}
+    {hiddenOpposingSim > 0 && <p className="golden-validation">LIVE diprioritaskan: {hiddenOpposingSim} SIM berlawanan disembunyikan dari chart dan daftar sinyal. Riwayat dan statistik SIM tetap utuh.</p>}
     {(state.error || state.storageError) && <p className="golden-notice">{state.error || state.storageError}</p>}
     {state.reviewRequired && state.recoveryRaw && <button className="subtle-button golden-more" onClick={() => download("Golden-Ledger-Recovery-" + market.id + ".json", state.recoveryRaw!, "application/json")}><Download size={14}/>Unduh riwayat untuk dipulihkan</button>}
     <GoldenDailyPanel live={state.report?.daily} sim={state.replayReport?.daily} asOf={asOf}/>

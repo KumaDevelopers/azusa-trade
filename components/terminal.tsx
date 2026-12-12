@@ -15,7 +15,7 @@ import type { MarketTab } from "./market-tabs";
 import { useIndicators } from "./use-indicators";
 import {GoldenTabWorkers,useGoldenTabs} from "./golden-tabs";
 import { GoldenPanel, GoldenStatus, NewsPredictionPanel, goldenEmptyReason, goldenFrameSummary, recentGoldenSignals, goldenRecentAsOf, useGoldenVisibilityClock } from "./golden-panels";
-import { signalVisuals, goldenWatchVisuals, validateCosts, visibleGoldenSignals, prioritizeLiveDirection, liveGoldenCounterparts, isGoldenOutcome, isOpenGoldenSignal, goldenLabelTime } from "../lib/golden-display.mjs";
+import { signalVisuals, goldenWatchVisuals, validateCosts, visibleGoldenSignals, liveGoldenCounterparts, replayGoldenForDisplay, isGoldenOutcome, isOpenGoldenSignal, goldenLabelTime } from "../lib/golden-display.mjs";
 import { GOLDEN_VERSION, defaultForexTargetProfile } from "../lib/golden-engine.mjs";
 import { goldenResultLabel } from "../lib/golden-result-label.mjs";
 import { activateScriptConfig, normalizeGoldenConfigs } from "../lib/indicator-activation.mjs";
@@ -136,7 +136,7 @@ export default function Terminal() {
     const replay = golden.replayReport?.signals ?? [];
     // Compare against the full LIVE ledger before applying chart or age filters.
     const liveByReplayId = liveGoldenCounterparts(golden.signals, replay);
-    return { liveByReplayId, replayForDisplay: prioritizeLiveDirection(golden.signals, replay) };
+    return { liveByReplayId, replayForDisplay: replayGoldenForDisplay(golden.signals, replay, liveByReplayId) };
   }, [golden.replayReport, golden.signals]);
   const visibleReplay = useMemo(() => visibleGoldenSignals(replayForDisplay, goldenAsOf), [replayForDisplay, goldenAsOf]);
   const recentReplay = useMemo(() => recentGoldenSignals(visibleReplay, goldenAsOf), [visibleReplay, goldenAsOf]);

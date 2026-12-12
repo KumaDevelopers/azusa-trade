@@ -9,7 +9,6 @@ export type GoldenSignal = {
   entry: number; entryLow: number; entryHigh: number; sl: number; tp: number;
   netRR: number; score: number; status: string; filledAt?: number | null; fillObservedAt?: number | null;
   reverseAtActivation?: boolean;
-  limitOffset?: { distance: number; delta: number; originalEntry: number; originalSL: number; originalTP: number; amendedAt?: number; previousCreatedAt?: number };
   m15WideRisk?: boolean;
   wibSessionPolicy?: boolean;
   goldAdaptiveDirection?: boolean;
