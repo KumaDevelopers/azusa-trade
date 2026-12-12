@@ -1,0 +1,238 @@
+{
+  "source": "Golden-Diagnostic-XAUUSD-1797037031.json",
+  "note": "Replay only; same execution options. Published includes hidden reverse triggers. Not independent validation.",
+  "results": {
+    "baselineSameExecution": {
+      "version": "4.6.1",
+      "metrics": {
+        "totalSignals": 35,
+        "closed": 7,
+        "wins": 5,
+        "losses": 2,
+        "flat": 0,
+        "takeProfits": 4,
+        "stopLosses": 2,
+        "cutLosses": 0,
+        "earlyExits": 1,
+        "cutProfits": 1,
+        "breakEvenExits": 0,
+        "pending": 0,
+        "active": 0,
+        "expired": 0,
+        "cancelled": 6,
+        "unresolved": 22,
+        "winRate": 71.42857143,
+        "winRateCI95": [
+          35.89344518,
+          91.7781076
+        ],
+        "netR": 4.64774741,
+        "expectancyR": 0.66396392,
+        "profitFactor": 3.32387371,
+        "profitFactorUnbounded": false,
+        "maxDrawdownR": 1,
+        "ambiguousBars": 1,
+        "targetWinRate": 80,
+        "targetWinRateRange": [
+          70,
+          80
+        ],
+        "observedAtLeast70": true,
+        "observedAtLeast80": false,
+        "targetVerified": false,
+        "validationStatus": "insufficient-sample",
+        "mode": "technical-replay",
+        "statisticalNote": "CI Wilson bersifat deskriptif; sinyal antar-timeframe berkorelasi, sehingga asumsi sampel independen tidak terpenuhi.",
+        "equityModel": "1R per sinyal; drawdown ini bukan drawdown akun/portofolio dengan posisi bertumpuk.",
+        "sampleStart": 1780876800,
+        "sampleEnd": 1797008400
+      },
+      "liveMetrics": {
+        "totalSignals": 0,
+        "closed": 0,
+        "wins": 0,
+        "losses": 0,
+        "flat": 0,
+        "takeProfits": 0,
+        "stopLosses": 0,
+        "cutLosses": 0,
+        "earlyExits": 0,
+        "cutProfits": 0,
+        "breakEvenExits": 0,
+        "pending": 0,
+        "active": 0,
+        "expired": 0,
+        "cancelled": 0,
+        "unresolved": 0,
+        "winRate": null,
+        "winRateCI95": null,
+        "netR": 0,
+        "expectancyR": null,
+        "profitFactor": null,
+        "profitFactorUnbounded": false,
+        "maxDrawdownR": 0,
+        "ambiguousBars": 0,
+        "targetWinRate": 80,
+        "targetWinRateRange": [
+          70,
+          80
+        ],
+        "observedAtLeast70": false,
+        "observedAtLeast80": false,
+        "targetVerified": false,
+        "validationStatus": "insufficient-sample",
+        "mode": "live",
+        "statisticalNote": "CI Wilson bersifat deskriptif; sinyal antar-timeframe berkorelasi, sehingga asumsi sampel independen tidak terpenuhi.",
+        "equityModel": "1R per sinyal; drawdown ini bukan drawdown akun/portofolio dengan posisi bertumpuk.",
+        "sampleStart": null,
+        "sampleEnd": null
+      },
+      "perTimeframe": {
+        "5m": {
+          "patterns": 143,
+          "published": 8
+        },
+        "15m": {
+          "patterns": 117,
+          "published": 4
+        },
+        "30m": {
+          "patterns": 113,
+          "published": 6
+        },
+        "1h": {
+          "patterns": 59,
+          "published": 4
+        },
+        "4h": {
+          "patterns": 37,
+          "published": 4
+        },
+        "1d": {
+          "patterns": 40,
+          "published": 14
+        },
+        "1w": {
+          "patterns": 15,
+          "published": 5
+        }
+      }
+    },
+    "flexEnabled": {
+      "version": "4.6.1",
+      "metrics": {
+        "totalSignals": 44,
+        "closed": 7,
+        "wins": 5,
+        "losses": 2,
+        "flat": 0,
+        "takeProfits": 5,
+        "stopLosses": 2,
+        "cutLosses": 0,
+        "earlyExits": 0,
+        "cutProfits": 0,
+        "breakEvenExits": 0,
+        "pending": 0,
+        "active": 1,
+        "expired": 0,
+        "cancelled": 7,
+        "unresolved": 29,
+        "winRate": 71.42857143,
+        "winRateCI95": [
+          35.89344518,
+          91.7781076
+        ],
+        "netR": 5.09536646,
+        "expectancyR": 0.72790949,
+        "profitFactor": 3.54768323,
+        "profitFactorUnbounded": false,
+        "maxDrawdownR": 1,
+        "ambiguousBars": 0,
+        "targetWinRate": 80,
+        "targetWinRateRange": [
+          70,
+          80
+        ],
+        "observedAtLeast70": true,
+        "observedAtLeast80": false,
+        "targetVerified": false,
+        "validationStatus": "insufficient-sample",
+        "mode": "technical-replay",
+        "statisticalNote": "CI Wilson bersifat deskriptif; sinyal antar-timeframe berkorelasi, sehingga asumsi sampel independen tidak terpenuhi.",
+        "equityModel": "1R per sinyal; drawdown ini bukan drawdown akun/portofolio dengan posisi bertumpuk.",
+        "sampleStart": 1780876800,
+        "sampleEnd": 1797008400
+      },
+      "liveMetrics": {
+        "totalSignals": 0,
+        "closed": 0,
+        "wins": 0,
+        "losses": 0,
+        "flat": 0,
+        "takeProfits": 0,
+        "stopLosses": 0,
+        "cutLosses": 0,
+        "earlyExits": 0,
+        "cutProfits": 0,
+        "breakEvenExits": 0,
+        "pending": 0,
+        "active": 0,
+        "expired": 0,
+        "cancelled": 0,
+        "unresolved": 0,
+        "winRate": null,
+        "winRateCI95": null,
+        "netR": 0,
+        "expectancyR": null,
+        "profitFactor": null,
+        "profitFactorUnbounded": false,
+        "maxDrawdownR": 0,
+        "ambiguousBars": 0,
+        "targetWinRate": 80,
+        "targetWinRateRange": [
+          70,
+          80
+        ],
+        "observedAtLeast70": false,
+        "observedAtLeast80": false,
+        "targetVerified": false,
+        "validationStatus": "insufficient-sample",
+        "mode": "live",
+        "statisticalNote": "CI Wilson bersifat deskriptif; sinyal antar-timeframe berkorelasi, sehingga asumsi sampel independen tidak terpenuhi.",
+        "equityModel": "1R per sinyal; drawdown ini bukan drawdown akun/portofolio dengan posisi bertumpuk.",
+        "sampleStart": null,
+        "sampleEnd": null
+      },
+      "perTimeframe": {
+        "5m": {
+          "patterns": 154,
+          "published": 8
+        },
+        "15m": {
+          "patterns": 129,
+          "published": 5
+        },
+        "30m": {
+          "patterns": 120,
+          "published": 7
+        },
+        "1h": {
+          "patterns": 62,
+          "published": 3
+        },
+        "4h": {
+          "patterns": 45,
+          "published": 7
+        },
+        "1d": {
+          "patterns": 52,
+          "published": 18
+        },
+        "1w": {
+          "patterns": 19,
+          "published": 6
+        }
+      }
+    }
+  }
+}

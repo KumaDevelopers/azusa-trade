@@ -116,6 +116,7 @@ export function GoldenPanel({ state, replayForDisplay, market, timezone, selecte
   enabled: boolean; onToggle: () => void; showReplay: boolean; onToggleReplay: () => void; costs: GoldenCosts | null; onCosts: (costs: GoldenCosts) => void; onForexProfile: (profile:ForexTargetProfile)=>void;
 }) {
   const [selectedFilter, setFilter] = useState<string | null>(null);
+  const [historyMessage, setHistoryMessage] = useState("");
   const blocked = useMemo(() => goldBookConflictFrames(state.signals, state.replayReport?.signals ?? []), [state.signals, state.replayReport]);
   const active = goldBookVisible(state.signals, blocked).filter(signal => !signal.reverseAtActivation && ["pending", "active"].includes(signal.status)).length;
   const filter = selectedFilter ?? (active > 0 ? "open" : "closed");
@@ -176,6 +177,12 @@ export function GoldenPanel({ state, replayForDisplay, market, timezone, selecte
       return <span key={frame} className={!error && coverage?.status === "ready" ? "ready" : "waiting"} title={error || `${coverage?.bars ?? 0}/${market.category === "Crypto" ? 400 : 180} candle · ${coverage?.status ?? "memuat"}`}>{tfNames[frame]}<i/></span>;
     })}</div>
     <div className="golden-list-toolbar"><div className="golden-filters">{[["open", `Aktif (${active + simOpen.length})`], ["closed", "Hasil posisi"], ["all", "Semua LIVE"], ["sim", `SIM 7 hari (${recentReplay.length})`], ["archive", `Arsip (${archive.length})`]].map(([id, title]) => <button key={id} className={filter === id ? "selected" : ""} onClick={() => { setFilter(id); setShown(30); }}>{title}</button>)}</div><button className="icon-btn tiny" title="Unduh ledger lengkap" onClick={exportLedger} disabled={!state.report}><Download size={15}/></button></div>
+    <div className="golden-replay-note"><label> Pulihkan hasil LIVE lama (JSON ledger / diagnostik): <input type="file" accept=".json,application/json" disabled={!state.report || state.reviewRequired} onChange={async e=>{
+      const file=e.currentTarget.files?.[0]; e.currentTarget.value="";
+      if(!file)return;
+      try { if(file.size>25*1024*1024) throw new Error("File terlalu besar (maksimal 25 MB)."); setHistoryMessage(state.restoreHistory(JSON.parse(await file.text()))); }
+      catch(error){setHistoryMessage(error instanceof Error?error.message:"Gagal membaca arsip.");}
+    }}/></label><p>Hanya hasil LIVE selesai yang benar-benar tercatat di file asli. TP/SL/CUT diimpor bersama, hasil terminal yang ada tidak ditimpa. SIM tidak dipromosikan menjadi LIVE.</p>{historyMessage&&<p role="status">{historyMessage}</p>}</div>
     <div className="golden-replay-note"><label><input type="checkbox" checked={showReplay} onChange={onToggleReplay}/> Tampilkan hasil SIM di chart</label><p><strong>{filter === "archive" ? "Arsip SIM · terbit lebih dari 7 hari lalu" : "SIM 7 hari · berdasarkan tanggal terbit"}</strong> · {replayClosed} selesai · WR {value(replayMetrics.winRate) === null ? "—" : number(value(replayMetrics.winRate), 1) + "%"} · {replayClosed ? `${outcomeCounts(replayMetrics)} · Net ${number(value(replayMetrics.netR), 2)}R setelah biaya.` : "Belum ada hasil SIM yang selesai."} {(value(replayMetrics.pending) ?? 0) + (value(replayMetrics.active) ?? 0)} rencana SIM terbuka.</p><p>{market.id === "XAUUSD" ? "Replay teknikal memakai jadwal news yang sudah diketahui, tanpa backfill actual atau DXY historis. Sejak v4.49, posisi SIM yang masih terbuka dapat di-cut atau di-cancel ketika arah LIVE/SIM pada timeframe yang sama bertentangan dan arah dominan terkonfirmasi" : "Replay teknikal tanpa fundamental historis"}; hasil ini terpisah dari LIVE. Resolusi eksekusi mengikuti label tiap signal. Status abu-abu disembunyikan 3 jam sejak terbit; ledger audit tetap lengkap. Hasil dari seluruh cakupan tersedia di tab Hasil posisi.</p></div>
     <div className="golden-signal-list">
       {visible.slice(0, shown).map(signal => <SignalCard key={signal.id} signal={signal} selected={signal.id === selectedId} market={market} timezone={timezone} onClick={() => onSelect(signal.id)}/>)}

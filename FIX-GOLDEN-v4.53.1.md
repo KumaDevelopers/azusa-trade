@@ -1,0 +1,8 @@
+# v4.53.1 - Completed LIVE history recovery
+
+The supplied v4.52.0 diagnostic has an empty LIVE ledger. The screenshot at 22:58 WIB identifies a BUY 3695.94 / TP 3706.31 / SL 3689.21, and the captured M1 data reaches that target at 23:15 WIB, but OHLC alone does not recreate the original LIVE record. No historical trade is hardcoded or synthesized. The test fixture is synthetic and is not imported into the app.
+
+- Add an independent localStorage archive for recoverable completed LIVE TP/SL/CUT records, restored on startup and merged from both storage copies before polling. A stale open copy can be settled only by a matching recorded terminal result; existing terminal records and different price plans are never replaced. No guarantee against all concurrent-tab races, storage quota, browser reset, or origin changes. Export backups for durability.
+- Add a Golden Moment file input to import completed original LIVE results from a v3 diagnostic or ledger export. Verify source, instrument, mode, unique ID, version, chronological timestamps and basic price/fill geometry. Do not accept SIM as LIVE, create a result from OHLC, or restore stale open orders. Import all valid completed results together, not only winners. This is local virtual signal history, not authenticated broker execution.
+- No trading rules changed: M5 chronological dominance, other timeframes and 00:00-07:00 WIB policy retained. v4.53.0 ledger and SIM checkpoints remain accepted.
+- 39 focused tests passed, including five new recovery tests. Full Node run: 490 passed, six failures due to unavailable acorn/PineTS/QuickJS dependencies. Typecheck, full build, and browser UI deployment not verified in this environment. Deployment requires all local checks.
