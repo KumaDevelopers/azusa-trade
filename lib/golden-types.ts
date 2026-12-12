@@ -8,6 +8,7 @@ export type GoldenSignal = {
   method: string; createdAt: number; issuedAt?: number; sourceClosedAt?: number; expiresAt: number; validFrom?: number; executionTimeframe?: string; outcomeTimeframe?: string;
   entry: number; entryLow: number; entryHigh: number; sl: number; tp: number;
   netRR: number; score: number; status: string; filledAt?: number | null; fillObservedAt?: number | null;
+  pendingEntryOffset?: { policy: "fixed-offset-v452"; originalEntry: number; originalSL: number; originalTP: number; side: "buy" | "sell"; distance: number; shift: number };
   reverseAtActivation?: boolean;
   m15WideRisk?: boolean;
   wibSessionPolicy?: boolean;
@@ -23,7 +24,7 @@ export type GoldenSignal = {
   profitProtectionFrom?: number;
   trailingStop?: { price: number; from: number; updatedAt: number; step: number };
   trailingExit?: boolean;
-  conflictExit?: { signalId: string; timeframe: string; side: string; observedAt?: number; price?: number };
+  conflictExit?: { signalId: string; timeframe: string; side: string; observedAt?: number; price?: number; confirmedAt?: number; policy?: string; winnerMode?: string };
   resolvedAt?: number | null; exit?: number | null; r?: number | null;
   reason?: string; reasons?: string[]; ambiguity?: string; mode?: string;
   priceAction?: { microPullback?: boolean; confirmationClosedAt?: number; pivot?: number; level?: number; pattern?: string; fib?: { ratio: number; origin: number; peak: number }; firstRetest?: boolean; zone?: { kind: string; low: number; high: number }; sweep?: number; bos?: number; fvg?: number };

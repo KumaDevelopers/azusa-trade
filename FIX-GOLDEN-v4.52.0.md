@@ -1,0 +1,17 @@
+# AzusaTrade v4.52.0 - Gold & BTC fixed pending limit offset
+
+Base: the actual v4.49.0 full-source ZIP, not v4.50/v4.51. New version number avoids reusing an existing release.
+
+## New policy
+- On new eligible published signals, both LIVE and SIM browser evaluations pass `pendingLimitOffset: true`. The engine's standalone historical audit API keeps an explicit opt-in, so older regression audits can still exercise the original strategy. Only XAUUSD and BTCUSDT, all seven source timeframes M5/M15/M30/H1/H4/D1/W1.
+- XAUUSD: SELL +3.00, BUY -3.00 (30 Gold pips at 0.10). BTCUSDT: SELL +200 USDT, BUY -200 USDT, the user's custom 20-pip convention. Do not confuse this with exchange tick size.
+- Shift entry, zone bounds, initial SL and TP together, preserving gross risk/reward distances. Recompute risk, modeled costs at the shifted entry (percentage BTC costs), and net RR. Fixed manually specified absolute costs remain fixed. The original levels and signed shift are stored in `pendingEntryOffset`; shift is idempotent.
+- Original setup/technical filters remain. Offset is applied just before capacity/conflict checks and publication. Actual shifted prices must still be valid at publication; no backfill if shifted entry/target already touched in the observed pre-publication path. No extra score/quality threshold. Deeper limits may fill less often and capacity/rejection outcomes may change.
+- New offset limits use exact touch on a verified closed execution candle, not the old entry or the old one-tick penetration requirement. Existing shock, macro, session, conflict and gap protection still applies. Unfilled, fully observed expired limits become CANCEL without r/exit/fill. If data cannot establish order/timing, unresolved is preserved instead of fabricating cancellation or execution. Signals are virtual; a candle touch does not guarantee a broker fill.
+- Keep Gold M15/M30/H1 reverse as in v4.49: shift the **original hidden trigger** (SELL higher, BUY lower); after its touch, existing reverse opens opposite side at observed candle close. That market entry is not a new pending limit. Existing M15 adaptive 100-130 pip SL, 120-200 pip TP remain. Other Gold timeframes stay normal. Gold book conflict policy v4.49, WIB 00:00-07:00, trailing protection and cut rules unchanged.
+- Existing persisted pending/active positions and terminal history are not repriced or reclassified by the new offset. Old LIVE storage namespace unchanged. Gold replay can resume v4.49/4.50/4.51 checkpoints as well as older supported versions; existing records are not shifted. BTC SIM remains rolling replay, not a persistent historical ledger.
+
+## Validation
+16 new tests pass; 478 total tests pass, 6 blocked by missing installed runtime packages (acorn, PineTS, quickjs-emscripten) on Node 22.16.0. Application requires Node 24.x. No production build/deployment or live broker fill verified.
+
+Empty-ledger technical replay of Golden-Diagnostic-XAUUSD-1797006716.json (11 Dec 2026 23:31:56 WIB) with production options: original 6 TP/5 SL, 7 cancel, 22 unresolved; offset 5 TP/2 SL, 10 cancel, 22 unresolved. Original M5 SELL 3700.35 becomes 3703.35 and expires CANCEL. BUY setup 3695.94 becomes 3692.94 and reaches TP 3703.31 in new SIM. Not a rewrite of the actual prior LIVE trade. BTC bundled snapshot ending 23 Nov 2026: original 2 TP/1 SL, 1 cancel, 3 unresolved; offset 0 TP/1 SL, 4 cancel, 3 unresolved. Both samples are small; BTC performance worsened in this replay. No daily win-rate or LIVE performance guarantee.
